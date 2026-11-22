@@ -641,11 +641,14 @@ export default function LoadPlanningView({ lang, userId, role, onOpenTransportOr
 
       <AnimatePresence>
         {adding && (
-          <SmallModal labelledBy="load-planning-add" onClose={() => setAdding(false)} className="max-w-2xl">
+          <SmallModal fullscreen labelledBy="load-planning-add" onClose={() => setAdding(false)} className="max-w-2xl">
             <form onSubmit={addCargo} className="space-y-4">
               <div className="flex items-center justify-between gap-3">
                 <h2 id="load-planning-add" className="text-base font-black text-slate-900 dark:text-white">{t.add}</h2>
-                <button type="button" onClick={() => setAdding(false)} aria-label={t.cancel} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><X className="h-4 w-4" /></button>
+                <div className="flex shrink-0 items-center gap-1.5">
+
+                  <button type="button" onClick={() => setAdding(false)} aria-label={t.cancel} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><X className="h-4 w-4" /></button>
+                </div>
               </div>
 
               <section aria-label={t.fromTracking} className="rounded-xl border border-slate-200 p-3 dark:border-slate-700">

@@ -30,8 +30,11 @@ export const MorePackagingModal = ({ entries, onSave, onClose, u, fieldOptions, 
     setDraftEntries((current) => current.map((entry, position) => position === index ? applyPackagingPatch(entry, patch) : entry));
 
   return (
-    <SmallModal labelledBy="more-packaging-title" onClose={onClose} className="max-w-3xl">
-      <h3 id="more-packaging-title" className="text-base font-black">{u('postLoadModal.morePackagingTitle', 'More packaging')}</h3>
+    <SmallModal fullscreen labelledBy="more-packaging-title" onClose={onClose} className="max-w-3xl">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h3 id="more-packaging-title" className="text-base font-black">{u('postLoadModal.morePackagingTitle', 'More packaging')}</h3>
+
+      </div>
       <p className="mt-1 text-xs text-slate-500">{u('postLoadModal.morePackagingHint', 'Describe every other packaging this load is made up of.')}</p>
 
       <div className="mt-4 space-y-3">

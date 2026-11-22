@@ -53,7 +53,7 @@ export const ChecklistAgentModal = ({ lang, value, draftRecordKey, companyId, on
     country: location.countryCode.toUpperCase(), postalCode: '',
     latitude: String(location.latitude), longitude: String(location.longitude),
   }));
-  return <SmallModal labelledBy="checklist-agent-title" onClose={onClose} closeDisabled={saving}
+  return <SmallModal fullscreen labelledBy="checklist-agent-title" onClose={onClose} closeDisabled={saving}
     onEscape={mapOpen ? () => setMapOpen(false) : undefined} className="max-w-xl">
     <form onSubmit={async (event) => {
       event.preventDefault();
@@ -70,7 +70,10 @@ export const ChecklistAgentModal = ({ lang, value, draftRecordKey, companyId, on
         setSaving(false);
       }
     }}>
-      <h3 id="checklist-agent-title" className="mb-4 text-base font-black">{text.title}</h3>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h3 id="checklist-agent-title" className="text-base font-black">{text.title}</h3>
+
+      </div>
       <fieldset disabled={saving} className="space-y-3">
         {FIELDS.map((key) => <label key={key} className="block text-xs font-bold">
           {text[key]}

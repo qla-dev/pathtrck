@@ -1,6 +1,5 @@
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle, ArrowLeft, ArrowRight, Camera, CarFront, Check, CheckCircle2,
@@ -12,6 +11,7 @@ import { ApiError, api, type VehicleReturnInspection, type VehicleReturnPhoto } 
 import type { Language } from '../../types';
 import { cn } from '../../lib/cn';
 import { Button } from '../ui/Button';
+import { SmallModal } from '../ui/SmallModal';
 import { AddressAutocompleteField } from '../modals/PostLoadModal/AddressAutocompleteField';
 import { AddressMapModal } from '../maps/AddressMapModal';
 import { reverseLocation, type LocationSearchResult } from '../../services/locationSearch';
@@ -99,7 +99,7 @@ type VehicleReturnModalProps = {
 export const VehicleReturnModal = ({ open, loadId, companyId, drivers = [], depots = [], vehicleId, vehicleName, initialVehicle, fleetContext, lang, onClose, onChangeVehicle, onCompleted }: VehicleReturnModalProps) => {
   const t = fleetCopy(lang);
   const text = companyId ? { ...COPY[locale(lang)], title:t('Primopredaja vozila'), subtitle:t('Evidentirajte trenutno stanje vozila.'), photos:t('Fotografije vozila'), photoTitle:t('Fotografišite vozilo pri primopredaji'), photoHelp:t('Najmanje tri nove fotografije: prednja, zadnja i bočna strana. Do 10 fotografija, po 12 MB.'), ready:t('Provjerite i sačuvajte zapisnik'), readyText:t('Zapisnik se šalje na kontrolu. Primopredaja ne završava turu.'), noHistory:t('Nema prethodnih primopredaja.'), submit:t('Sačuvaj primopredaju'),close:t('Zatvori') } : COPY[locale(lang)];
-  const dialogId = useId(), dialogRef = useRef<HTMLDivElement>(null), submittingRef = useRef(false), mileageTouched = useRef(false);
+  const dialogId = useId(), submittingRef = useRef(false), mileageTouched = useRef(false);
   const requestKey=useRef(crypto.randomUUID());
   const [destination,setDestination]=useState('driver');
   const [toDriver,setToDriver]=useState('');
@@ -149,37 +149,6 @@ export const VehicleReturnModal = ({ open, loadId, companyId, drivers = [], depo
     setMileage('');mileageTouched.current=false;setFuelLevel(50);setFuelConfirmed(false);setHasDamage(false);setDamageConfirmed(false);setDamageNotes('');setParkingLocation('');setParkingPoint(null);setMapOpen(false);
     setDestination('driver');setToDriver('');setDepot(initialVehicle?.depot_id?String(initialVehicle.depot_id):'');setVehiclePreview(initialVehicle||null);setSaved(false);setHistory([]);setHistoryError(false);submittingRef.current=false;
   },[open,companyId,vehicleId,loadId]);
-
-  useEffect(()=>{
-    if(!open)return;
-    const previous=document.activeElement as HTMLElement|null;
-    dialogRef.current?.focus();
-    const trap=(event:KeyboardEvent)=>{
-      if(event.key!=='Tab'||mapOpen)return;
-      const controls=Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]')||[]).filter(node=>node.getClientRects().length&&!node.closest('fieldset:disabled'));
-      const first=controls[0],last=controls[controls.length-1];
-      if(event.shiftKey&&(document.activeElement===first||document.activeElement===dialogRef.current)){event.preventDefault();last?.focus();}
-      else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}
-    };
-    window.addEventListener('keydown',trap);
-    return()=>{window.removeEventListener('keydown',trap);if(previous?.isConnected)previous.focus();};
-  },[open,mapOpen]);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    // The map picker opens on top of the report, so escape steps back out of it first.
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || submitting) return;
-      if (mapOpen) setMapOpen(false);
-      else onClose();
-    };
-    window.addEventListener('keydown', closeOnEscape);
-    const previousOverflow=document.body.style.overflow;document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', closeOnEscape);
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [mapOpen, onClose, open, submitting]);
 
   useEffect(() => {
     if (!open) return;
@@ -297,18 +266,13 @@ export const VehicleReturnModal = ({ open, loadId, companyId, drivers = [], depo
     ...(!companyId?[[text.parking, parkingLocation.trim() || '—', MapPin] as const]:[]),
   ] as const, [fuelLevel, hasDamage, mileage, parkingLocation, photos.length, text]);
 
-  if (typeof document === 'undefined') return null;
-
-  return createPortal(
+  return (
     <AnimatePresence>
       {open && (
-        <motion.div className={cn('fixed inset-0 z-[1800] bg-slate-950/60 backdrop-blur-sm',companyId&&'flex items-center justify-center p-2 sm:p-5')} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-          <motion.div
-            ref={dialogRef} tabIndex={-1}
-            className={cn('flex w-full flex-col overflow-hidden bg-slate-50 outline-none dark:bg-slate-950',companyId?'h-[94dvh] max-h-[960px] max-w-6xl rounded-2xl border border-slate-200 shadow-2xl dark:border-slate-800':'h-[100dvh]')}
-            initial={{ opacity: 0, y: 30, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 20, scale: 0.99 }}
-            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }} role="dialog" aria-modal="true" aria-labelledby={dialogId}
-          >
+        <SmallModal labelledBy={dialogId} onClose={onClose} closeDisabled={submitting}
+          onEscape={mapOpen && !submitting ? () => setMapOpen(false) : undefined}
+          fullscreen
+          className="h-[94dvh] max-h-[960px] max-w-6xl flex-col overflow-hidden bg-slate-50 p-0 backdrop:bg-slate-950/60 backdrop:backdrop-blur-sm open:flex dark:bg-slate-950">
             <header className="flex h-14 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4 dark:border-slate-800 dark:bg-slate-900 md:px-6">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><CarFront className="h-5 w-5" /></div>
               <div className="min-w-0 flex-1">
@@ -322,6 +286,7 @@ export const VehicleReturnModal = ({ open, loadId, companyId, drivers = [], depo
                   </div>
                 ))}
               </div>
+
               <button type="button" disabled={submitting} onClick={onClose} aria-label={text.close} className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition hover:border-primary hover:text-primary dark:border-slate-700"><X className="h-4 w-4" /></button>
             </header>
 
@@ -503,10 +468,8 @@ export const VehicleReturnModal = ({ open, loadId, companyId, drivers = [], depo
               onClose={() => setMapOpen(false)}
               onSelect={(location) => { selectLocation(location); setMapOpen(false); }}
             />
-          </motion.div>
-        </motion.div>
+        </SmallModal>
       )}
-    </AnimatePresence>,
-    document.body,
+    </AnimatePresence>
   );
 };

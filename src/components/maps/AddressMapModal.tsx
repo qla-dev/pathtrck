@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Check, Loader2, MapPin, Search, X } from 'lucide-react';
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence } from 'motion/react';
 
 import { Language } from '../../types';
 import { ui } from '../../i18n';
 import { useLocationAutocomplete } from '../../hooks/useLocationAutocomplete';
 import { LocationSearchResult, reverseLocation } from '../../services/locationSearch';
 import { Button } from '../ui/Button';
+import { SmallModal } from '../ui/SmallModal';
 
 type AddressMapModalProps = {
   open: boolean;
@@ -23,7 +24,11 @@ type AddressMapModalProps = {
 const MapViewport = ({ position }: { position: [number, number] }) => {
   const map = useMap();
   useEffect(() => {
-    map.flyTo(position, 15, { duration: 0.8 });
+    const frame = requestAnimationFrame(() => {
+      map.invalidateSize();
+      map.flyTo(position, 15, { duration: 0.8 });
+    });
+    return () => cancelAnimationFrame(frame);
   }, [map, position]);
   return null;
 };
@@ -34,6 +39,7 @@ const MapSelection = ({ onSelect }: { onSelect: (latitude: number, longitude: nu
 };
 
 export const AddressMapModal = ({ open, lang, title, initialQuery = '', initialPosition, viewOnly = false, onClose, onSelect }: AddressMapModalProps) => {
+  const titleId = useId();
   const u = (key: string, fallback: string) => ui(lang, key, fallback);
   const defaultPosition: [number, number] = initialPosition || [43.8563, 18.4131];
   const [query, setQuery] = useState(initialQuery);
@@ -73,13 +79,14 @@ export const AddressMapModal = ({ open, lang, title, initialQuery = '', initialP
 
   return (
     <AnimatePresence>
-      {open && <motion.div className="fixed inset-0 z-[300] flex h-[100dvh] flex-col bg-white dark:bg-slate-950" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2, ease: 'easeOut' }}>
+      {open && <SmallModal labelledBy={titleId} onClose={onClose} fullscreen
+        className="flex-col overflow-hidden bg-white p-0 open:flex dark:bg-slate-950">
       <header className="flex h-16 shrink-0 items-center gap-4 border-b border-slate-200 px-5 dark:border-slate-800">
         <div className="min-w-0 flex-1">
           <p className="text-[10px] font-black uppercase tracking-wider text-primary leading-none">{viewOnly ? u('map.location', 'Location') : u('map.chooseLocation', 'Choose location')}</p>
-          <h2 className="truncate text-base font-black text-slate-900 dark:text-white leading-tight mt-0.5">{title}</h2>
+          <h2 id={titleId} className="truncate text-base font-black text-slate-900 dark:text-white leading-tight mt-0.5">{title}</h2>
         </div>
-        <button type="button" onClick={onClose} className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-900">
+        <button type="button" onClick={onClose} aria-label={u('common.close', 'Close')} className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-900">
           <X className="h-4 w-4" />
         </button>
       </header>
@@ -127,7 +134,7 @@ export const AddressMapModal = ({ open, lang, title, initialQuery = '', initialP
           <Check className="h-4 w-4" /> {u('map.useLocation', 'Use location')}
         </Button>
       </footer>}
-      </motion.div>}
+      </SmallModal>}
     </AnimatePresence>
   );
 };

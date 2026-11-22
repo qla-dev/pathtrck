@@ -121,7 +121,7 @@ export const ChecklistShippingInstructionsModal = ({ lang, value, draftRecordKey
     </fieldset>
   );
 
-  return <SmallModal labelledBy="checklist-si-title" onClose={onClose} closeDisabled={saving} className="max-w-2xl">
+  return <SmallModal fullscreen labelledBy="checklist-si-title" onClose={onClose} closeDisabled={saving} className="max-w-2xl">
     <form onSubmit={async (event) => {
       event.preventDefault();
       if (saving) return;
@@ -145,7 +145,10 @@ export const ChecklistShippingInstructionsModal = ({ lang, value, draftRecordKey
         setSaving(false);
       }
     }}>
-      <h3 id="checklist-si-title" className="mb-4 text-base font-black">{text.title}</h3>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h3 id="checklist-si-title" className="text-base font-black">{text.title}</h3>
+
+      </div>
       <fieldset disabled={saving} className="space-y-4">
         {partySection('shipper', text.shipper, PARTY_FIELDS)}
         {partySection('consignee', text.consignee, PARTY_FIELDS)}

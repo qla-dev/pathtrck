@@ -38,8 +38,11 @@ export const ChecklistPodModal = ({ lang, value, draftRecordKey, companyId, onUp
     try { await recovery43.flush(); await action(); await recovery43.complete(); onClose(); }
     catch { setError(text.error); setBusy(false); }
   };
-  return <SmallModal labelledBy="pod-title" onClose={onClose} closeDisabled={busy} className="max-w-3xl">
-    <h3 id="pod-title" className="mb-5 text-base font-black">POD — {text.title}</h3>
+  return <SmallModal fullscreen labelledBy="pod-title" onClose={onClose} closeDisabled={busy} className="max-w-3xl">
+    <div className="mb-4 flex items-center justify-between gap-3">
+      <h3 id="pod-title" className="text-base font-black">POD — {text.title}</h3>
+
+    </div>
     <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
       <label className={`flex min-h-56 cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-slate-300 p-6 text-center hover:border-primary ${busy ? 'pointer-events-none opacity-60' : ''}`}
         onDragOver={(event) => event.preventDefault()}
