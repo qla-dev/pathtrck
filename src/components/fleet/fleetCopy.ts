@@ -3,6 +3,22 @@ import { registryEn } from './vehicleRegistryCopy';
 import { handoverEn, handoverDe } from './handoverCopy';
 
 const en: Record<string,string> = {
+ 'Tabela': 'Table',
+ 'Izvor uvoza': 'Import source',
+ 'Datoteka ili ručni unos': 'File or manual entry',
+ 'Napredak rute': 'Route progress',
+ 'Planirani polazak': 'Scheduled departure',
+ 'Tereti na turi': 'Loads on this tour',
+ 'Pretraži terete': 'Search loads',
+ 'Tura nema povezanih tereta.': 'This tour has no linked loads.',
+ 'Pomjeri gore': 'Move up',
+ 'Pomjeri dolje': 'Move down',
+ 'Ukloni teret': 'Remove load',
+ 'Sačuvaj terete': 'Save loads',
+ 'Nema lokacija tereta za prikaz tura na mapi.': 'No load locations to show on the map.',
+ 'Promjena dodjele ponovo otvara turu radi provjere.': 'Changing the assignment reopens the tour for review.',
+ 'Promijenjeni tereti ture': 'Tour loads changed',
+
  'Demo vozilo · demonstracijske dimenzije':'Demo vehicle · illustrative dimensions',
  'Odustani':'Cancel',
  'Odaberite vozilo i provjerite podatke prije primopredaje.':'Choose a vehicle and review its details before handover.',
@@ -52,7 +68,23 @@ const en: Record<string,string> = {
  'Promjena statusa':'Change status','Za povrat rentanog vozila koristi primopredaju.':'Use a handover to return a rented vehicle.','Označi pročitano':'Mark read',
  'Nema pristupa floti.':'No fleet access.','Nazad na listu':'Back to list','Primopredaja ne završava turu.':'Handover does not complete the tour.',
 };
-const de: Record<string,string> = {'Komandni centar':'Kommandozentrale','Primopredaje':'Übergaben','Štete':'Schäden','Vozila i statusi':'Fahrzeuge und Status','Obavijesti':'Benachrichtigungen','Primopredaja vozila':'Fahrzeugübergabe','Dnevne ture':'Tagestouren','Tereti':'Ladungen','Vozilo':'Fahrzeug','Vozač':'Fahrer','Tablice':'Kennzeichen','Depo i grad':'Depot und Stadt','Partner':'Partner','ID ture':'Tour-ID','Status':'Status','Datum':'Datum','Zatvori':'Schließen','Sačuvaj':'Speichern','Osvježi':'Aktualisieren','Čeka pregled':'Prüfung ausstehend','Završena':'Abgeschlossen','Zaključaj':'Sperren','Dodaj ili uvezi ture':'Touren hinzufügen oder importieren','Nema zapisa.':'Keine Einträge.'};
+const de: Record<string,string> = {
+ 'Tabela': 'Tabelle',
+ 'Izvor uvoza': 'Importquelle',
+ 'Datoteka ili ručni unos': 'Datei oder manuelle Eingabe',
+ 'Napredak rute': 'Routenfortschritt',
+ 'Planirani polazak': 'Geplante Abfahrt',
+ 'Tereti na turi': 'Ladungen dieser Tour',
+ 'Pretraži terete': 'Ladungen suchen',
+ 'Tura nema povezanih tereta.': 'Dieser Tour sind keine Ladungen zugeordnet.',
+ 'Pomjeri gore': 'Nach oben verschieben',
+ 'Pomjeri dolje': 'Nach unten verschieben',
+ 'Ukloni teret': 'Ladung entfernen',
+ 'Sačuvaj terete': 'Ladungen speichern',
+ 'Nema lokacija tereta za prikaz tura na mapi.': 'Keine Standorte von Ladungen auf der Karte.',
+ 'Promjena dodjele ponovo otvara turu radi provjere.': 'Eine neue Zuordnung öffnet die Tour erneut zur Prüfung.',
+ 'Promijenjeni tereti ture': 'Ladungen der Tour geändert',
+'Komandni centar':'Kommandozentrale','Primopredaje':'Übergaben','Štete':'Schäden','Vozila i statusi':'Fahrzeuge und Status','Obavijesti':'Benachrichtigungen','Primopredaja vozila':'Fahrzeugübergabe','Dnevne ture':'Tagestouren','Tereti':'Ladungen','Vozilo':'Fahrzeug','Vozač':'Fahrer','Tablice':'Kennzeichen','Depo i grad':'Depot und Stadt','Partner':'Partner','ID ture':'Tour-ID','Status':'Status','Datum':'Datum','Zatvori':'Schließen','Sačuvaj':'Speichern','Osvježi':'Aktualisieren','Čeka pregled':'Prüfung ausstehend','Završena':'Abgeschlossen','Zaključaj':'Sperren','Dodaj ili uvezi ture':'Touren hinzufügen oder importieren','Nema zapisa.':'Keine Einträge.'};
 Object.assign(de, {
  'Odustani':'Abbrechen','Izaberi vozilo':'Fahrzeug auswählen','Odaberite vozilo i provjerite podatke prije primopredaje.':'Fahrzeug auswählen und Daten vor der Übergabe prüfen.',
  'Nije odabrano vozilo':'Kein Fahrzeug ausgewählt','Nastavi na primopredaju':'Weiter zur Übergabe','Koraci primopredaje':'Übergabeschritte',
@@ -70,7 +102,7 @@ Object.assign(en, handoverEn); Object.assign(de, handoverDe);
 export const fleetCopy = (lang:Language) => (value:string) => {const s=({fleet_manager:'Upravitelj flote',depot_manager:'Upravitelj depoa',dispatcher:'Disponent',workshop:'Radionica',driver:'Vozač'} as Record<string,string>)[value]||value;return ['bs','hr','sr'].includes(lang)?s:lang==='de'?(de[s]||registryEn[s]||en[s]||s):(registryEn[s]||en[s]||s);};
 export const fleetField='w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-white';
 export const statusKey:Record<string,string>={active:'Naslijeđeni status: aktivno',available:'Raspoloživo',in_use:'U upotrebi',idle:'Naslijeđeni status: parking',depot:'Na depou ili parkingu',maintenance:'U radionici',for_sale:'Čeka prodaju',sold:'Prodat',returned:'Vraćen najmodavcu',stolen:'Ukraden'};
-export const eventLabel:Record<string,string>={reported:'Prijavljena šteta',updated:'Sačuvane izmjene',files_added:'Dodani dokumenti',assigned:'Dodijeljeno',locked:'Zaključana',reopened:'Ponovo otvorena',completed:'Završena tura'};
+export const eventLabel:Record<string,string>={reported:'Prijavljena šteta',updated:'Sačuvane izmjene',files_added:'Dodani dokumenti',assigned:'Dodijeljeno',tour_loads_changed:'Promijenjeni tereti ture',locked:'Zaključana',reopened:'Ponovo otvorena',completed:'Završena tura'};
 export function fleetEventText(raw:unknown){
  let d:Record<string,any>;try{d=typeof raw==='string'?JSON.parse(raw):raw||{};}catch{return '';}
  return [d.reason,d.plate||d.previous?.plate,d.details?.resolution,d.details?.consequences,d.details?.driver_statement,d.details?.cost?`${d.details.cost} ${d.details.currency||'EUR'}`:null].filter(Boolean).join(' · ');

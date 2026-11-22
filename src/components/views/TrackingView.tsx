@@ -2,10 +2,9 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Flatpickr from 'react-flatpickr';
 import L from 'leaflet';
 import { MapContainer, TileLayer, Marker, ZoomControl, useMap } from 'react-leaflet';
-import { Search, MapPin, ChevronRight, Package as PackageIcon, Coins, Truck, Plane, Ship, Train, Warehouse, Filter, CalendarDays, Trash2, List, LayoutGrid, Map as MapIcon, LocateFixed, Route, BriefcaseBusiness, Navigation, CalendarRange, BadgeEuro, Building2, Container, Tags, FileText, SlidersHorizontal, ShieldAlert, Zap, X, Weight, Box, Layers, Thermometer, ShieldCheck, Stamp, Lock, UserRound } from 'lucide-react';
+import { Search, MapPin, ChevronRight, Package as PackageIcon, Coins, Truck, Plane, Ship, Train, Warehouse, Filter, CalendarDays, Trash2, List, Table2, LayoutGrid, Map as MapIcon, LocateFixed, Route, BriefcaseBusiness, Navigation, CalendarRange, BadgeEuro, Building2, Container, Tags, FileText, SlidersHorizontal, ShieldAlert, Zap, X, Weight, Box, Layers, Thermometer, ShieldCheck, Stamp, Lock, UserRound } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Language, Package as PackageData, Role } from '../../types';
-import { isCompanyOperationsRole } from '../../lib/roles';
 import { api } from '../../services/api';
 import { useApiList } from '../../hooks/useApiList';
 import { flatpickrI18n, ui, trPackageStatus } from '../../i18n';
@@ -20,13 +19,13 @@ import { VehicleTrackingMap, vehicleMapCopy } from '../tracking/VehicleTrackingM
 import { trackingMarkerIcon } from '../tracking/trackingMapMarker';
 import { INCOTERM_OPTIONS, ROAD_CHARACTERISTIC_OPTIONS, VEHICLE_OPTIONS } from '../modals/loadFormOptions';
 import { IconSelect, type IconSelectOption } from '../ui/IconSelect';
-import { ScrollableRow } from '../modals/PostLoadModal/ScrollableRow';
 import { Button } from '../ui/Button';
+import { TrackingLoadsTable } from '../tracking/TrackingLoadsTable';
 import { FleetToursBoard } from '../fleet/FleetToursBoard';
 import { fleetCopy } from '../fleet/fleetCopy';
 
 type TrackingStatusFilter = PackageData['status'] | 'all';
-export type TrackingLayoutMode = 'list' | 'grid' | 'map';
+export type TrackingLayoutMode = 'table' | 'list' | 'grid' | 'map';
 
 const countryFlagUrl = (countryCode: string) => `https://flagcdn.com/w40/${countryCode.toLowerCase()}.png`;
 
@@ -164,15 +163,11 @@ type TrackingViewProps = {
   requestedLayoutNonce?: number;
 };
 
-export const TrackingView = (props:TrackingViewProps) => {
-  const [section,setSection]=useState<'loads'|'tours'>('loads');
-  const t=fleetCopy(props.lang);
-  useEffect(()=>{if(props.requestedLayout)setSection('loads');},[props.requestedLayoutNonce]);
-  return <div className="space-y-3"><nav className="flex gap-2"><Button variant={section==='loads'?'primary':'outline'} onClick={()=>setSection('loads')}>{t('Tereti')}</Button><Button variant={section==='tours'?'primary':'outline'} onClick={()=>{setSection('tours');props.onLayoutModeChange?.('list');}}>{t('Dnevne ture')}</Button></nav>{section==='tours'?<FleetToursBoard lang={props.lang} preferredCompany={props.companyIds?.[0]}/>:<TrackingLoadsView {...props}/>}</div>;
-};
-const TrackingLoadsView = ({ lang, role, userId, companyIds = [], onLayoutModeChange, requestedLayout, requestedLayoutNonce, onEditLoad, onOpenTransportOrder }: TrackingViewProps) => {
+export const TrackingView = ({ lang, role, userId, companyIds = [], onLayoutModeChange, requestedLayout, requestedLayoutNonce, onEditLoad, onOpenTransportOrder }: TrackingViewProps) => {
+  const [section, setSection] = useState<'loads' | 'tours'>('loads');
+  const t = fleetCopy(lang);
+  useEffect(() => { if (requestedLayout) setSection('loads'); }, [requestedLayout, requestedLayoutNonce]);
   const hideFinishedStatus = role === 'user' || (role === 'driver' && companyIds.length === 0);
-  const TRUCK_CAPACITY_KG = 48000;
   const u = (key: string, fallback: string) => ui(lang, key, fallback);
   const trackingStatusFilters = useMemo(
     () => hideFinishedStatus ? BASE_TRACKING_STATUS_FILTERS.filter((status) => status !== 'Finished') : BASE_TRACKING_STATUS_FILTERS,
@@ -311,8 +306,6 @@ const TrackingLoadsView = ({ lang, role, userId, companyIds = [], onLayoutModeCh
     sort: 'date_desc',
   });
   const statusCountsResult = useApiList(api.loads.trackingStatusCounts, trackingFilterParams);
-  const capacityResult = useApiList(api.loads.list, { per_page: 500, tracking: true, for_storage: false, statuses: 'in_delivery' });
-  const fleetResult = useApiList(api.vehicles.list, { per_page: 100 });
   // The tracking list only carries the workspace once the API ships that relation, so the checklists
   // are fetched on their own and matched by load — the badge works either way.
   const workspacesResult = useApiList(api.shipmentWorkspaces.list, { per_page: 200 });
@@ -361,83 +354,7 @@ const TrackingLoadsView = ({ lang, role, userId, companyIds = [], onLayoutModeCh
     return counts;
   }, [hideFinishedStatus, statusCountsResult.items, trackingStatusFilters]);
 
-  const loadCapacity = useMemo(() => {
-    const roleLoads = capacityResult.items.filter((load) => {
-      if (role === 'driver') return Boolean(userId) && Number(load.assigned_driver_user_id) === userId;
-      if (isCompanyOperationsRole(role)) {
-        return (
-          (Boolean(userId) && Number(load.customer_user_id) === userId) ||
-          companyIds.includes(Number(load.company_id))
-        );
-      }
-      return false;
-    });
-    const activeLoads = roleLoads;
-    const totalWeightKg = activeLoads.reduce((sum, load) => sum + Number(load.weight_kg || 0), 0);
-    const usedPercentage = Math.min(100, Math.round((totalWeightKg / TRUCK_CAPACITY_KG) * 100));
 
-    return {
-      activeLoads,
-      totalWeightKg,
-      usedPercentage,
-      remainingPercentage: Math.max(0, 100 - usedPercentage),
-      remainingKg: Math.max(0, TRUCK_CAPACITY_KG - totalWeightKg),
-    };
-  }, [capacityResult.items, companyIds, role, userId]);
-
-  // Capacity is read per vehicle, not as one number for the whole fleet: a truck that is full says
-  // nothing about the one standing empty next to it. Loads with no vehicle yet get their own card.
-  const fleetCapacity = useMemo(() => {
-    const byVehicle = new Map<number, { weightKg: number; loads: number }>();
-    let unassignedWeightKg = 0;
-    let unassignedLoads = 0;
-    loadCapacity.activeLoads.forEach((load) => {
-      const vehicleId = Number(load.vehicle_id || 0);
-      const weightKg = Number(load.weight_kg || 0);
-      if (!vehicleId) {
-        unassignedWeightKg += weightKg;
-        unassignedLoads += 1;
-        return;
-      }
-      const current = byVehicle.get(vehicleId) || { weightKg: 0, loads: 0 };
-      byVehicle.set(vehicleId, { weightKg: current.weightKg + weightKg, loads: current.loads + 1 });
-    });
-
-    const card = (key: string, title: string, subtitle: string, capacityKg: number, weightKg: number, loads: number) => {
-      const usedPercentage = capacityKg > 0 ? Math.min(100, Math.round((weightKg / capacityKg) * 100)) : 0;
-      return {
-        key, title, subtitle, capacityKg, weightKg, loads,
-        usedPercentage,
-        remainingPercentage: Math.max(0, 100 - usedPercentage),
-      };
-    };
-
-    const cards = fleetResult.items.map((vehicle) => {
-      const stats = byVehicle.get(Number(vehicle.id)) || { weightKg: 0, loads: 0 };
-      const subtitle = [vehicle.make, vehicle.model].filter(Boolean).join(' ') || String(vehicle.vehicle_type || '');
-      return card(
-        `vehicle-${vehicle.id}`,
-        String(vehicle.registration_number || `#${vehicle.id}`),
-        subtitle,
-        Number(vehicle.capacity_kg || 0) || TRUCK_CAPACITY_KG,
-        stats.weightKg,
-        stats.loads,
-      );
-    });
-
-    if (unassignedLoads > 0) {
-      cards.push(card(
-        'unassigned',
-        u('tracking.unassignedFleet', 'No vehicle assigned'),
-        u('tracking.unassignedFleetHint', 'Waiting for a vehicle'),
-        TRUCK_CAPACITY_KG,
-        unassignedWeightKg,
-        unassignedLoads,
-      ));
-    }
-
-    return cards;
-  }, [TRUCK_CAPACITY_KG, fleetResult.items, loadCapacity.activeLoads, u]);
 
   const checklistByLoadId = useMemo(() => {
     const byLoad = new Map<string, Array<{ key?: unknown; status?: unknown; action_value?: unknown }>>();
@@ -514,50 +431,33 @@ const TrackingLoadsView = ({ lang, role, userId, companyIds = [], onLayoutModeCh
   const incotermOptions: IconSelectOption[] = INCOTERM_OPTIONS.map((value) => ({ value, label: value, icon: FileText }));
   const currencyOptions: IconSelectOption[] = SUPPORTED_CURRENCIES.map((value) => ({ value, label: value, icon: Coins }));
 
+  const layoutControls = <div className="flex flex-wrap items-center gap-2">
+    <Button size="sm" variant={layout === 'map' ? 'primary' : 'outline'} onClick={() => setLayout('map')}>
+      <MapIcon className="mr-1.5 h-4 w-4" />{u('home.layout.map', 'Map')}
+    </Button>
+    <div role="group" aria-label={`${t('Tereti')} / ${t('Dnevne ture')}`} className="flex gap-1">
+      <Button size="sm" aria-pressed={section === 'loads'} variant={section === 'loads' ? 'primary' : 'outline'} onClick={() => setSection('loads')}>{t('Tereti')}</Button>
+      <Button size="sm" aria-pressed={section === 'tours'} variant={section === 'tours' ? 'primary' : 'outline'} onClick={() => setSection('tours')}>{t('Dnevne ture')}</Button>
+    </div>
+    <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+      {([['table', Table2, t('Tabela')], ['list', List, u('home.layout.list', 'List')], ['grid', LayoutGrid, u('home.layout.grid', 'Grid')]] as const).map(([mode, Icon, label]) =>
+        <button type="button" key={mode} onClick={() => setLayout(mode)} title={label} aria-label={label} aria-pressed={layout === mode}
+          className={cn('flex h-8 w-8 cursor-pointer items-center justify-center rounded-md', layout === mode ? 'bg-primary text-white' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800')}>
+          <Icon className="h-4 w-4" />
+        </button>)}
+    </div>
+  </div>;
+
+  if (section === 'tours') return <><FleetToursBoard lang={lang} preferredCompany={companyIds[0]} layout={layout}
+    toolbar={layoutControls} onOpenLoad={setOpenLoadId}
+  />{openLoadId && <LoadDetailsModal loadId={openLoadId} lang={lang} role={role} userId={userId}
+    onClose={() => setOpenLoadId(null)} onOpenTransportOrder={onOpenTransportOrder} />}</>;
+
   return (
     <div className={cn(layout === 'map' ? 'h-full' : 'space-y-6')}>
       <div className={cn('w-full', layout === 'map' && 'h-full')}>
       {/* Sidebar List */}
       <div className={cn('w-full', layout === 'map' && 'h-full')}>
-        {(isCompanyOperationsRole(role) || role === 'driver') && layout !== 'map' && fleetCapacity.length > 0 && (
-          <ScrollableRow className="mb-5">
-            <div className="flex gap-3">
-              {fleetCapacity.map((vehicle) => (
-                <div key={vehicle.key} className="w-[19rem] shrink-0 snap-start rounded-2xl border border-slate-200 bg-white px-4 py-4 dark:border-slate-800 dark:bg-slate-900">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                        <Truck className="h-5 w-5" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-black text-slate-900 dark:text-white">{vehicle.title}</p>
-                        <p className="truncate text-[11px] text-slate-500">
-                          {[vehicle.subtitle, `${vehicle.loads} ${u('tracking.activeLoads', 'active loads')}`].filter(Boolean).join(' · ')}
-                        </p>
-                      </div>
-                    </div>
-                    <p className="whitespace-nowrap text-lg font-black text-slate-900 dark:text-white">
-                      {vehicle.weightKg.toLocaleString()} kg
-                    </p>
-                  </div>
-  
-                  <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                    <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${vehicle.usedPercentage}%` }} />
-                  </div>
-                  <div className="mt-2 flex items-center justify-between gap-3">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                      <span className="text-sm font-black text-primary">{vehicle.usedPercentage}%</span> {u('tracking.cargoUsed', 'Cargo')}
-                    </p>
-                    <p className="text-right text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                      <span className="text-sm font-black text-slate-900 dark:text-white">{vehicle.remainingPercentage}%</span> {u('tracking.freeSpace', 'Free space')}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </ScrollableRow>
-        )}
-
         <div className={cn('relative', layout === 'map' && 'h-full min-h-0 overflow-hidden')}>
           {layout === 'map' && mapMode === 'vehicles' && <VehicleTrackingMap lang={lang} role={role} userId={userId} companyIds={companyIds} onOpenLoad={setOpenLoadId} headerSlot={vehicleChipSlot} />}
           {layout === 'map' && mapMode === 'loads' && (
@@ -642,6 +542,7 @@ const TrackingLoadsView = ({ lang, role, userId, companyIds = [], onLayoutModeCh
           )}
         </div>
 
+        {layout === 'map' && mapMode === 'vehicles' && <div className="pointer-events-auto">{layoutControls}</div>}
         <div className={cn('overflow-visible rounded-2xl border border-slate-200 dark:border-slate-800', layout === 'map' && mapMode === 'vehicles' && 'hidden', layout === 'map' ?'pointer-events-auto border-white/60 bg-white/25 shadow-md shadow-slate-900/10 backdrop-blur-md dark:border-white/10 dark:bg-slate-900/25' : 'bg-white dark:bg-slate-900')}>
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -660,13 +561,8 @@ const TrackingLoadsView = ({ lang, role, userId, companyIds = [], onLayoutModeCh
                 </div>
                 <button type="button" onClick={() => setFiltersOpen((open) => !open)} className={cn('flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-primary px-3 text-[11px] font-bold text-primary hover:bg-primary/5', layout === 'map' && 'dark:border-white dark:text-white dark:hover:bg-white/10')}><Filter className="h-3.5 w-3.5" />{filtersOpen ? u('tracking.hideFilters', 'Hide filters') : u('tracking.showFilters', 'Show filters')}</button>
                 <button type="button" onClick={clearFilters} className={cn('flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-rose-400 px-3 text-[11px] font-bold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/20', layout === 'map' && 'dark:border-white dark:text-white dark:hover:bg-white/10')}><Trash2 className="h-3.5 w-3.5" />{u('tracking.clearFilters', 'Clear filters')}</button>
-                <div className={cn('inline-flex h-10 items-center rounded-lg border bg-transparent p-1', layout === 'map' ? 'border-white/70 dark:border-white' : 'border-slate-200 dark:border-slate-800')}>{([['list', List, u('home.layout.list', 'List')], ['grid', LayoutGrid, u('home.layout.grid', 'Grid')]] as const).map(([mode, Icon, label]) => <button type="button" key={mode} onClick={() => setLayout(mode)} title={label} className={cn('flex h-8 w-8 cursor-pointer items-center justify-center rounded-md', layout === mode ? 'bg-primary text-white' : cn('text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800', layout === 'map' && 'dark:text-white'))}><Icon className="h-4 w-4" /></button>)}</div>
-                <div className={cn('inline-flex h-10 items-center rounded-lg border bg-transparent p-1', layout === 'map' ? 'border-white/70 dark:border-white' : 'border-slate-200 dark:border-slate-800')}>
-                  <button type="button" onClick={() => setLayout('map')} title={u('home.layout.map', 'Map')} aria-label={u('home.layout.map', 'Map')} className={cn('flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 text-[11px] font-bold', layout === 'map' ? 'bg-primary text-white' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800')}>
-                    <span>{u('home.layout.map', 'Map')}</span>
-                    <MapIcon className="h-4 w-4" />
-                  </button>
-                </div>
+                {layoutControls}
+
               </div>
             </div>
 
@@ -730,7 +626,8 @@ const TrackingLoadsView = ({ lang, role, userId, companyIds = [], onLayoutModeCh
             </div>}
           </div>
 
-        {layout !== 'map' && (loadsResult.loading ? <TrackingCardsSkeleton layout={layout} /> : <div className={cn(
+        {layout === 'table' && <TrackingLoadsTable lang={lang} rows={packages} loading={loadsResult.loading} onOpen={setOpenLoadId} />}
+        {(layout === 'list' || layout === 'grid') && (loadsResult.loading ? <TrackingCardsSkeleton layout={layout} /> : <div className={cn(
           'mt-4',
           layout === 'list'
             ? 'space-y-4'
@@ -881,7 +778,6 @@ const TrackingLoadsView = ({ lang, role, userId, companyIds = [], onLayoutModeCh
           onClose={() => setOpenLoadId(null)}
           onChanged={() => {
             void loadsResult.refresh();
-            void capacityResult.refresh();
             void statusCountsResult.refresh();
           }}
         />

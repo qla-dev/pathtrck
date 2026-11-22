@@ -1,55 +1,231 @@
-import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarDays, FileUp, LockKeyhole } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { CalendarDays, FileUp } from 'lucide-react';
 import type { Language } from '../../types';
 import { api } from '../../services/api';
+import { restoreFormValue, useFormRecovery } from '../../hooks/useFormRecovery';
+import { todayLocal } from '../../lib/fleetTourImport';
 import { Button } from '../ui/Button';
-import { DataTable } from '../ui/DataTable';
+import { Card } from '../ui/Card';
 import { Dialog } from '../ui/Dialog';
 import { Notice } from '../ui/Notice';
 import { PageHeader } from '../ui/PageHeader';
+import { RecordTable, type RecordColumn } from '../ui/RecordTable';
+import { StatusBadge } from '../ui/StatusBadge';
+import { Label, SelectField, TextField } from '../modals/AddWarehouseModal/fields';
 import { fleetCopy, fleetField as field, eventLabel, fleetEventText } from './fleetCopy';
 import { useFleetScope, type FleetRow } from './FleetOperationsPanel';
-import { tourImportRows, todayLocal } from '../../lib/fleetTourImport';
+import { FleetToursMap } from './FleetToursMap';
+import { TourImport } from './TourImport';
+import { TourLoadEditor } from './TourLoadEditor';
 
-export function FleetToursBoard({lang,preferredCompany}:{lang:Language;preferredCompany?:number}){
- const t=fleetCopy(lang),scope=useFleetScope(preferredCompany),{company,context}=scope;
- const [from,setFrom]=useState(todayLocal()),[to,setTo]=useState(todayLocal()),[depot,setDepot]=useState(''),[partner,setPartner]=useState(''),[status,setStatus]=useState(''),[search,setSearch]=useState(''),[page,setPage]=useState(1),[lastPage,setLastPage]=useState(1),[total,setTotal]=useState(0),[rows,setRows]=useState<FleetRow[]>([]),[loading,setLoading]=useState(false),[busy,setBusy]=useState(false),[importing,setImporting]=useState(false),[editing,setEditing]=useState<FleetRow|null>(null),[detail,setDetail]=useState<FleetRow|null>(null),[reopening,setReopening]=useState<FleetRow|null>(null),[reason,setReason]=useState('');
-  const recovery38=useFormRecovery({module:"orders",formKey:"FleetToursBoard",recordKey:'new',companyId:company||undefined,submitPaths:[`^/fleet-operations/${company}/tours(?:/[^/]+(?:/reopen)?)?$`]},{editing,reopening,reason},recovered=>{setEditing((previous:any)=>restoreFormValue(previous,recovered.editing));setReopening((previous:any)=>restoreFormValue(previous,recovered.reopening));setReason((previous:any)=>restoreFormValue(previous,recovered.reason));},{active:!!editing||!!reopening,scopeReady:!!(company)&&(!!context)});
+export function FleetToursBoard({ lang, preferredCompany, layout = 'table', toolbar, onOpenLoad }: {
+  lang: Language; preferredCompany?: number; layout?: 'table' | 'list' | 'grid' | 'map'; toolbar?: ReactNode;
+  onOpenLoad?: (id: string) => void;
+}) {
+  const t = fleetCopy(lang);
+  const scope = useFleetScope(preferredCompany);
+  const { company, context } = scope;
+  const [filters, setFilters] = useState({ from: todayLocal(), to: todayLocal(), depot_id: '', partner: '', status: '', search: '' });
+  const [page, setPage] = useState(1);
+  const [result, setResult] = useState<{ data: FleetRow[]; last_page: number; total: number }>({ data: [], last_page: 1, total: 0 });
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [editing, setEditing] = useState<FleetRow | null>(null);
+  const [detail, setDetail] = useState<FleetRow | null>(null);
+  const [reopening, setReopening] = useState<FleetRow | null>(null);
+  const [reason, setReason] = useState('');
+  const sequence = useRef(0);
+  const dispatch = context?.abilities?.includes('dispatch') ?? false;
+  const recovery = useFormRecovery({
+    module: 'orders', formKey: 'FleetToursBoard', recordKey: 'new', companyId: company || undefined,
+    submitPaths: [`^/fleet-operations/${company}/tours/[^/]+/(?:assign|reopen)$`],
+  }, { editing, reopening, reason }, recovered => {
+    setEditing(previous => restoreFormValue(previous, recovered.editing));
+    setReopening(previous => restoreFormValue(previous, recovered.reopening));
+    setReason(previous => restoreFormValue(previous, recovered.reason));
+  }, { active: !!editing || !!reopening, scopeReady: !!company && !!context });
 
- const requestSequence=useRef(0);
- const load=useCallback(async()=>{if(!company)return;const sequence=++requestSequence.current;setLoading(true);try{const q=new URLSearchParams({from,to,page:String(page),depot_id:depot,partner,status,search});const r=await api.fleetOperations.get(company,`tours?${q}`);if(sequence!==requestSequence.current)return;setRows(r.data.data);setLastPage(r.data.last_page);setTotal(r.data.total);}finally{if(sequence===requestSequence.current)setLoading(false);}},[company,from,to,page,depot,partner,status,search]);
- useEffect(()=>{setRows([]);setPage(1);setDepot('');setEditing(null);setDetail(null);setImporting(false);setReopening(null);},[company]);
- useEffect(()=>{void load().catch(e=>scope.setError(e.message));return()=>{requestSequence.current++;};},[load]);
- const run=async(fn:()=>Promise<unknown>)=>{if(busy)return;setBusy(true);scope.setError('');try{await fn();await load();}catch(e){scope.setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}};
- const groups=useMemo(()=>{const result=new Map<string,FleetRow[]>();for(const r of rows){const key=`${r.service_date} · ${r.depot_name} · ${r.partner}`;result.set(key,[...(result.get(key)||[]),r]);}return [...result];},[rows]);
- const action=async(row:FleetRow,verb:string,payload:FleetRow={})=>{await api.fleetOperations.send(company,`tours/${row.id}/${verb}`,payload);};
- const statusText=(s:string)=>t(({open:'Otvorena',locked:'Zaključana',completed:'Završena tura'} as FleetRow)[s]||s);
- return <div className="space-y-3"><PageHeader icon={CalendarDays} title={t('Dnevne ture')} subtitle={t('Arhiva po danima')} actions={<Button disabled={!context?.can_manage} onClick={()=>setImporting(true)}><FileUp className="mr-2 h-4 w-4"/>{t('Dodaj ili uvezi ture')}</Button>}/>
- {scope.error&&<Notice tone="bad">{scope.error}</Notice>}
- <div className="grid gap-2 sm:grid-cols-3 xl:grid-cols-7"><label className="grid gap-1 text-xs">{t('Kompanija')}<select className={field} value={company} onChange={e=>scope.setCompany(Number(e.target.value))}><option value="0">—</option>{scope.companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label className="grid gap-1 text-xs">{t('Od')}<input className={field} type="date" value={from} onChange={e=>{setFrom(e.target.value);setPage(1);}}/></label><label className="grid gap-1 text-xs">{t('Do')}<input className={field} type="date" value={to} onChange={e=>{setTo(e.target.value);setPage(1);}}/></label><label className="grid gap-1 text-xs">{t('Depo i grad')}<select className={field} value={depot} onChange={e=>{setDepot(e.target.value);setPage(1);}}><option value="">{t('Svi dozvoljeni depoi')}</option>{context?.depot_records?.map((d:FleetRow)=><option key={d.id} value={d.id}>{d.code} · {d.name}</option>)}</select></label><label className="grid gap-1 text-xs">{t('Partner')}<input className={field} value={partner} onChange={e=>{setPartner(e.target.value);setPage(1);}}/></label><label className="grid gap-1 text-xs">{t('Status')}<select className={field} value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}}><option value="">{t('Svi statusi')}</option>{['open','locked','completed'].map(k=><option key={k} value={k}>{statusText(k)}</option>)}</select></label><label className="grid gap-1 text-xs">{t('Pretraga')}<input className={field} value={search} onChange={e=>{setSearch(e.target.value);setPage(1);}}/></label></div>
- <div className="flex flex-wrap justify-between gap-2 text-sm text-slate-500"><span>{total} · {t('Dnevne ture')}</span><Button size="sm" variant="outline" disabled={busy||!company} onClick={()=>void run(async()=>{})}>{t('Osvježi')}</Button></div>
- {loading&&<Notice tone="info">{t('Učitavanje…')}</Notice>}
- {groups.map(([key,items])=><details key={key} open className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"><summary className="cursor-pointer px-4 py-3 text-sm font-bold">{key} <span className="text-slate-400">({items.length})</span></summary><div className="overflow-x-auto"><DataTable className="whitespace-nowrap text-sm"><thead><tr>{['ID ture','Vozač','Tablice','Status','Zaključao','Vrijeme zaključavanja','Akcije'].map(x=><th key={x}>{t(x)}</th>)}</tr></thead><tbody>{items.map(r=><tr key={r.id} className={r.status==='open'?'bg-amber-50 dark:bg-amber-950/25':''}><td><button className="font-bold text-primary underline" onClick={()=>void run(async()=>setDetail((await api.fleetOperations.get(company,`tours/${r.id}`)).data))}>{r.tour_code}</button></td><td>{r.driver_name||(r.source_driver_name?`${t('Prijedlog vozača')}: ${r.source_driver_name}`:'—')}</td><td>{r.plate||r.selected_plate||'—'}</td><td>{r.status!=='open'&&<LockKeyhole className="mr-1 inline h-3 w-3"/>}{statusText(r.status)}</td><td>{r.locked_by_name||'—'}</td><td>{r.locked_at?new Date(r.locked_at).toLocaleString():'—'}</td><td><div className="flex gap-2">{context?.can_manage&&<>{r.status==='open'?<><Button size="sm" variant="outline" disabled={busy} onClick={()=>setEditing({...r})}>{t('Dodjela')}</Button><Button size="sm" disabled={busy||!r.driver_id||!r.vehicle_id} onClick={()=>void run(()=>action(r,'lock'))}>{t('Zaključaj')}</Button></>:<><Button size="sm" variant="outline" disabled={busy} onClick={()=>{setReopening(r);setReason('');}}>{t('Ponovo otvori')}</Button>{r.status==='locked'&&<Button size="sm" disabled={busy} onClick={()=>void run(()=>action(r,'complete'))}>{t('Završi turu')}</Button>}</>}</>}{r.partner_url&&/^https?:\/\//i.test(r.partner_url)&&<a href={r.partner_url} target="_blank" rel="noopener noreferrer" className="p-2 font-bold text-primary underline">{t('Partnerov sistem')}</a>}</div></td></tr>)}</tbody></DataTable></div></details>)}
- {!rows.length&&!loading&&<Notice tone="info">{t('Nema zapisa.')}</Notice>}<div className="flex items-center justify-end gap-2"><Button size="sm" variant="outline" disabled={page<=1||loading} onClick={()=>setPage(p=>p-1)}>{t('Prethodna')}</Button>{page} / {lastPage}<Button size="sm" variant="outline" disabled={page>=lastPage||loading} onClick={()=>setPage(p=>p+1)}>{t('Sljedeća')}</Button></div>
- {importing&&<TourImport lang={lang} company={company} depots={context?.depot_records||[]} onClose={()=>setImporting(false)} onImported={async(date)=>{setFrom(date);setTo(date);setPage(1);setImporting(false);await load();}}/>}
- {editing&&<Dialog title={`${t('Dodjela')} · ${editing.tour_code}`} closeLabel={t('Zatvori')} onClose={()=>setEditing(null)} closeDisabled={busy} footer={<Button disabled={busy} onClick={()=>void run(async()=>{await action(editing,'assign',{driver_id:editing.driver_id||null,vehicle_id:editing.vehicle_id||null,partner_url:editing.partner_url||null});setEditing(null);})}>{t('Sačuvaj')}</Button>}><div className="space-y-3">{scope.error&&<Notice tone="bad">{scope.error}</Notice>}<label className="grid gap-1 text-sm">{t('Vozač')}<select className={field} value={editing.driver_id||''} onChange={e=>setEditing({...editing,driver_id:Number(e.target.value)||null})}><option value="">{t('Izaberi vozača')}</option>{context?.drivers.map((d:FleetRow)=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label><label className="grid gap-1 text-sm">{t('Vozilo')}<select className={field} value={editing.vehicle_id||''} onChange={e=>setEditing({...editing,vehicle_id:Number(e.target.value)||null})}><option value="">{t('Izaberi vozilo')}</option>{context?.vehicles.filter((v:FleetRow)=>!['sold','returned','stolen','for_sale'].includes(v.status)&&!v.dispatch_blocked).map((v:FleetRow)=><option key={v.id} value={v.id}>{v.registration_number}</option>)}</select></label><label className="grid gap-1 text-sm">{t('Link partnera')}<input className={field} type="url" value={editing.partner_url||''} onChange={e=>setEditing({...editing,partner_url:e.target.value})}/></label></div></Dialog>}
- {reopening&&<Dialog title={`${t('Ponovo otvori')} · ${reopening.tour_code}`} closeLabel={t('Zatvori')} onClose={()=>setReopening(null)} closeDisabled={busy} footer={<Button disabled={busy||!reason.trim()} onClick={()=>void run(async()=>{await action(reopening,'reopen',{reason});setReopening(null);})}>{t('Ponovo otvori')}</Button>}>{scope.error&&<Notice tone="bad">{scope.error}</Notice>}<textarea className={field} aria-label={t('Razlog promjene')} placeholder={t('Razlog promjene')} value={reason} onChange={e=>setReason(e.target.value)}/></Dialog>}
- {detail&&<Dialog size="lg" title={`${t('ID ture')} · ${detail.tour.tour_code}`} closeLabel={t('Zatvori')} onClose={()=>setDetail(null)}><p className="text-sm">{detail.tour.service_date} · {detail.tour.depot_name} · {detail.tour.partner} · {detail.tour.plate||'—'}</p><h3 className="my-3 font-bold">{t('Historija promjena')}</h3>{detail.events.map((e:FleetRow)=><div key={e.id} className="mb-2 rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800"><p>{new Date(e.created_at).toLocaleString()} · {e.actor_name} · {t(eventLabel[e.action]||e.action)}</p><p className="break-words text-xs text-slate-500">{fleetEventText(e.details)}</p></div>)}</Dialog>}
- </div>;
-}
+  const load = useCallback(async () => {
+    if (!company) return;
+    const current = ++sequence.current;
+    setLoading(true);
+    try {
+      const query = new URLSearchParams({ ...filters, page: String(page), with_loads: '1' });
+      const response = await api.fleetOperations.get<typeof result>(company, `tours?${query}`);
+      if (current === sequence.current) { setResult(response.data); scope.setError(''); }
+    } finally {
+      if (current === sequence.current) setLoading(false);
+    }
+  }, [company, filters, page, scope.setError]);
 
-function TourImport({lang,company,depots,onClose,onImported}:{lang:Language;company:number;depots:FleetRow[];onClose:()=>void;onImported:(date:string)=>Promise<void>}){
- const t=fleetCopy(lang),[date,setDate]=useState(todayLocal()),[depot,setDepot]=useState(''),[partner,setPartner]=useState(''),[manual,setManual]=useState(''),[sheets,setSheets]=useState<Record<string,unknown[][]>>({}),[sheet,setSheet]=useState(''),[idCol,setIdCol]=useState(''),[driverCol,setDriverCol]=useState(''),[dateCol,setDateCol]=useState(''),[preview,setPreview]=useState<FleetRow|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
- const table=sheets[sheet]||[],headers=(table[0]||[]).map((x,i)=>`${i+1}: ${String(x??'')}`);
- const reset=()=>{setPreview(null);setError('');};
- const read=async(file:File)=>{reset();if(file.size>20*1024*1024){setError('Maximum 20 MB.');return;}setBusy(true);try{const XLSX=await import('xlsx');const book=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});const result:Record<string,unknown[][]>={};book.SheetNames.forEach(name=>{result[name]=XLSX.utils.sheet_to_json(book.Sheets[name],{header:1,defval:'',raw:false});const range=XLSX.utils.decode_range(book.Sheets[name]['!ref']||'A1');for(let r=range.s.r;r<=range.e.r;r++)for(let c=range.s.c;c<=range.e.c;c++){const value=book.Sheets[name][XLSX.utils.encode_cell({r,c})]?.v;if(value instanceof Date&&result[name][r-range.s.r])result[name][r-range.s.r][c]=`${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`;}});setSheets(result);const name=book.SheetNames[0];setSheet(name);setManual('');const columns=(result[name]?.[0]||[]).map(x=>String(x).toLowerCase().replace(/[\s_-]/g,''));const found=columns.findIndex(x=>['tourid','tour','routeid','routecode','tourcode','id'].includes(x));setIdCol(found<0?'':String(found));const driver=columns.findIndex(x=>/driver|fahrer|voza/.test(x));setDriverCol(driver<0?'':String(driver));const day=columns.findIndex(x=>/date|datum|day/.test(x));setDateCol(day<0?'':String(day));try{const saved=JSON.parse(localStorage.getItem(`fleet-import-${company}-${partner}`)||'null');if(saved&&JSON.stringify(saved.headers)===JSON.stringify(result[name]?.[0])){setIdCol(saved.idCol);setDriverCol(saved.driverCol);setDateCol(saved.dateCol);}}catch{}}catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}};
- const recognize=async()=>{setBusy(true);reset();try{const r=await api.fleetOperations.send(company,'import-mapping',{partner:partner.trim(),headers:(table[0]||[]).map(x=>String(x??'').slice(0,255)),sample:table.slice(1,6).map(row=>row.map(x=>String(x??'').slice(0,255))),recognize:true});if(r.data){setIdCol(r.data.id_column===null?'':String(r.data.id_column));setDriverCol(r.data.driver_column===null?'':String(r.data.driver_column));setDateCol(r.data.date_column===null?'':String(r.data.date_column));}}catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}};
- const submit=async(confirm:boolean)=>{setBusy(true);setError('');try{const parsed=tourImportRows(table,{idColumn:idCol===''?null:Number(idCol),driverColumn:driverCol===''?null:Number(driverCol),dateColumn:dateCol===''?null:Number(dateCol),date,manual});if(parsed.invalid.length){setError(parsed.invalid.join('\n'));setPreview(null);return;}const r=await api.fleetOperations.send(company,'tours/import',{service_date:date,depot_id:Number(depot),depot_name:depots.find(d=>String(d.id)===depot)?.name||'',partner:partner.trim(),rows:parsed.rows,confirm});setPreview({...r.data,skipped:parsed.skipped});if(confirm){if(table.length&&idCol!=='')await api.fleetOperations.send(company,'import-mapping',{partner:partner.trim(),headers:(table[0]||[]).map(x=>String(x??'').slice(0,255)),mapping:{id_column:Number(idCol),driver_column:driverCol===''?null:Number(driverCol),date_column:dateCol===''?null:Number(dateCol)}}).catch(()=>{});try{localStorage.setItem(`fleet-import-${company}-${partner}`,JSON.stringify({headers:table[0],idCol,driverCol,dateCol}));}catch{}await onImported(date);}}catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}};
- return <Dialog size="xl" title={t('Dodaj ili uvezi ture')} closeLabel={t('Zatvori')} closeDisabled={busy} onClose={onClose} footer={<><Button variant="outline" disabled={busy||!date||!depot.trim()||!partner.trim()||(!manual.trim()&&idCol==='')} onClick={()=>void submit(false)}>{t('Provjeri uvoz')}</Button><Button disabled={busy||!preview?.valid?.length} onClick={()=>void submit(true)}>{t('Potvrdi uvoz')}</Button></>}>
- {error&&<Notice tone="bad"><span className="whitespace-pre-wrap">{error}</span></Notice>}<div className="grid gap-3 sm:grid-cols-3">{[['Datum',date,(v:string)=>setDate(v),'date'],['Depo i grad',depot,(v:string)=>setDepot(v),'text'],['Partner',partner,(v:string)=>setPartner(v),'text']].map(([label,value,setter,type]:any)=><label key={label} className="grid gap-1 text-sm">{t(label)}{label==='Depo i grad'?<select className={field} value={depot} onChange={e=>{setDepot(e.target.value);reset();}}><option value="">{t('Izaberi depo')}</option>{depots.filter(d=>d.active).map(d=><option key={d.id} value={d.id}>{d.code} · {d.name}</option>)}</select>:<input className={field} type={type} value={value} onChange={e=>{setter(e.target.value);reset();}}/>}</label>)}</div><p className="my-3 text-sm text-slate-500">{t('Provjeri datum, depo i partnera prije potvrde.')}</p><label className="grid gap-1 text-sm">{t('Uvezi datoteku')}<input type="file" accept=".xlsx,.xls,.csv,.tsv" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)void read(f);}}/></label>
- {!!Object.keys(sheets).length&&<div className="my-3 grid gap-2 sm:grid-cols-4"><select aria-label="Sheet" className={field} value={sheet} onChange={e=>{setSheet(e.target.value);setIdCol('');setDriverCol('');setDateCol('');reset();}}>{Object.keys(sheets).map(s=><option key={s}>{s}</option>)}</select>{[['Kolona ID ture',idCol,setIdCol],['Kolona vozača',driverCol,setDriverCol],['Datum',dateCol,setDateCol]].map(([label,value,setter]:any)=><label key={label} className="grid gap-1 text-xs">{t(label)}<select className={field} value={value} onChange={e=>{setter(e.target.value);reset();}}><option value="">—</option>{headers.map((h,i)=><option key={i} value={i}>{h}</option>)}</select></label>)}<Button variant="outline" disabled={busy||!partner.trim()} onClick={()=>void recognize()}>LenaAI · {t('Prepoznaj kolone')}</Button></div>}
- <label className="my-3 grid gap-1 text-sm">{t('Ručni unos ID-eva, jedan po redu')}<textarea rows={5} className={field} value={manual} onChange={e=>{setManual(e.target.value);if(e.target.value)setSheets({});reset();}}/></label>
- {preview&&<div className="space-y-3"><Notice tone="info">{t('Spremno za uvoz')}: {preview.valid.length} · {t('Duplikati')}: {preview.duplicates.length} · {t('Neispravni redovi')}: {preview.invalid.length}{preview.skipped?` · ${preview.skipped} other dates`:''}</Notice><div className="max-h-72 overflow-auto rounded-xl border border-slate-200 dark:border-slate-800"><DataTable className="text-sm"><thead><tr><th>{t('ID ture')}</th><th>{t('Prijedlog vozača')}</th></tr></thead><tbody>{preview.valid.map((r:FleetRow,i:number)=><tr key={i}><td>{r.tour_code}</td><td>{r.driver_name||(r.source_driver_name?`${t('Prijedlog vozača')}: ${r.source_driver_name}`:'—')}</td></tr>)}</tbody></DataTable></div>{preview.invalid.map((r:FleetRow,i:number)=><Notice key={i} tone="warn">{r.row}: {r.reason}</Notice>)}{preview.duplicates.map((r:FleetRow,i:number)=><p key={i} className="text-xs text-slate-500">{t('Duplikati')}: {r.row} · {r.tour_code}</p>)}</div>}
- </Dialog>;
+  useEffect(() => {
+    setResult({ data: [], last_page: 1, total: 0 });
+    setPage(1);
+    setFilters(current => ({ ...current, depot_id: '' }));
+    setDetail(null);
+    setEditing(null);
+    setReopening(null);
+    setImporting(false);
+  }, [company]);
+
+  useEffect(() => {
+    void load().catch(error => scope.setError(error.message));
+    return () => { sequence.current++; };
+  }, [load, scope.setError]);
+
+  async function run(callback: () => Promise<unknown>, refresh = true) {
+    if (busy) return false;
+    setBusy(true);
+    scope.setError('');
+    try {
+      await callback();
+      if (refresh) await load();
+      return true;
+    } catch (error) {
+      scope.setError(error instanceof Error ? error.message : String(error));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const action = (row: FleetRow, verb: string, payload: FleetRow = {}) => api.fleetOperations.send(company, `tours/${row.id}/${verb}`, payload);
+  const getDetail = async (id: number) => setDetail((await api.fleetOperations.get(company, `tours/${id}`)).data);
+  const open = (row: FleetRow) => { void run(() => getDetail(row.id), false); };
+  const filter = (key: keyof typeof filters, value: string) => {
+    setFilters(current => ({ ...current, [key]: value }));
+    setPage(1);
+  };
+  const statusText = (status: string) => t(({ open: 'Otvorena', locked: 'Zaklju\u010dana', completed: 'Zavr\u0161ena tura' } as FleetRow)[status] || status);
+  const statusBadge = (status: string) => <StatusBadge tone={status === 'completed' ? 'ok' : status === 'locked' ? 'info' : 'warn'}>{statusText(status)}</StatusBadge>;
+  const driverName = (row: FleetRow) => row.driver_name || (row.source_driver_name ? `${t('Prijedlog voza\u010da')} · ${row.source_driver_name}` : '—');
+  const actions = (row: FleetRow) => <div className="flex flex-wrap gap-2" onClick={event => event.stopPropagation()}>
+    {dispatch && <>
+      <Button size="sm" variant="outline" disabled={busy} onClick={() => setEditing({ ...row, reason: '', originalDriver: row.driver_id, originalVehicle: row.vehicle_id })}>{t('Dodjela')}</Button>
+      {row.status === 'open'
+        ? <Button size="sm" disabled={busy || !row.driver_id || !row.vehicle_id} onClick={() => void run(() => action(row, 'lock'))}>{t('Zaklju\u010daj')}</Button>
+        : <Button size="sm" variant="outline" disabled={busy} onClick={() => { setReopening(row); setReason(''); }}>{t('Ponovo otvori')}</Button>}
+      {row.status === 'locked' && <Button size="sm" disabled={busy} onClick={() => void run(() => action(row, 'complete'))}>{t('Zavr\u0161i turu')}</Button>}
+    </>}
+    {row.partner_url && /^https?:\/\//i.test(row.partner_url) &&
+      <a href={row.partner_url} target="_blank" rel="noopener noreferrer" className="p-2 font-bold text-primary underline">{t('Partnerov sistem')}</a>}
+  </div>;
+  const columns: RecordColumn<FleetRow>[] = [
+    { key: 'tour_code', header: t('ID ture'), render: row => <button className="font-bold text-primary" onClick={event => { event.stopPropagation(); open(row); }}>{row.tour_code}</button> },
+    { key: 'service_date', header: t('Datum') }, { key: 'depot_name', header: t('Depo i grad') },
+    { key: 'partner', header: t('Partner') }, { key: 'driver_name', header: t('Voza\u010d'), render: driverName },
+    { key: 'plate', header: t('Tablice'), render: row => row.plate || row.selected_plate },
+    { key: 'load_count', header: t('Tereti'), render: row => row.loads?.length ?? 0 },
+    { key: 'status', header: t('Status'), render: row => statusBadge(row.status) },
+    { key: 'actions', header: t('Akcije'), render: actions },
+  ];
+  const needsReason = editing && editing.status !== 'open' &&
+    (Number(editing.driver_id) !== Number(editing.originalDriver) || Number(editing.vehicle_id) !== Number(editing.originalVehicle));
+
+  return <div className="space-y-3">
+    <PageHeader icon={CalendarDays} title={t('Dnevne ture')} subtitle={t('Arhiva po danima')}
+      actions={<Button disabled={!dispatch} onClick={() => setImporting(true)}><FileUp className="mr-2 h-4 w-4" />{t('Dodaj ili uvezi ture')}</Button>} />
+    {toolbar}
+    {scope.error && !editing && !reopening && <Notice tone="bad">{scope.error}</Notice>}
+    <Card className="shadow-none">
+      <div className="grid gap-2 sm:grid-cols-3 xl:grid-cols-7">
+        {scope.companies.length > 1 && <label><Label>{t('Kompanija')}</Label>
+          <SelectField aria-label={t('Kompanija')} value={company} onChange={e => scope.setCompany(Number(e.target.value))}>
+            {scope.companies.map(row => <option value={row.id} key={row.id}>{row.name}</option>)}
+          </SelectField></label>}
+        <label><Label>{t('Od')}</Label><TextField type="date" value={filters.from} onChange={e => filter('from', e.target.value)} /></label>
+        <label><Label>{t('Do')}</Label><TextField type="date" value={filters.to} onChange={e => filter('to', e.target.value)} /></label>
+        <label><Label>{t('Depo i grad')}</Label>
+          <SelectField aria-label={t('Depo i grad')} value={filters.depot_id} onChange={e => filter('depot_id', e.target.value)}>
+            <option value="">{t('Svi dozvoljeni depoi')}</option>
+            {context?.depot_records?.map((row: FleetRow) => <option value={row.id} key={row.id}>{row.code} · {row.name}</option>)}
+          </SelectField></label>
+        <label><Label>{t('Partner')}</Label><TextField value={filters.partner} onChange={e => filter('partner', e.target.value)} /></label>
+        <label><Label>{t('Status')}</Label><SelectField aria-label={t('Status')} value={filters.status} onChange={e => filter('status', e.target.value)}>
+          <option value="">{t('Svi statusi')}</option>
+          {['open', 'locked', 'completed'].map(status => <option key={status} value={status}>{statusText(status)}</option>)}
+        </SelectField></label>
+        <label><Label>{t('Pretraga')}</Label><TextField value={filters.search} onChange={e => filter('search', e.target.value)} /></label>
+      </div>
+    </Card>
+    <div className="flex items-center justify-between gap-2 text-sm text-slate-500">
+      <span>{result.total} · {t('Dnevne ture')}</span>
+      <Button size="sm" variant="outline" disabled={busy || !company} onClick={() => void run(load, false)}>{t('Osvje\u017ei')}</Button>
+    </div>
+    {layout === 'table' ? <Card className="shadow-none" contentClassName="p-0">
+      <RecordTable columns={columns} rows={result.data} minWidth="min-w-[880px]" loading={loading} empty={t('Nema zapisa.')} onRowClick={open} />
+    </Card> : loading ? <Notice tone="info">{t('U\u010ditavanje…')}</Notice>
+      : !result.data.length ? <Notice tone="info">{t('Nema zapisa.')}</Notice>
+      : layout === 'map' ? <FleetToursMap rows={result.data} lang={lang} onOpen={open} />
+      : <div className={layout === 'grid' ? 'grid gap-3 md:grid-cols-2 xl:grid-cols-3' : 'space-y-3'}>
+        {result.data.map(row => <Card key={row.id} className="shadow-none">
+          <div className="flex items-start justify-between gap-2">
+            <button className="font-bold text-primary" onClick={() => open(row)}>{row.tour_code}</button>
+            {statusBadge(row.status)}
+          </div>
+          <p className="mt-1 text-sm text-slate-500">{row.service_date} · {row.depot_name} · {row.partner}</p>
+          <p className="my-2 text-sm">{driverName(row)} · {row.plate || row.selected_plate || '—'} · {t('Tereti')}: {row.loads?.length ?? 0}</p>
+          {actions(row)}
+        </Card>)}
+      </div>}
+    <div className="flex items-center justify-end gap-2">
+      <Button variant="outline" size="sm" disabled={page <= 1 || loading} onClick={() => setPage(page - 1)}>{t('Prethodna')}</Button>
+      <span className="text-sm">{page} / {result.last_page}</span>
+      <Button variant="outline" size="sm" disabled={page >= result.last_page || loading} onClick={() => setPage(page + 1)}>{t('Sljede\u0107a')}</Button>
+    </div>
+    {detail && <Dialog title={`${t('ID ture')} · ${detail.tour.tour_code}`} onClose={() => setDetail(null)} closeLabel={t('Zatvori')} closeDisabled={busy}>
+      <div className="mx-auto max-w-5xl space-y-5">
+        <p className="text-sm">{detail.tour.service_date} · {detail.tour.depot_name} · {detail.tour.partner}</p>
+        <div>{actions(detail.tour)}</div>
+        {detail.tour.import_source === 'amazon' && <Notice tone="info">Amazon DSP · {detail.tour.source_data?.transporter_id || '—'} · {detail.tour.source_data?.departure || '—'}</Notice>}
+        <TourLoadEditor key={detail.tour.id} lang={lang} company={company} rows={detail.loads ?? []} busy={busy} canEdit={dispatch}
+          onOpenLoad={onOpenLoad && (id => { setDetail(null); onOpenLoad(id); })}
+          onSave={ids => run(async () => { await action(detail.tour, 'loads', { load_ids: ids }); await getDetail(detail.tour.id); })} />
+        <h3 className="font-bold">{t('Historija promjena')}</h3>
+        {detail.events.map((event: FleetRow) => <Card key={event.id} className="shadow-none">
+          <p className="text-sm">{new Date(event.created_at).toLocaleString()} · {event.actor_name} · {t(eventLabel[event.action] || event.action)}</p>
+          <p className="break-words text-xs text-slate-500">{fleetEventText(event.details)}</p>
+        </Card>)}
+      </div>
+    </Dialog>}
+    {importing && <TourImport lang={lang} company={company} depots={context?.depot_records || []} onClose={() => setImporting(false)}
+      onImported={async date => { setPage(1); setFilters(current => ({ ...current, from: date, to: date, partner: '', status: '', search: '', depot_id: '' })); setImporting(false); }} />}
+    {editing && <Dialog title={`${t('Dodjela')} · ${editing.tour_code}`} closeLabel={t('Zatvori')} onClose={() => setEditing(null)} closeDisabled={busy}
+      footer={<Button disabled={busy || (needsReason && !editing.reason.trim())} onClick={() => void run(async () => {
+        await recovery.flush();
+        await action(editing, 'assign', { driver_id: editing.driver_id || null, vehicle_id: editing.vehicle_id || null, partner_url: editing.partner_url || null, reason: editing.reason });
+        await recovery.complete();
+        setEditing(null);
+        if (detail?.tour.id === editing.id) await getDetail(editing.id);
+      })}>{t('Sa\u010duvaj')}</Button>}>
+      <div className="mx-auto max-w-lg space-y-3">
+        {scope.error && <Notice tone="bad">{scope.error}</Notice>}
+        <label><Label>{t('Voza\u010d')}</Label><SelectField aria-label={t('Voza\u010d')} value={editing.driver_id || ''} onChange={e => setEditing({ ...editing, driver_id: Number(e.target.value) || null })}>
+          <option value="">{t('Izaberi voza\u010da')}</option>
+          {context?.drivers?.map((row: FleetRow) => <option key={row.id} value={row.id}>{row.name}</option>)}
+        </SelectField></label>
+        <label><Label>{t('Vozilo')}</Label><SelectField aria-label={t('Vozilo')} value={editing.vehicle_id || ''} onChange={e => setEditing({ ...editing, vehicle_id: Number(e.target.value) || null })}>
+          <option value="">{t('Izaberi vozilo')}</option>
+          {context?.vehicles?.filter((row: FleetRow) => Number(row.id) === Number(editing.originalVehicle) ||
+            (Number(row.depot_id) === Number(editing.depot_id) && ['active', 'available', 'idle', 'in_use', 'depot'].includes(row.status) && !row.dispatch_blocked))
+            .map((row: FleetRow) => <option key={row.id} value={row.id}>{row.registration_number}</option>)}
+        </SelectField></label>
+        <label><Label>{t('Link partnera')}</Label><TextField type="url" value={editing.partner_url || ''} onChange={e => setEditing({ ...editing, partner_url: e.target.value })} /></label>
+        {needsReason && <>
+          <Notice tone="info">{t('Promjena dodjele ponovo otvara turu radi provjere.')}</Notice>
+          <label><Label required>{t('Razlog promjene')}</Label><TextField value={editing.reason} onChange={e => setEditing({ ...editing, reason: e.target.value })} /></label>
+        </>}
+      </div>
+    </Dialog>}
+    {reopening && <Dialog title={`${t('Ponovo otvori')} · ${reopening.tour_code}`} closeLabel={t('Zatvori')} onClose={() => setReopening(null)} closeDisabled={busy}
+      footer={<Button disabled={busy || !reason.trim()} onClick={() => void run(async () => {
+        await action(reopening, 'reopen', { reason });
+        setReopening(null);
+        if (detail?.tour.id === reopening.id) await getDetail(reopening.id);
+      })}>{t('Ponovo otvori')}</Button>}>
+      {scope.error && <Notice tone="bad">{scope.error}</Notice>}
+      <textarea className={field} aria-label={t('Razlog promjene')} value={reason} onChange={e => setReason(e.target.value)} />
+    </Dialog>}
+  </div>;
 }
