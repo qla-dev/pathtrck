@@ -16,6 +16,8 @@ import {
 import { Language, Role } from '../../types';
 import { cn } from '../../lib/cn';
 import { ui, trFuelType } from '../../i18n';
+import { Label, TextField } from '../modals/AddWarehouseModal/fields';
+import { Notice } from '../ui/Notice';
 import { Card } from '../ui/Card';
 import { RolePermissionsCard } from '../ui/RolePermissionsCard';
 import { CompactCard } from '../ui/CompactCard';
@@ -54,9 +56,12 @@ export const RegisterModal = ({ lang, labels, onComplete, onClose }: RegisterMod
     username: '',
     password: '',
     name: '',
+    email: '',
     country: '',
+    licenseNumber: '',
+    licenseCountry: '',
+    licenseExpires: '',
   });
-  const [customerCompany, setCustomerCompany] = useState({ name: '', taxId: '', address: '' });
   const [carData, setCarData] = useState({ make: '', model: '', year: '', fuelType: '', plate: '' });
   const [socialError, setSocialError] = useState('');
   const [socialSubmitting, setSocialSubmitting] = useState(false);
@@ -116,7 +121,6 @@ export const RegisterModal = ({ lang, labels, onComplete, onClose }: RegisterMod
   const steps = [
     { id: 2, title: u('register.roleStep', 'Account type') },
     { id: 3, title: u('setup.accountDetails', 'Account details') },
-    ...(accountType === 'business' ? [{ id: 8, title: u('onboarding.companyInfo', 'Company information') }] : []),
     ...(role === 'driver' ? [{ id: 4, title: u('register.vehicleStep', 'Vehicle details') }] : []),
     { id: 9, title: u('register.reviewStep', 'Review') },
   ];
@@ -126,7 +130,7 @@ export const RegisterModal = ({ lang, labels, onComplete, onClose }: RegisterMod
     : role === 'company' ? u('setup.transportCompany', 'Transport company')
     : role === 'warehouse' ? u('setup.warehouseCompany', 'Warehouse company') : '?';
   const rolePermissions = role === 'company' || role === 'warehouse'
-    ? [u('register.ownWorkspace', 'Own the company workspace'), u('register.manageCompany', 'Manage all company data'), u('register.manageRoles', 'Manage team roles'), u('register.viewFinance', 'View finance')]
+    ? [u('register.personalWorkspace', 'Use your personal workspace'), u('register.ownRecords', 'Manage your own business records'), u('register.viewFinance', 'View finance')]
     : role === 'driver'
       ? [u('register.assignedLoads', 'View assigned loads'), u('register.deliveryStatus', 'Update delivery status'), u('register.routeNotes', 'Add route notes'), u('register.messageDispatch', 'Message dispatch')]
       : [u('register.postLoads', 'Post loads'), u('register.trackLoads', 'Track shipments'), ...(accountType === 'business' ? [u('register.ownWarehouse', 'Manage your own warehouse')] : [])];
@@ -141,8 +145,7 @@ export const RegisterModal = ({ lang, labels, onComplete, onClose }: RegisterMod
   const canProceed =
     step === 9 ? Boolean(role) :
     step === 2 ? Boolean(role) :
-    step === 8 ? Boolean(customerCompany.name.trim() && customerCompany.taxId.trim()) :
-    step === 3 ? Boolean(driverData.username.trim() && driverData.password && driverData.name.trim() && driverData.country.trim()) :
+    step === 3 ? Boolean(driverData.username.trim() && driverData.password.length >= 8 && driverData.name.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(driverData.email.trim()) && driverData.country.trim() && (role !== 'driver' || (driverData.licenseNumber.trim() && /^[a-z]{2}$/i.test(driverData.licenseCountry) && driverData.licenseExpires))) :
     step === 4 ? Boolean(carData.make.trim() && carData.model.trim() && carData.fuelType && carData.plate.trim()) :
     false;
 
@@ -151,11 +154,36 @@ export const RegisterModal = ({ lang, labels, onComplete, onClose }: RegisterMod
     if (stepIndex === 0) handleClose();
     else setStep(steps[stepIndex - 1].id);
   };
-  const handleNext = () => {
-    if (!canProceed || socialSubmitting) return;
+  const handleNext = async () => {
+    if (!canProceed || socialSubmitting || !role) return;
     setTransitionDirection(1);
-    if (step === 9) closeWith(() => onComplete(role, lang));
-    else setStep(steps[stepIndex + 1].id);
+    if (step !== 9) {
+      setStep(steps[stepIndex + 1].id);
+      return;
+    }
+
+    setSocialError('');
+    setSocialSubmitting(true);
+    try {
+      const result = await api.auth.register({
+        role,
+        name: driverData.name.trim(),
+        email: driverData.email.trim(),
+        username: driverData.username.trim(),
+        password: driverData.password,
+        language: lang,
+        ...(role === 'driver' ? {
+          license_number: driverData.licenseNumber.trim(),
+          license_country_code: driverData.licenseCountry.toUpperCase(),
+          license_expires_at: driverData.licenseExpires,
+        } : {}),
+      });
+      closeWith(() => onComplete(result.user.role?.name as Role || role, lang));
+    } catch (error) {
+      setSocialError(error instanceof ApiError ? error.message : u('login.connectionError', 'Could not connect to the API.'));
+    } finally {
+      setSocialSubmitting(false);
+    }
   };
 
   return (
@@ -237,20 +265,6 @@ export const RegisterModal = ({ lang, labels, onComplete, onClose }: RegisterMod
               </>
             )}
 
-            {step === 8 && (
-              <>
-                <div className={headerClass}>
-                  <Globe className="w-12 h-12 text-primary" />
-                  <p className="text-slate-500 text-sm">{u('onboarding.companyInfoDesc', 'Enter your registered business details')}</p>
-                </div>
-                <div className="flex flex-col gap-4">
-                  <div className="flex flex-col gap-4"><label htmlFor="register-field-1" className="text-xs font-bold text-slate-500 uppercase block">{u('onboarding.companyName', 'Company Name')}</label><input id="register-field-1" type="text" placeholder="Swift Logistics Ltd" className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 dark:text-white focus:border-primary focus:ring-0 outline-none transition-colors" value={customerCompany.name} onChange={(e) => setCustomerCompany({ ...customerCompany, name: e.target.value })} /></div>
-                  <div className="flex flex-col gap-4"><label htmlFor="register-field-2" className="text-xs font-bold text-slate-500 uppercase block">{u('onboarding.taxId', 'Tax ID / VAT Number')}</label><input id="register-field-2" type="text" placeholder="EU123456789" className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 dark:text-white focus:border-primary focus:ring-0 outline-none transition-colors" value={customerCompany.taxId} onChange={(e) => setCustomerCompany({ ...customerCompany, taxId: e.target.value })} /></div>
-                  <div className="flex flex-col gap-4"><label htmlFor="register-field-3" className="text-xs font-bold text-slate-500 uppercase block">{u('onboarding.businessAddress', 'Business Address')}</label><textarea id="register-field-3" placeholder="123 Logistics Way, Berlin, Germany" className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 dark:text-white focus:border-primary focus:ring-0 outline-none transition-colors h-24 resize-none" value={customerCompany.address} onChange={(e) => setCustomerCompany({ ...customerCompany, address: e.target.value })} /></div>
-                </div>
-              </>
-            )}
-
             {step === 3 && (
               <>
                 <div className={headerClass}>
@@ -263,6 +277,28 @@ export const RegisterModal = ({ lang, labels, onComplete, onClose }: RegisterMod
                     <div className="flex flex-col gap-4"><label htmlFor="register-field-5" className="text-xs font-bold text-slate-500 uppercase block">{labels.password}</label><input id="register-field-5" type="password" autoComplete="new-password" placeholder="••••••••" className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 dark:text-white focus:border-primary focus:ring-0 outline-none transition-colors" value={driverData.password} onChange={(e) => setDriverData({ ...driverData, password: e.target.value })} /></div>
                   </div>
                   <div className="flex flex-col gap-4"><label htmlFor="register-field-6" className="text-xs font-bold text-slate-500 uppercase block">{u('onboarding.fullName', 'Full Name')}</label><input id="register-field-6" type="text" autoComplete="name" placeholder={u('onboarding.fullName', 'Full name')} className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 dark:text-white focus:border-primary focus:ring-0 outline-none transition-colors" value={driverData.name} onChange={(e) => setDriverData({ ...driverData, name: e.target.value })} /></div>
+                  <label>
+                    <Label required>{u('register.email', 'Email')}</Label>
+                    <TextField type="email" autoComplete="email" value={driverData.email}
+                      onChange={(event) => setDriverData({ ...driverData, email: event.target.value })} />
+                  </label>
+                  {role === 'driver' && <div className="grid gap-4 sm:grid-cols-3">
+                    <label>
+                      <Label required>{u('register.driverLicense', 'Driving licence number')}</Label>
+                      <TextField value={driverData.licenseNumber}
+                        onChange={(event) => setDriverData({ ...driverData, licenseNumber: event.target.value })} />
+                    </label>
+                    <label>
+                      <Label required>{u('register.driverLicenseCountry', 'Issuing country (two letters)')}</Label>
+                      <TextField placeholder="BA" maxLength={2} value={driverData.licenseCountry}
+                        onChange={(event) => setDriverData({ ...driverData, licenseCountry: event.target.value.toUpperCase() })} />
+                    </label>
+                    <label>
+                      <Label required>{u('register.driverLicenseExpires', 'Licence expiry')}</Label>
+                      <TextField type="date" value={driverData.licenseExpires}
+                        onChange={(event) => setDriverData({ ...driverData, licenseExpires: event.target.value })} />
+                    </label>
+                  </div>}
                   <div className="flex flex-col gap-4"><label htmlFor="register-field-7" className="text-xs font-bold text-slate-500 uppercase block">{u('onboarding.country', 'Country')}</label><input id="register-field-7" type="text" placeholder={u('onboarding.selectCountry', 'Select Country')} className="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 dark:text-white focus:border-primary focus:ring-0 outline-none transition-colors" value={driverData.country} onChange={(e) => setDriverData({ ...driverData, country: e.target.value })} /></div>
 
                 </div>
@@ -294,8 +330,8 @@ export const RegisterModal = ({ lang, labels, onComplete, onClose }: RegisterMod
                       <Card contentClassName="p-4">
                         <SummaryRow label={u('onboarding.fullName', 'Full name')} value={driverData.name} />
                         <SummaryRow label={labels.username} value={driverData.username} />
+                        <SummaryRow label={u('register.email', 'Email')} value={driverData.email} />
                         <SummaryRow label={u('onboarding.country', 'Country')} value={driverData.country} />
-                        {accountType === 'business' && <><SummaryRow label={u('onboarding.companyName', 'Company name')} value={customerCompany.name} /><SummaryRow label={u('onboarding.taxId', 'Tax ID / VAT number')} value={customerCompany.taxId} /><SummaryRow label={u('onboarding.businessAddress', 'Business address')} value={customerCompany.address} /></>}
                         {role === 'driver' && <><SummaryRow label={u('register.vehicleStep', 'Vehicle details')} value={[carData.make, carData.model].filter(Boolean).join(' ')} /><SummaryRow label={labels.licensePlate} value={carData.plate} /></>}
                       </Card>
                     </div>}
@@ -308,7 +344,6 @@ export const RegisterModal = ({ lang, labels, onComplete, onClose }: RegisterMod
                   <div>
                   <SummaryRow label={u('setup.accountType', 'Account type')} value={accountType === 'business' ? u('setup.business', 'Legal entity') : u('setup.individual', 'Individual')} />
                   {driverData.name.trim() && <SummaryRow label={u('onboarding.fullName', 'Full name')} value={driverData.name} />}
-                  {accountType === 'business' && customerCompany.name.trim() && <SummaryRow label={u('onboarding.companyName', 'Company name')} value={customerCompany.name} />}
                   {role === 'driver' && carData.plate.trim() && <SummaryRow label={labels.licensePlate} value={carData.plate} />}
                   </div>
                   <p className="mt-4 border-t border-slate-100 pt-4 text-xs leading-relaxed text-slate-500 dark:border-slate-800">{u('register.summaryHint', 'Your setup adapts to the account type and role you choose.')}</p>
@@ -325,7 +360,7 @@ export const RegisterModal = ({ lang, labels, onComplete, onClose }: RegisterMod
             </div>
           </div>
           <footer className="shrink-0 border-t border-slate-200 bg-white px-5 py-4 dark:border-slate-800 dark:bg-slate-900 sm:px-8">
-            {socialError && <div role="alert" className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-600 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-400">{socialError}</div>}
+            {socialError && <Notice tone="bad" className="mb-3">{socialError}</Notice>}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Button variant="outline" onClick={handleBack} disabled={socialSubmitting} className="h-10">{step === 2 ? u('setup.cancelSetup', 'Cancel') : u('common.back', 'Back')}</Button>
               <div className="flex flex-wrap items-center justify-end gap-3 max-sm:w-full">

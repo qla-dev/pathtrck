@@ -113,7 +113,6 @@ export const CompanyTeamView = ({ lang, onUserUpdated }: { lang: Language; onUse
   const accessContext = useMemo(() => ({
     hasWarehouse: Boolean(user?.have_warehouse),
     hasFleet: Boolean(user?.have_fleet),
-    verified: Boolean(user?.companies?.some((company) => (company as Record<string, unknown>).verified_at)),
     warehouseCompany: Boolean(user?.companies?.some((company) => (company as Record<string, unknown>).warehouse_first)),
   }), [user]);
   const moduleLabels = {

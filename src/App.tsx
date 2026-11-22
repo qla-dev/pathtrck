@@ -5483,15 +5483,13 @@ export default function App() {
   }, [role, currentUser?.id, view, verificationNonce]);
 
   /**
-   * What the access table needs beyond the role: whether this account runs warehouses of its own and
-   * has been verified for it, and whether its company is warehouse-first - which is what separates a
-   * warehouse manager from a logistics manager, both of whom the API calls `manager`.
+   * Declared fleet and warehouse activity affects the menu. The company type distinguishes
+   * warehouse managers from logistics managers, both named `manager` by the API.
    */
   const accessContext = useMemo(() => ({
     hasWarehouse: Boolean(currentUser?.have_warehouse),
     hasFleet: Boolean(currentUser?.have_fleet),
     fleetGrant: Boolean(currentUser?.can_access_fleet),
-    verified: Boolean(currentUser?.companies?.some((company) => company.verified_at)),
     warehouseCompany: Boolean(currentUser?.companies?.some((company) => company.warehouse_first)),
   }), [currentUser?.have_warehouse, currentUser?.have_fleet, currentUser?.can_access_fleet, currentUser?.companies]);
 

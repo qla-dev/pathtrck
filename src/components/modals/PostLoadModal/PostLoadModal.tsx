@@ -211,7 +211,7 @@ export const PostLoadModal = ({ isOpen, onClose, lang, opsCompanyId, editLoadId 
   // A load opened from a CRM offer keeps that link, so the CRM stage can follow the shipment and its work order.
   const originalRecordHash = useRef<string|undefined>(undefined);
   const publishedLoadId = useRef<string | number | null>(null);
-  const crmLink = crmDocumentId && !editLoadId ? { crm_document_id: crmDocumentId, crm_quote_version_id: crmQuoteVersionId, ...(crmCompanyId?{company_id:crmCompanyId}:{}) } : {};
+  const crmLink = crmDocumentId && !editLoadId ? { crm_document_id: crmDocumentId, crm_quote_version_id: crmQuoteVersionId, ...(crmCompanyId ? { crm_workspace_id: crmCompanyId } : {}) } : {};
   const u = (key: string, fallback: string) => ui(lang, key, fallback);
   const transportOptions = [
     {

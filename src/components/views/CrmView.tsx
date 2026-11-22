@@ -83,7 +83,7 @@ export function CrmView({ lang, onSendToTracking,initialDocumentId,initialCompan
 
   const actions = <>
     {companies.length > 1 && <div className="w-56"><IconSelect value={String(company)} onChange={v => setCompany(Number(v))} icon={Building2} ariaLabel={t('company')} placeholder={t('company')} disabled={busy}
-      options={companies.map(c => ({ value: String(c.id), label: c.name, icon: Building2 }))} /></div>}
+      options={companies.map(c => ({ value: String(c.id), label: c.personal ? t('personalWorkspace') : c.name, icon: Building2 }))} /></div>}
     {allowed && data?.pantheon && <Button size="sm" variant="outline" disabled={busy} className="gap-1.5" onClick={() => void run(async () => setSyncResult((await send('crm/sync', {})).data))}><RefreshCw className={`h-4 w-4 ${busy ? 'animate-spin' : ''}`} />{t('crm_sync')}</Button>}
     {allowed && <Button size="sm" className="gap-1.5" onClick={() => setLead({ stage: 'lead', currency: 'BAM', issued_on: today() })}><Plus className="h-4 w-4" />{t('crm_new_lead')}</Button>}
   </>;
@@ -95,10 +95,10 @@ export function CrmView({ lang, onSendToTracking,initialDocumentId,initialCompan
     {(error || acc.error) && <Notice tone="bad">{error || acc.error}</Notice>}
     {syncResult && <Notice tone="info">{t('crm_synced')}: {syncResult.documents} (+{syncResult.created}) · {t('crm_contacts')}: {syncResult.contacts}{syncResult.unmatched_customers ? ` · ${t('crm_unmatched')}: ${syncResult.unmatched_customers}` : ''}</Notice>}
     {loading ? <Card className="shadow-none" contentClassName="p-0"><InlineDataState loading empty="" /></Card>
-      : !company ? <Notice tone="warn">{t('noCompany')}</Notice>
+      : !company ? null
       : !allowed ? <Notice tone="warn">{t('crm_no_access')}</Notice>
       : <>
-        {data && !data.pantheon && <Notice tone="info">{t('crm_no_connector')}</Notice>}
+        {data && !data.pantheon && !context?.personal && <Notice tone="info">{t('crm_no_connector')}</Notice>}
         {data?.pantheon && <p className="text-xs text-slate-500">{t('crm_pantheon_readonly')} · {t('crm_last_sync')}: {data.pantheon.last_crm_sync_at ? String(data.pantheon.last_crm_sync_at).slice(0, 16).replace('T', ' ') : '—'}</p>}
 
         {tab === 'pipeline' && <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-6">

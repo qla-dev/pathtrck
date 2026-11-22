@@ -2848,6 +2848,9 @@ const toSerbianEkavian = (value: string): string => value
 
 Object.assign(UI.hr, Object.fromEntries(Object.entries(UI.bs).map(([key, value]) => [key, toCroatian(value)])));
 Object.assign(UI.sr, Object.fromEntries(Object.entries(UI.bs).map(([key, value]) => [key, toSerbianEkavian(value)])));
+Object.assign(UI.hr, { 'register.personalWorkspace': 'Koristite osobni radni prostor' });
+Object.assign(UI.sr, { 'register.personalWorkspace': 'Koristite lični radni prostor' });
+
 Object.assign(UI.sr, Object.fromEntries(Object.entries(UI.sr).map(([key, value]) => [key, toSerbianCyrillic(value)])));
 
 Object.assign(UI.sr, Object.fromEntries(Object.entries(UI.sr).map(([key, value]) => [key, toSerbianCyrillic(value)])));
@@ -9946,6 +9949,12 @@ Object.assign(UI.en, {
   'register.ownWarehouse': 'Manage your own warehouse',
   'register.progress': 'Registration progress',
   'register.roleStep': 'Account type',
+  'register.email': 'Email',
+  'register.driverLicense': 'Driving licence number',
+  'register.driverLicenseCountry': 'Issuing country (two letters)',
+  'register.driverLicenseExpires': 'Licence expiry',
+  'register.personalWorkspace': 'Use your personal workspace',
+  'register.ownRecords': 'Manage your own business records',
   'register.vehicleStep': 'Vehicle details',
   'register.reviewStep': 'Review',
   'register.reviewDescription': 'Review your details before completing setup. You can go back to make changes.',
@@ -9981,6 +9990,12 @@ Object.assign(UI.bs, {
   'register.ownWarehouse': 'Upravljanje vlastitim skladištem',
   'register.progress': 'Napredak registracije',
   'register.roleStep': 'Vrsta računa',
+  'register.email': 'E-mail',
+  'register.driverLicense': 'Broj vozačke dozvole',
+  'register.driverLicenseCountry': 'Država izdavanja (dva slova)',
+  'register.driverLicenseExpires': 'Datum isteka dozvole',
+  'register.personalWorkspace': 'Koristite lični radni prostor',
+  'register.ownRecords': 'Upravljajte vlastitim poslovnim zapisima',
   'register.vehicleStep': 'Podaci o vozilu',
   'register.reviewStep': 'Pregled',
   'register.reviewDescription': 'Provjerite svoje podatke prije završetka postavljanja. Za izmjene se možete vratiti na prethodne korake.',
@@ -10016,6 +10031,12 @@ Object.assign(UI.de, {
   'register.ownWarehouse': 'Eigenes Lager verwalten',
   'register.progress': 'Registrierungsfortschritt',
   'register.roleStep': 'Kontoart',
+  'register.email': 'E-Mail',
+  'register.driverLicense': 'Führerscheinnummer',
+  'register.driverLicenseCountry': 'Ausstellungsland (zwei Buchstaben)',
+  'register.driverLicenseExpires': 'Gültig bis',
+  'register.personalWorkspace': 'Persönlichen Arbeitsbereich nutzen',
+  'register.ownRecords': 'Eigene Geschäftsdaten verwalten',
   'register.vehicleStep': 'Fahrzeugdaten',
   'register.reviewStep': 'Übersicht',
   'register.reviewDescription': 'Prüfen Sie Ihre Angaben, bevor Sie die Einrichtung abschließen. Für Änderungen können Sie zu vorherigen Schritten zurückkehren.',

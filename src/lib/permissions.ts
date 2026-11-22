@@ -91,7 +91,7 @@ const MATRIX: Record<Feature, AccessLevel[]> = {
  * Features an operator only reaches by owning the thing they are about.
  *
  * Warehouses and fleets are both declared in the profile, and both are self-asserted - so the table
- * applies only once the account has said it operates them AND its company has been verified. Without
+ * applies once the account has said it operates them. Without
  * the switch the pages are not theirs and are hidden entirely, whatever the table says. This is what
  * keeps a haulier that does not run warehouses out of the warehouse side of the app, and a company
  * with no trucks out of the fleet.
@@ -105,9 +105,7 @@ const OWNED_FEATURES: Partial<Record<Feature, 'warehouse' | 'fleet'>> = {
   docks: 'warehouse',
   fleet: 'fleet',
 };
-const OWNERSHIP_GATED_ROLES: PermissionRole[] = ['company', 'manager', 'dispatcher', 'forwarder'];
-/** Drivers run their own trucks with no company behind them to verify, so their switch alone decides. */
-const SELF_DECLARED_ROLES: PermissionRole[] = ['driver'];
+const OWNERSHIP_GATED_ROLES: PermissionRole[] = ['company', 'manager', 'dispatcher', 'forwarder', 'driver'];
 
 export type AccessContext = {
   fleetGrant?: boolean;
@@ -115,8 +113,6 @@ export type AccessContext = {
   hasWarehouse?: boolean;
   /** The profile switch: this account runs vehicles of its own. */
   hasFleet?: boolean;
-  /** A company with `verified_at` set - self-declaring a warehouse or a fleet is not enough alone. */
-  verified?: boolean;
   /** Their company is warehouse-first, which is what makes a manager a warehouse manager. */
   warehouseCompany?: boolean;
 };
@@ -166,10 +162,6 @@ export const accessLevel = (
   if (level === 'none') return 'none';
   const owned = OWNED_FEATURES[feature];
   if (owned && OWNERSHIP_GATED_ROLES.includes(permissionRole)) {
-    const declared = owned === 'warehouse' ? context.hasWarehouse : context.hasFleet;
-    if (!(declared && context.verified)) return 'none';
-  }
-  if (owned && SELF_DECLARED_ROLES.includes(permissionRole)) {
     const declared = owned === 'warehouse' ? context.hasWarehouse : context.hasFleet;
     if (!declared) return 'none';
   }

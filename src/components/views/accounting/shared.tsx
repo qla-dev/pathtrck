@@ -10,7 +10,7 @@ import { accountingText } from '../accountingCopy';
 
 export type Row = Record<string, any>;
 export type Translate = (key: string) => string;
-export type Context = { abilities: string[]; available_abilities: string[]; can_manage_permissions: boolean; configured: boolean; company: Row; user_id: number };
+export type Context = { personal?: boolean; abilities: string[]; available_abilities: string[]; can_manage_permissions: boolean; configured: boolean; company: Row; user_id: number };
 export type Data = { settings: Row | null; accounts: Row[]; periods: Row[]; rules: Row[]; jobs: Row[]; entries: Row[]; bank: Row[]; invoices: Row[]; allocations: Row[]; advances: Row[]; estimates: Row[]; audit: Row[]; balances: Row[]; deliveries: Row[]; job_margins: Row[]; partners: Row[] };
 export const emptyData: Data = { settings: null, accounts: [], periods: [], rules: [], jobs: [], entries: [], bank: [], invoices: [], allocations: [], advances: [], estimates: [], audit: [], balances: [], deliveries: [], job_margins: [], partners: [] };
 
@@ -55,9 +55,23 @@ export function useAccounting(lang: Language) {
     const overview = ctx.abilities.includes('view') ? (await api.accounting.get<Data>(company, 'overview')).data : emptyData;
     if (companyRef.current === company) setData(overview);
   }, [company]);
-  useEffect(() => { let live = true; api.accounting.companies().then(r => { if (live) { setCompanies(r.data); setCompany(r.data[0]?.id ?? 0); setLoading(false); } }).catch(e => { if (live) { fail(e); setLoading(false); } }); return () => { live = false; }; }, [fail]);
-  useEffect(() => { let live = true; setContext(null); setData(emptyData); setError(''); setLoading(true);
-    if (company) refresh().catch(e => { if (live) fail(e); }).finally(() => { if (live) setLoading(false); }); else setLoading(false);
+  useEffect(() => {
+    let live = true;
+    api.accounting.workspaces().then(r => {
+      if (!live) return;
+      setCompanies(r.data);
+      setCompany(r.data[0]?.id ?? 0);
+      if (!r.data.length) setLoading(false);
+    }).catch(e => {
+      if (live) { fail(e); setLoading(false); }
+    });
+    return () => { live = false; };
+  }, [fail]);
+  useEffect(() => {
+    if (!company) return;
+    let live = true;
+    setContext(null); setData(emptyData); setError(''); setLoading(true);
+    refresh().catch(e => { if (live) fail(e); }).finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
   }, [company, refresh, fail]);
   /** Runs one mutation at a time, then reloads the overview. Returns false when it failed. */

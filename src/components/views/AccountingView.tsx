@@ -14,7 +14,9 @@ import { InvoiceDetail } from './accounting/InvoiceDetail';
 import { InvoiceEditor } from './accounting/InvoiceEditor';
 import { InvoiceList } from './accounting/InvoiceList';
 import { AccountsPanel, AdvancesPanel, BankPanel, JournalPanel, MarginsPanel, NotConfigured, PartnersPanel, PeriodsPanel, PermissionsPanel, ReportsPanel, RulesPanel, SettingsPanel, VatPanel } from './accounting/LedgerPanels';
+import { CatalogPanel } from './CatalogPanel';
 import { PosTerminal } from './accounting/PosTerminal';
+import { StatusBadge } from '../ui/StatusBadge';
 import { money, type Row, today, useAccounting } from './accounting/shared';
 import { SmartPosReports } from './SmartPosReports';
 
@@ -46,19 +48,21 @@ export function AccountingView({ lang, mode = 'accounting' }: { lang: Language; 
   });
 
   const tabs = pos
-    ? [...(can('view') ? ['outgoing'] : []), ...(can('pos') ? ['fiscalReports'] : [])]
-    : [...(can('view') ? ['incoming', 'journal', 'bank', 'advances', 'vat', 'accounts', 'periods', 'rules', 'margins', 'partners', 'reports'] : []), ...(can('setup') ? ['settings'] : [])];
+    ? [...(can('view') ? ['outgoing', 'catalog'] : []), ...(can('pos') ? ['fiscalReports'] : [])]
+    : [...(can('view') ? ['incoming', 'journal', 'bank', 'advances', 'vat', 'accounts', 'periods', 'rules', 'margins', 'partners', 'reports', 'catalog'] : []), ...(can('setup') ? ['settings'] : [])];
   if (context?.can_manage_permissions) tabs.push('permissions');
   const activeTab = tabs.includes(tab) ? tab : tabs[0];
 
   const stats = useMemo<PageHeaderStat[]>(() => {
     const own = data.invoices.filter(i => i.direction === (pos ? 'outgoing' : 'incoming') && !i.corrects_invoice_id);
     if (pos) {
-      const todays = own.filter(i => i.fiscal_status === 'fiscalised' && String(i.fiscalised_at ?? '').slice(0, 10) === today());
+      const todays = own.filter(i => context?.personal
+        ? i.issuance_status === 'issued' && String(i.issued_at ?? '').slice(0, 10) === today()
+        : i.fiscal_status === 'fiscalised' && String(i.fiscalised_at ?? '').slice(0, 10) === today());
       return [
         { label: t('kpi_today'), value: sumBy(todays, i => i.total), icon: HandCoins, tone: 'bg-emerald-500/10 text-emerald-500' },
         { label: t('kpi_receipts'), value: todays.length, icon: ReceiptText, tone: 'bg-violet-500/10 text-violet-500' },
-        { label: t('kpi_unfiscalised'), value: own.filter(i => i.issuance_status === 'issued' && ['none', 'failed', null, undefined].includes(i.fiscal_status)).length, icon: Clock3, tone: 'bg-amber-500/10 text-amber-500' },
+        ...(!context?.personal ? [{ label: t('kpi_unfiscalised'), value: own.filter(i => i.issuance_status === 'issued' && ['none', 'failed', null, undefined].includes(i.fiscal_status)).length, icon: Clock3, tone: 'bg-amber-500/10 text-amber-500' }] : []),
         { label: t('kpi_receivable'), value: sumBy(own.filter(i => i.posting_status === 'posted'), i => i.remaining_amount), icon: WalletCards, tone: 'bg-sky-500/10 text-sky-500' },
       ];
     }
@@ -68,13 +72,13 @@ export function AccountingView({ lang, mode = 'accounting' }: { lang: Language; 
       { label: t('kpi_payable'), value: sumBy(own.filter(i => i.posting_status === 'posted'), i => i.remaining_amount), icon: WalletCards, tone: 'bg-rose-500/10 text-rose-500' },
       { label: t('kpi_receivable'), value: sumBy(data.invoices.filter(i => i.direction === 'outgoing' && i.posting_status === 'posted'), i => i.remaining_amount), icon: HandCoins, tone: 'bg-emerald-500/10 text-emerald-500' },
     ];
-  }, [data.invoices, pos, t]);
+  }, [data.invoices, pos, context?.personal, t]);
 
   const invoiceTab = ['incoming', 'outgoing'].includes(activeTab);
   const canCreate = invoiceTab && can('prepare') && context?.configured;
   const actions = <>
     {companies.length > 1 && <div className="w-56"><IconSelect value={String(company)} onChange={v => { setCompany(Number(v)); setSelectedId(null); }} icon={Building2} ariaLabel={t('company')} placeholder={t('company')} disabled={busy}
-      options={companies.map(c => ({ value: String(c.id), label: c.name, icon: Building2 }))} /></div>}
+      options={companies.map(c => ({ value: String(c.id), label: c.personal ? t('personalWorkspace') : c.name, icon: Building2 }))} /></div>}
     <Button size="sm" variant="outline" disabled={busy || !company} onClick={() => void run(refresh)} aria-label={t('refresh')}><RefreshCw className="h-4 w-4" /></Button>
     {canCreate && activeTab === 'outgoing' && <Button size="sm" variant="outline" onClick={() => openForm('fromJob')} className="gap-1.5"><Truck className="h-4 w-4" />{t('fromJob')}</Button>}
     {canCreate && <Button size="sm" onClick={() => pos ? setTerminal(true) : editInvoice()} className="gap-1.5">{pos ? <Plus className="h-4 w-4" /> : <FilePlus2 className="h-4 w-4" />}{t(pos ? 'newReceipt' : 'newIncoming')}</Button>}
@@ -82,17 +86,21 @@ export function AccountingView({ lang, mode = 'accounting' }: { lang: Language; 
 
   const panelProps = { acc, openForm };
   return <div className="space-y-3">
-    <PageHeader icon={pos ? ReceiptText : BookOpen} tone={pos ? 'violet' : 'emerald'} title={t(pos ? 'smartPos' : 'title')} subtitle={context?.company?.name ? `${context.company.name} · ${t(pos ? 'smartPosSubtitle' : 'subtitle')}` : t(pos ? 'smartPosSubtitle' : 'subtitle')}
-      badge={context ? <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400"><ShieldCheck className="h-3.5 w-3.5" />{context.abilities.length} {t('permissions')}</span> : undefined}
+    <PageHeader icon={pos ? ReceiptText : BookOpen} tone={pos ? 'violet' : 'emerald'} title={t(pos ? 'smartPos' : 'title')} subtitle={context?.company?.name ? `${context.company.name} · ${t(pos ? (context.personal ? 'pos_personal_subtitle' : 'smartPosSubtitle') : 'subtitle')}` : t(pos ? 'smartPosSubtitle' : 'subtitle')}
+      badge={context?.personal
+        ? (pos && <StatusBadge tone="muted">{t('pos_device_unavailable')}</StatusBadge>)
+        : context && <StatusBadge tone="ok" icon={ShieldCheck}>{context.abilities.length} {t('permissions')}</StatusBadge>}
       actions={actions} filters={tabs.map(k => ({ id: k, label: t(k) }))} activeFilter={activeTab} onFilterChange={id => { setTab(String(id)); setSelectedId(null); }}
       stats={can('view') && invoiceTab && !selected ? stats : undefined} />
 
     {error && !formName && !draft && !terminal && <Notice tone="bad">{error}</Notice>}
     {loading ? <Card className="shadow-none" contentClassName="p-0"><InlineDataState loading empty="" /></Card>
-      : !company ? <Notice tone="warn">{t('noCompany')}</Notice>
+      : !company ? null
       : <>
         {!can('view') && !(pos && can('pos')) && <Notice tone="warn">{t('noAccess')}</Notice>}
-        {can('view') && !context?.configured && <NotConfigured {...panelProps} />}
+        {can('view') && !context?.configured && activeTab !== 'catalog' && <NotConfigured {...panelProps} />}
+        {activeTab === 'catalog' && can('view') &&
+          <CatalogPanel key={company} company={company} t={t} canEdit={can('prepare') || can('setup')} personal={context?.personal} />}
         {activeTab === 'permissions' && context?.can_manage_permissions && <PermissionsPanel acc={acc} />}
         {activeTab === 'fiscalReports' && pos && can('pos') && <SmartPosReports acc={acc} />}
         {/* The PANTHEON connection moved to company details -> Integracije (CompanyIntegrations). */}

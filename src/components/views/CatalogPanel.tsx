@@ -18,7 +18,7 @@ import { money, type Row } from './accounting/shared';
  * Articles from PANTHEON (item sets chosen in Integracije, with stock over all warehouses) are edited in
  * PANTHEON; here they can only be switched off. Products created here are pushed by the catalogue sync.
  */
-export function CatalogPanel({ company, t, canEdit }: { company: number; t: (k: string) => string; canEdit: boolean }) {
+export function CatalogPanel({ company, t, canEdit, personal }: { company: number; t: (k: string) => string; canEdit: boolean; personal?: boolean }) {
   const [rows, setRows] = useState<Row[]>([]); const [search, setSearch] = useState(''); const [edit, setEdit] = useState<Row | null>(null);
   const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   const recovery21=useFormRecovery({module:"catalog",formKey:"CatalogPanel",recordKey:String(edit?.id||'new'),companyId:company||undefined,submitPaths:[`^/accounting/${company}/catalog$`]},{edit},recovered=>{setEdit((previous:any)=>restoreFormValue(previous,recovered.edit));},{active:!!edit,scopeReady:!!(company)});
@@ -36,9 +36,9 @@ export function CatalogPanel({ company, t, canEdit }: { company: number; t: (k: 
       <label className="block w-72"><Label>{t('catalog_search')}</Label><TextField value={search} onChange={e => setSearch(e.target.value)} /></label>
       {canEdit && <Button size="sm" className="gap-1.5" onClick={() => setEdit({ kind: 'service', unit: 'KOM', currency: 'BAM', vat_percent: '17', vat_code: '', active: true })}><Plus className="h-4 w-4" />{t('catalog_new')}</Button>}
     </Card>
-    <p className="text-xs text-slate-500">{t('catalog_note')}</p>
+    {!personal && <p className="text-xs text-slate-500">{t('catalog_note')}</p>}
     {error && !edit && <Notice tone="bad">{error}</Notice>}
-    <Card className="shadow-none" contentClassName="p-0"><RecordTable minWidth="min-w-[900px]" empty={t('catalog_empty')} rows={rows} onRowClick={canEdit ? r => setEdit({ ...r, sale_price: r.sale_price ?? '', vat_percent: r.vat_percent ?? '', vat_code: r.vat_code ?? '', active: !!r.active }) : undefined} columns={[
+    <Card className="shadow-none" contentClassName="p-0"><RecordTable minWidth="min-w-[900px]" empty={t(personal ? 'catalog_local_empty' : 'catalog_empty')} rows={rows} onRowClick={canEdit ? r => setEdit({ ...r, sale_price: r.sale_price ?? '', vat_percent: r.vat_percent ?? '', vat_code: r.vat_code ?? '', active: !!r.active }) : undefined} columns={[
       { key: 'code', header: t('code'), render: r => <span className="font-mono text-xs">{r.code}</span> }, { key: 'name', header: t('name'), render: r => <span className="font-semibold">{r.name}</span> },
       { key: 'kind', header: t('ops_line_type'), render: r => t(`catalog_kind_${r.kind}`) }, { key: 'unit', header: t('ops_unit') },
       { key: 'sale_price', header: t('unit_price'), align: 'right', render: r => r.sale_price === null ? '—' : money(r.sale_price, r.currency) },

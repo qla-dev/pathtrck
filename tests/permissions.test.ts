@@ -11,8 +11,8 @@ test('Lena skills are accessible only to superadmin and master', () => {
   }
   assert.equal(canOpenView(undefined, 'lena-skills'), false);
 });
-const ownsWarehouse = { hasWarehouse: true, verified: true };
-const ownsFleet = { hasFleet: true, verified: true };
+const ownsWarehouse = { hasWarehouse: true };
+const ownsFleet = { hasFleet: true };
 
 test('the API roles map onto the roles the access table names', () => {
   assert.equal(resolvePermissionRole('superadmin'), 'superadmin');
@@ -90,8 +90,6 @@ test('the two managers differ exactly where the table says they do', () => {
 
 test('the fleet follows the same switch the warehouse does', () => {
   assert.equal(accessLevel('company', 'fleet', ownsFleet), 'full');
-  // Declared but unverified, and not declared at all - neither reaches the fleet.
-  assert.equal(accessLevel('company', 'fleet', { hasFleet: true }), 'none');
   assert.equal(accessLevel('company', 'fleet'), 'none');
   assert.equal(accessLevel('manager', 'fleet'), 'none');
   assert.equal(accessLevel('customs_officer', 'fleet'), 'none');
@@ -103,12 +101,9 @@ test('the fleet follows the same switch the warehouse does', () => {
   assert.equal(accessLevel('company', 'warehouse', ownsFleet), 'none');
 });
 
-test('a haulier reaches the warehouse pages only by owning warehouses and being verified', () => {
-  // Declared and verified: the table applies as written.
+test('a haulier reaches the warehouse pages once it declares its own warehouses', () => {
   assert.equal(accessLevel('company', 'warehouse', ownsWarehouse), 'full');
   assert.equal(accessLevel('company', 'docks', ownsWarehouse), 'view');
-  // Declared but not yet verified - the flag is self-asserted, so on its own it is not enough.
-  assert.equal(accessLevel('company', 'warehouse', { hasWarehouse: true }), 'none');
   // Not declared at all: the warehouse side of the app is not theirs.
   assert.equal(accessLevel('company', 'warehouse'), 'none');
   assert.equal(accessLevel('company', 'docks'), 'none');

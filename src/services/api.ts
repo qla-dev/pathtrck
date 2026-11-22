@@ -687,6 +687,14 @@ export const createApiClient = (sessionToken?: string) => {
       setToken(response.data.token);
       return response.data;
     },
+    register: async (data: {
+      role: string; name: string; email: string; username: string; password: string; language: Language;
+      license_number?: string; license_country_code?: string; license_expires_at?: string;
+    }) => {
+      const response = await request<ApiLoginResult>('/auth/register', { method: 'POST', body: JSON.stringify(data) });
+      setToken(response.data.token);
+      return response.data;
+    },
     me: async () => (await request<ApiUser>('/auth/me')).data,
     updateProfile: async (data: Record<string, unknown>) => (await request<ApiUser>('/auth/profile', { method: 'PUT', body: JSON.stringify(data) })).data,
     logout: async () => { try { await request<null>('/auth/logout', { method: 'POST' }); } finally { setToken(null); } },
@@ -1008,6 +1016,7 @@ export const createApiClient = (sessionToken?: string) => {
   accounting: {
     verificationEvidence: (company: number, document: number) => downloadAuthenticatedFile(`/accounting/${company}/verification-documents/${document}`, `dokaz-${document}`),
     print: (company: number, invoice: number) => openDocument(`/accounting/${company}/invoices/${invoice}/print`),
+    workspaces: () => request<Array<{ id: number; name: string; owner_user_id: number; personal?: boolean }>>('/accounting/workspaces'),
     companies: () => request<Array<{ id: number; name: string; owner_user_id: number; membership_role?: string; can_manage_team?: boolean }>>('/accounting/companies'),
     get: <T = Record<string, unknown>>(company: number, path: string) => request<T>(`/accounting/${company}/${path}`),
     send: <T = Record<string, unknown>>(company: number, path: string, data: unknown, method = 'POST') =>
