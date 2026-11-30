@@ -164,7 +164,7 @@ const SceneSkeleton = ({ label }: { label: string }) => (
   </div>
 );
 
-export default function LoadPlanningView({ lang, userId, role, onOpenTransportOrder }: { lang: Language; userId?: number; role?: Role; onOpenTransportOrder?: (workspaceId: number, section?: "overview" | "documents" | "operations") => void }) {
+export default function LoadPlanningView({ lang, userId, role, onOpenCrm }: { lang: Language; userId?: number; role?: Role; onOpenCrm?: (company: number, id: number) => void }) {
   const t = planningLabels(lang);
   const [plan, setPlan] = useState<Plan>({ version: 1, name: '', equipment: { ...EQUIPMENT[0] }, cargo: [] });
   const [view, setView] = useState<SceneView>('overview');
@@ -790,7 +790,7 @@ export default function LoadPlanningView({ lang, userId, role, onOpenTransportOr
 
       {openLoadId && (
         <React.Suspense fallback={null}>
-          <LoadDetailsModal loadId={openLoadId} lang={lang} role={role ?? null} userId={userId} onOpenTransportOrder={onOpenTransportOrder} onClose={() => setOpenLoadId(null)} />
+          <LoadDetailsModal loadId={openLoadId} lang={lang} role={role ?? null} userId={userId} onOpenCrm={onOpenCrm} onClose={() => setOpenLoadId(null)} />
         </React.Suspense>
       )}
     </motion.div>

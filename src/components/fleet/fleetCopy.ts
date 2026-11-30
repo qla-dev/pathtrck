@@ -99,6 +99,8 @@ Object.assign(de, {'3D pregled vozila':'3D-Fahrzeugansicht','Povuci za rotaciju'
 Object.assign(en, {'Prikaz prema seriji':'Series styling','Pojednostavljeni prikaz':'Simplified view'}); Object.assign(de, {'Prikaz prema seriji':'Serienansicht','Pojednostavljeni prikaz':'Vereinfachte Ansicht'});
 Object.assign(de, {'Demo vozilo · demonstracijske dimenzije':'Demofahrzeug · beispielhafte Maße'});
 Object.assign(en, handoverEn); Object.assign(de, handoverDe);
+Object.assign(en, { Arhiva: 'Archive', Rokovi: 'Deadlines', Depoi: 'Depots' });
+Object.assign(de, { Arhiva: 'Archiv', Rokovi: 'Fristen', Depoi: 'Depots' });
 export const fleetCopy = (lang:Language) => (value:string) => {const s=({fleet_manager:'Upravitelj flote',depot_manager:'Upravitelj depoa',dispatcher:'Disponent',workshop:'Radionica',driver:'Vozač'} as Record<string,string>)[value]||value;return ['bs','hr','sr'].includes(lang)?s:lang==='de'?(de[s]||registryEn[s]||en[s]||s):(registryEn[s]||en[s]||s);};
 export const fleetField='w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-white';
 export const statusKey:Record<string,string>={active:'Naslijeđeni status: aktivno',available:'Raspoloživo',in_use:'U upotrebi',idle:'Naslijeđeni status: parking',depot:'Na depou ili parkingu',maintenance:'U radionici',for_sale:'Čeka prodaju',sold:'Prodat',returned:'Vraćen najmodavcu',stolen:'Ukraden'};

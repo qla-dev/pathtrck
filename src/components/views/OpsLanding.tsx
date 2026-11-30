@@ -3,6 +3,7 @@ import { ArrowUpRight, CalendarClock, CircleAlert, ClipboardList, Search, UserRo
 import { Button } from '../ui/Button';
 import { DataTable } from '../ui/DataTable';
 import { Notice } from '../ui/Notice';
+import { HeaderStatCard } from '../ui/PageHeader';
 import { useOpsCopy } from './opsCopy';
 import { transportModes } from './TransportFlowPanel';
 
@@ -74,12 +75,15 @@ export function OpsLanding({ orders, queue, user, members, filters, onFilters, o
   ];
   return <section className="space-y-4">
     {queue.error && <Notice tone="warn"><div className="flex flex-wrap items-center gap-2">{queue.error}<Button size="sm" variant="outline" onClick={onRefresh}>{t('Osvježi')}</Button></div></Notice>}
-    {!daily && <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{metrics.map(({ id, label, icon: Icon, match }) =>
-      <button key={id} type="button" aria-pressed={scope === id} onClick={() => setScope(id)}
-        className={panel + ' flex items-start justify-between gap-2 p-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800 ' + (scope === id ? 'ring-2 ring-inset ring-sky-500' : '')}>
-        <span><span className="block text-2xl font-bold tabular-nums">{id !== 'all' && (queue.loading || queue.error) ? '—' : base.filter(match).length}</span><span className="text-sm text-slate-600 dark:text-slate-300">{t(label)}</span></span>
-        <Icon aria-hidden className="h-5 w-5 shrink-0 text-sky-600 dark:text-sky-400" />
-      </button>)}</div>}
+    {!daily && (
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        {metrics.map(({ id, label, icon, match }) => (
+          <HeaderStatCard key={id} label={t(label)} icon={icon}
+            value={id !== 'all' && (queue.loading || queue.error) ? '—' : base.filter(match).length}
+            selected={scope === id} onClick={() => setScope(id)} />
+        ))}
+      </div>
+    )}
     <div className={panel}>
       <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 p-3 dark:border-slate-800">
         <label className="relative min-w-48 flex-1"><Search aria-hidden className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />

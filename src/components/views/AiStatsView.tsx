@@ -22,7 +22,7 @@ import { ui } from "../../i18n";
 import { confirmAction, showError } from "../../lib/swal";
 import { useApiList } from "../../hooks/useApiList";
 import { Card } from "../ui/Card";
-import { PageHeader } from '../ui/PageHeader';
+import { HeaderStatCard, PageHeader } from '../ui/PageHeader';
 import { ServerDataTable, ServerDataTableColumn } from "../ui/ServerDataTable";
 
 const SERVICE_LABELS: Record<string, string> = {
@@ -781,85 +781,16 @@ export const AiStatsView = ({ lang, role }: { lang: Language; role?: Role }) => 
           subtitle="Every OpenRouter call across LenaAI chat, voice generation, and document scanning - including free, failed, or generic-answer calls. Nothing is hidden by default."
         />
 
-        <div className="grid items-stretch gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          <button
-            type="button"
-            onClick={() => setViewMode("conversations")}
-            className="h-full cursor-pointer text-left"
-          >
-            <Card
-              className={`h-full shadow-none transition-transform hover:scale-[1.02] ${viewMode === "conversations" ? "ring-2 ring-indigo-500" : ""}`}
-              contentClassName="flex h-full items-center justify-between gap-3 px-5 py-3"
-            >
-              <div className="min-w-0">
-                <p className="whitespace-nowrap text-xs uppercase text-slate-500">Conversations</p>
-                <p className="mt-1 text-2xl font-black text-indigo-500">{conversationRows.length}</p>
-              </div>
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-500">
-                <MessageSquare className="h-6 w-6" />
-              </div>
-            </Card>
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode("calls")}
-            className="h-full cursor-pointer text-left"
-          >
-            <Card
-              className={`h-full shadow-none transition-transform hover:scale-[1.02] ${viewMode === "calls" ? "ring-2 ring-sky-500" : ""}`}
-              contentClassName="flex h-full items-center justify-between gap-3 px-5 py-3"
-            >
-              <div className="min-w-0">
-                <p className="whitespace-nowrap text-xs uppercase text-slate-500">Calls</p>
-                <p className="mt-1 text-2xl font-black dark:text-white">{stats.total}</p>
-              </div>
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-sky-500/10 text-sky-500">
-                <Gauge className="h-6 w-6" />
-              </div>
-            </Card>
-          </button>
-          <Card className="h-full shadow-none" contentClassName="flex h-full items-center justify-between gap-3 px-5 py-3">
-            <div className="min-w-0">
-              <p className="whitespace-nowrap text-xs uppercase text-slate-500">Total cost</p>
-              <p className="mt-1 text-2xl font-black text-emerald-500">{formatCost(totalCost)}</p>
-            </div>
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-500">
-              <Coins className="h-6 w-6" />
-            </div>
-          </Card>
-          <Card className="h-full shadow-none" contentClassName="flex h-full items-center justify-between gap-3 px-5 py-3">
-            <div className="min-w-0">
-              <p className="whitespace-nowrap text-xs uppercase text-slate-500">Total tokens</p>
-              <p className="mt-1 text-2xl font-black text-violet-500">{totalTokens.toLocaleString()}</p>
-            </div>
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-violet-500/10 text-violet-500">
-              <Hash className="h-6 w-6" />
-            </div>
-          </Card>
-          <Card className="h-full shadow-none" contentClassName="flex h-full items-center justify-between gap-3 px-5 py-3">
-            <div className="min-w-0">
-              <p className="whitespace-nowrap text-xs uppercase text-slate-500">With attachment</p>
-              <p className="mt-1 text-2xl font-black text-amber-500">{withAttachment}</p>
-            </div>
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-500">
-              <Paperclip className="h-6 w-6" />
-            </div>
-          </Card>
-          <button
-            type="button"
-            onClick={() => setShowAvgModal(true)}
-            className="h-full cursor-pointer text-left"
-          >
-            <Card className="h-full shadow-none transition-transform hover:scale-[1.02]" contentClassName="flex h-full items-center justify-between gap-3 px-5 py-3">
-              <div className="min-w-0">
-                <p className="whitespace-nowrap text-xs uppercase text-slate-500">Avg cost / call</p>
-                <p className="mt-1 text-2xl font-black text-rose-500">{formatCost(avgCostOverall)}</p>
-              </div>
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-rose-500/10 text-rose-500">
-                <Calculator className="h-6 w-6" />
-              </div>
-            </Card>
-          </button>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          <HeaderStatCard label="Conversations" value={conversationRows.length} icon={MessageSquare}
+            tone="bg-indigo-500/10 text-indigo-500" onClick={() => setViewMode("conversations")} selected={viewMode === "conversations"} />
+          <HeaderStatCard label="Calls" value={stats.total} icon={Gauge}
+            tone="bg-sky-500/10 text-sky-500" onClick={() => setViewMode("calls")} selected={viewMode === "calls"} />
+          <HeaderStatCard label="Total cost" value={formatCost(totalCost)} icon={Coins} tone="bg-emerald-500/10 text-emerald-500" />
+          <HeaderStatCard label="Total tokens" value={totalTokens.toLocaleString()} icon={Hash} tone="bg-violet-500/10 text-violet-500" />
+          <HeaderStatCard label="With attachment" value={withAttachment} icon={Paperclip} tone="bg-amber-500/10 text-amber-500" />
+          <HeaderStatCard label="Avg cost / call" value={formatCost(avgCostOverall)} icon={Calculator}
+            tone="bg-rose-500/10 text-rose-500" onClick={() => setShowAvgModal(true)} />
         </div>
         <Card className="shadow-none">
           {viewMode === "calls" ? (

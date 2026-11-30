@@ -8,6 +8,7 @@ import { api } from '../../services/api';
 import { Button } from '../ui/Button';
 
 import { Notice } from '../ui/Notice';
+import { HeaderStatCard } from '../ui/PageHeader';
 
 
 
@@ -57,7 +58,17 @@ export function CountryVerificationPanel({ company, canSetup, showTemplates = fa
 
     <header className="flex items-center gap-3"><span className="rounded-xl bg-sky-500/10 p-3 text-sky-600"><ShieldCheck className="h-6 w-6"/></span><div><h3 className="font-bold">{t("Verifikacija firme")}</h3><p className="text-sm text-slate-500">{t("Podaci firme, dokumentacija i status pregleda na jednom mjestu.")}</p></div></header>
     <div className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm dark:border-sky-900 dark:bg-sky-950"><strong>{data.company?.name}</strong><p>{t('Firma je automatski preuzeta iz vašeg postojećeg profila. Nije potrebno ponovno dodavanje firme.')}</p></div>
-    <div className="grid gap-3 sm:grid-cols-3">{[[FileCheck2,'Zahtjevi',data.verifications.filter((v:Row)=>v.capability!=='driver').length],[Clock3,'U obradi',data.verifications.filter((v:Row)=>v.capability!=='driver'&&['submitted','in_review','supplement_requested'].includes(v.effective_status)).length],[BadgeCheck,'Provjereno',data.verifications.filter((v:Row)=>v.capability!=='driver'&&v.effective_status==='verified').length]].map(([Icon,label,count])=>{const StatusIcon=Icon as typeof ShieldCheck;return <div key={t(String(label))} className="flex items-center gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700"><StatusIcon className="h-5 w-5 text-sky-600"/><div><p className="text-xs text-slate-500">{t(String(label))}</p><strong className="text-xl">{Number(count)}</strong></div></div>;})}</div>
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      {([
+        [FileCheck2, 'Zahtjevi', data.verifications.filter((row: Row) => row.capability !== 'driver').length],
+        [Clock3, 'U obradi', data.verifications.filter((row: Row) =>
+          row.capability !== 'driver' && ['submitted', 'in_review', 'supplement_requested'].includes(row.effective_status)).length],
+        [BadgeCheck, 'Provjereno', data.verifications.filter((row: Row) =>
+          row.capability !== 'driver' && row.effective_status === 'verified').length],
+      ] as const).map(([icon, label, value]) => (
+        <HeaderStatCard key={label} label={t(label)} value={value} icon={icon} />
+      ))}
+    </div>
 
     <p className="text-sm text-slate-500">{t("Verifikacija firme i verifikacija vozača imaju odvojene statuse i dokumente. Vozačke dozvole, identifikacija i primjenjivi certifikati uređuju se kroz postojeću verifikaciju u profilu vozača.")}</p>
 

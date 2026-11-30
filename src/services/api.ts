@@ -742,6 +742,7 @@ export const createApiClient = (sessionToken?: string) => {
     list:()=>request<Record<string,any>[]>('/transport-orders'),
     sync:()=>request<Record<string,any>>('/transport-orders/sync-bookings',{method:'POST',body:'{}'}),
     get:(id:number)=>request<Record<string,any>>(`/transport-orders/${id}`),
+    forLoad:(id:string)=>request<Record<string,any>>(`/transport-orders/by-load/${encodeURIComponent(id)}`),
     action:(id:number,action:string,body:Record<string,unknown>={})=>request<Record<string,any>>(`/transport-orders/${id}/${action}`,{method:'POST',body:JSON.stringify(body)}),
     participants:(id:number)=>request<Record<string,any>[]>(`/transport-orders/${id}/participants`),
     review:(id:number,body?:Record<string,unknown>)=>request<Record<string,any>>(`/transport-orders/${id}/cargo-review`,body?{method:'POST',body:JSON.stringify(body)}:undefined),

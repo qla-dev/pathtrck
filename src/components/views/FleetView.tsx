@@ -12,8 +12,6 @@ import {
   ShieldCheck,
   ChevronRight,
   Map as MapIcon,
-  Share2,
-  Users,
   Gauge,
   FileArchive,
   FileText,
@@ -21,13 +19,14 @@ import {
   Trash2,
   Building2,
   Handshake,
+  CalendarClock,
+  ShieldAlert,
 } from 'lucide-react';
 import { ResponsiveContainer, AreaChart, BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, Area, Line, PieChart, Pie, Cell, Legend } from 'recharts';
 import { Language, Role } from '../../types';
 import { isCompanyOperationsRole } from '../../lib/roles';
 import { ui, trFuelType, trVehicleStatus } from '../../i18n';
 import { cn } from '../../lib/cn';
-import { confirmAction } from '../../lib/swal';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { PageHeader } from '../ui/PageHeader';
@@ -38,11 +37,19 @@ import { AddressMapModal } from '../maps/AddressMapModal';
 import { ARCHIVE, DocumentUploadCard, formatDocumentSize } from './LoadDocumentsPanel';
 import { documentTypeLabel, documentTypeTone } from './documentTypes';
 import { IconSelect } from '../ui/IconSelect';
-import { FleetWorkspace } from '../fleet/FleetWorkspace';
-import { FleetOperationsPanel } from '../fleet/FleetOperationsPanel';
+import { FleetWorkspace, type FleetOperationSection } from '../fleet/FleetWorkspace';
+import { useFleetScope } from '../fleet/FleetOperationsPanel';
+import { useFleetDepotOptions } from '../fleet/useFleetDepotOptions';
+import { VehicleIllustration } from '../fleet/VehicleIllustration';
+import { capacityUsedPercent, FleetCapacitySlider, type FleetLoadTotals } from '../fleet/FleetCapacitySlider';
+import { SegmentedControl } from '../ui/SegmentedControl';
 import { fleetCopy, statusKey } from '../fleet/fleetCopy';
 
 type TransportType = 'truck' | 'aircraft' | 'ship';
+type FleetSection = 'vehicles' | 'documents' | 'statistics' | FleetOperationSection;
+const OPERATION_SECTIONS = ['handovers', 'obligations', 'damages', 'depots'] as const;
+const isOperationSection = (value: FleetSection): value is FleetOperationSection =>
+  OPERATION_SECTIONS.some(section => section === value);
 
 type FleetVehicle = {
   id: string;
@@ -146,9 +153,8 @@ const INITIAL_VEHICLES: FleetVehicle[] = [
 
 export const FleetView = ({ lang, role, userId, companyIds = [], initialOperations }: { initialOperations?:{company:number;damage:number}; lang: Language; role?: Role; userId?: number; companyIds?: number[] }) => {
   const u = (key: string, fallback: string) => ui(lang, key, fallback);
-  const [modern,setModern]=useState(!initialOperations);
-  const [allVehicles, setVehicles] = useState<FleetVehicle[]>([]);
   const isPlatformAdmin = role === 'superadmin' || role === 'master';
+  const [allVehicles, setVehicles] = useState<FleetVehicle[]>([]);
   const [companyFilter, setCompanyFilter] = useState('all');
   // Every company that has vehicles, largest fleet first, so the picker reads like a leaderboard.
   const companyOptions = useMemo(() => {
@@ -162,7 +168,7 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
   }, [allVehicles]);
   // A superadmin sees every vehicle, narrowed to one company when picked and otherwise grouped by
   // company name (vehicles with no company last). Everyone else already gets only their own.
-  const vehicles = useMemo(() => {
+  const companyVehicles = useMemo(() => {
     if (!isPlatformAdmin) return allVehicles;
     const picked = companyFilter === 'all'
       ? allVehicles
@@ -172,29 +178,65 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
       || a.systemName.localeCompare(b.systemName));
   }, [allVehicles, companyFilter, isPlatformAdmin]);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [sharedAccess, setSharedAccess] = useState<Record<string, boolean>>({});
+  const t = fleetCopy(lang);
+  const fleetScope = useFleetScope(initialOperations?.company || companyIds[0]);
+  const { company: operatingCompany, context: fleetContext } = fleetScope;
+  const [fleetSection, setFleetSection] = useState<FleetSection>(initialOperations ? 'damages' : 'vehicles');
+  const [operationsVehicle, setOperationsVehicle] = useState<number>();
+  const [damageTarget, setDamageTarget] = useState(initialOperations?.damage);
+  const [detailTarget, setDetailTarget] = useState<{ company: number; id: number; tab: string } | null>(null);
+  const operationSection = isOperationSection(fleetSection) ? fleetSection : undefined;
+  const [depotFilter, setDepotFilter] = useState('all');
+  const allDepots = useFleetDepotOptions(fleetScope.companies, operatingCompany, fleetContext?.depot_records);
+  const scopeCompany = operationSection ? String(operatingCompany) : companyFilter;
+  const depots = allDepots
+    .filter(depot => scopeCompany === 'all' || String(depot.companyId) === scopeCompany)
+    .sort((left, right) => left.name.localeCompare(right.name));
+  const scopedVehicles = operationSection
+    ? allVehicles.filter(vehicle => Number(vehicle.companyId) === operatingCompany)
+    : companyVehicles;
+  const depotFilters = [
+    { id: 'all', label: t('Svi depoi'), count: depots.length },
+    ...depots.map(depot => ({ id: String(depot.id), label: depot.name })),
+    ...((operationSection ? fleetContext?.all_depots : scopedVehicles.some(vehicle => !vehicle.source?.depot_id))
+      ? [{ id: 'unassigned', label: t('Nerazvrstano') }] : []),
+  ];
+  const activeDepot = depotFilters.some(filter => filter.id === depotFilter) ? depotFilter : 'all';
+  const vehicles = scopedVehicles.filter(vehicle => activeDepot === 'all' ||
+    (activeDepot === 'unassigned' ? !vehicle.source?.depot_id : String(vehicle.source?.depot_id) === activeDepot));
 
-  // Sharing exposes a vehicle to every dispatcher and driver and unsharing pulls it back out of
-  // their view, so both directions confirm first.
-  const toggleSharedAccess = async (vehicle: FleetVehicle) => {
-    const shared = Boolean(sharedAccess[vehicle.id]);
-    const confirmed = await confirmAction({
-      title: shared
-        ? u('fleet.confirmUnshareTitle', 'Stop sharing this vehicle?')
-        : u('fleet.confirmShareTitle', 'Share this vehicle?'),
-      text: `${vehicle.systemName} (${vehicle.plate}) ${shared
-        ? u('fleet.confirmUnshareText', 'will be visible to admins only.')
-        : u('fleet.confirmShareText', 'will be visible to dispatchers and drivers.')}`,
-      confirmText: shared ? u('fleet.stopSharing', 'Stop sharing') : u('fleet.share', 'Share'),
-      icon: shared ? 'warning' : 'question',
-    });
-    if (!confirmed) return;
-    setSharedAccess((current) => ({ ...current, [vehicle.id]: !shared }));
+  const can = (ability: string) => Boolean(fleetContext?.abilities?.includes(ability));
+  const isWorkshop = fleetContext?.role === 'workshop';
+  const sectionOptions: { value: FleetSection; label: string; icon: typeof Truck }[] = [
+    { value: 'vehicles', label: u('fleet.tabs.vehicles', 'Vehicles'), icon: Truck },
+    { value: 'documents', label: t('Arhiva'), icon: FileArchive },
+    { value: 'statistics', label: u('fleet.tabs.statistics', 'Statistics'), icon: BarChart3 },
+  ];
+  if (operatingCompany && !isWorkshop) sectionOptions.push({ value: 'handovers', label: t('Primopredaje'), icon: Handshake });
+  if (operatingCompany) sectionOptions.push({ value: 'obligations', label: t('Rokovi'), icon: CalendarClock });
+  if (can('damage') && !isWorkshop) sectionOptions.push({ value: 'damages', label: t('Štete'), icon: ShieldAlert });
+  if (can('depots')) sectionOptions.push({ value: 'depots', label: t('Depoi'), icon: Building2 });
+
+  const changeSection = (section: FleetSection) => {
+    setOperationsVehicle(undefined);
+    setDamageTarget(undefined);
+    setDetailTarget(null);
+    if (isOperationSection(section)) {
+      const depotCompany = allDepots.find(depot => String(depot.id) === activeDepot)?.companyId;
+      if (depotCompany) fleetScope.setCompany(depotCompany);
+    }
+    setFleetSection(section);
   };
-  const [fleetSection, setFleetSection] = useState<'vehicles' | 'documents' | 'statistics' | 'operations'>(initialOperations?'operations':'vehicles');
-  const [handoverSignal,setHandoverSignal]=useState(0);
-  const [operationsVehicle,setOperationsVehicle]=useState<number|undefined>();
-  const [operationsCompany,setOperationsCompany]=useState<number|undefined>(initialOperations?.company);
+  const openVehicle = (company: number, id: number, tab = 'command') => {
+    fleetScope.setCompany(company);
+    setDetailTarget({ company, id, tab });
+  };
+  const openVehicleLog = (section: 'handovers' | 'damages', company: number, id: number) => {
+    changeSection(section);
+    setDepotFilter('all');
+    fleetScope.setCompany(company);
+    setOperationsVehicle(id);
+  };
   const [editingVehicle, setEditingVehicle] = useState<Record<string, unknown> | null>(null);
   const [mapVehicle, setMapVehicle] = useState<FleetVehicle | null>(null);
   const [archiveVehicleId, setArchiveVehicleId] = useState('');
@@ -203,27 +245,35 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
 
   // How full each vehicle is right now, taken from the loads it is currently carrying — the fleet
   // equivalent of a warehouse's occupancy against its capacity.
-  const [vehicleLoads, setVehicleLoads] = useState<Record<string, { weightKg: number; loads: number }>>({});
+  const [vehicleLoads, setVehicleLoads] = useState<FleetLoadTotals | null>(null);
   useEffect(() => {
     let active = true;
+    setVehicleLoads(null);
     void (async () => {
       try {
-        const response = await api.loads.list({ per_page: 500, tracking: true, statuses: 'in_delivery' });
-        if (!active) return;
-        const totals: Record<string, { weightKg: number; loads: number }> = {};
-        response.data.forEach((load) => {
-          const vehicleId = String(load.vehicle_id || '');
-          if (!vehicleId) return;
-          const current = totals[vehicleId] || { weightKg: 0, loads: 0 };
-          totals[vehicleId] = { weightKg: current.weightKg + Number(load.weight_kg || 0), loads: current.loads + 1 };
-        });
-        setVehicleLoads(totals);
+        const totals: FleetLoadTotals = {};
+        for (let page = 1; active; page += 1) {
+          const response = await api.loads.list({
+            per_page: 500, page, tracking: true, statuses: 'in_delivery', for_storage: false,
+          });
+          if (!active) return;
+          for (const load of response.data) {
+            const vehicleId = String(load.vehicle_id || '');
+            if (!vehicleId) continue;
+            const current = totals[vehicleId] ??= { weightKg: 0, loads: 0 };
+            const weightKg = Number(load.weight_kg);
+            if (Number.isFinite(weightKg)) current.weightKg += weightKg;
+            current.loads += 1;
+          }
+          if (page >= (response.meta?.last_page ?? 1) || !response.data.length) break;
+        }
+        if (active) setVehicleLoads(totals);
       } catch {
-        // Without load data the column simply reads as empty; the fleet table still works.
+        // The vehicle list remains usable when active load data is unavailable.
       }
     })();
     return () => { active = false; };
-  }, []);
+  }, [role, userId]);
 
   const loadVehicles = async () => {
     // Every page, not just the first hundred - a superadmin's view is the whole platform's fleet.
@@ -368,8 +418,6 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
     setEditingVehicle(null);
   };
 
-  if(modern && (companyIds.length>0||isPlatformAdmin)) return <FleetWorkspace lang={lang} preferredCompany={companyIds[0]} global={isPlatformAdmin} onLegacy={()=>setModern(false)}/>;
-
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -378,15 +426,48 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
     >
       <PageHeader
         icon={Truck}
-        title={u('fleet.title', 'My Fleet')}
+        title={isPlatformAdmin ? fleetCopy(lang)('Globalna flota') : u('fleet.title', 'My Fleet')}
         subtitle={u('fleet.subtitle', 'Manage and monitor your vehicle assets')}
-        actions={(
-          <div className="flex flex-wrap items-center justify-end gap-2"><Button variant="outline" onClick={()=>setModern(true)}>{fleetCopy(lang)('Pregled flote')}</Button>
-            {isPlatformAdmin && (
-              <IconSelect
-                value={companyFilter}
-                onChange={setCompanyFilter}
-                options={[
+        actions={
+          <div className="flex max-w-full min-w-0 flex-wrap items-center justify-end gap-2">
+            <div className="max-w-full min-w-0">
+              <SegmentedControl
+                label={u('fleet.title', 'My Fleet')}
+                wrap
+                value={fleetSection}
+                onChange={changeSection}
+                options={sectionOptions}
+              />
+            </div>
+            {(!fleetContext || can('create')) && !isWorkshop && (
+              <Button className="shrink-0 rounded-full" onClick={openAddVehicle}>
+                <Plus className="mr-2 h-4 w-4" />{u('fleet.addVehicle', 'Add Vehicle')}
+              </Button>
+            )}
+          </div>
+        }
+        filters={operationSection === 'depots' ? undefined : depotFilters}
+        activeFilter={activeDepot}
+        onFilterChange={value => {
+          setDepotFilter(String(value));
+          setOperationsVehicle(undefined);
+          setDamageTarget(undefined);
+        }}
+        filtersAside={isPlatformAdmin && (
+          <IconSelect
+            value={operationSection ? String(operatingCompany || '') : companyFilter}
+            onChange={(value) => {
+              setDetailTarget(null);
+              setOperationsVehicle(undefined);
+              setDamageTarget(undefined);
+              setDepotFilter('all');
+              const company = Number(value);
+              if (company) fleetScope.setCompany(company);
+              if (!operationSection) setCompanyFilter(value);
+            }}
+            options={operationSection
+              ? fleetScope.companies.map(({ id, name }) => ({ value: String(id), label: name, icon: Building2 }))
+              : [
                   { value: 'all', label: `${u('fleet.allCompanies', 'All companies')} (${allVehicles.length})`, icon: Building2 },
                   ...companyOptions.map(([key, entry]) => ({
                     value: key,
@@ -394,62 +475,14 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
                     icon: Building2,
                   })),
                 ]}
-                placeholder={u('fleet.allCompanies', 'All companies')}
-                ariaLabel={u('fleet.filterByCompany', 'Filter vehicles by company')}
-                icon={Building2}
-                searchable
-                searchPlaceholder={u('fleet.searchCompanies', 'Search companies...')}
-                noResults={u('fleet.noCompanies', 'No companies found.')}
-                className="w-64 max-w-full [&_button]:h-11 [&_button]:rounded-full [&_button]:text-sm"
-              />
-            )}
-            <div className="inline-flex items-center rounded-full border border-sky-200/80 bg-sky-50/70 p-1 dark:border-slate-700 dark:bg-slate-900">
-              <button
-                type="button"
-                onClick={() => setFleetSection('vehicles')}
-                className={cn(
-                  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-all active:scale-95',
-                  fleetSection === 'vehicles'
-                    ? 'bg-primary text-white shadow-md shadow-primary/20'
-                    : 'text-slate-500 hover:text-primary dark:text-slate-300',
-                )}
-              >
-                <Truck className="h-4 w-4" />
-                {u('fleet.tabs.vehicles', 'Vehicles')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setFleetSection('documents')}
-                className={cn(
-                  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-all active:scale-95',
-                  fleetSection === 'documents'
-                    ? 'bg-primary text-white shadow-md shadow-primary/20'
-                    : 'text-slate-500 hover:text-primary dark:text-slate-300',
-                )}
-              >
-                <FileArchive className="h-4 w-4" />
-                {u('fleet.tabs.documentArchive', 'Document archive')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setFleetSection('statistics')}
-                className={cn(
-                  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-all active:scale-95',
-                  fleetSection === 'statistics'
-                    ? 'bg-primary text-white shadow-md shadow-primary/20'
-                    : 'text-slate-500 hover:text-primary dark:text-slate-300',
-                )}
-              >
-                <BarChart3 className="h-4 w-4" />
-                {u('fleet.tabs.statistics', 'Statistics')}
-              </button>
-            </div>
-            <Button className="rounded-full" onClick={openAddVehicle}>
-              <Plus className="mr-2 h-4 w-4" /> {u('fleet.addVehicle', 'Add Vehicle')}
-            </Button>
-            <Button variant="outline" className="rounded-full" onClick={()=>{setOperationsVehicle(undefined);setOperationsCompany(companyIds[0]);setFleetSection('operations');setHandoverSignal(s=>s+1);}}><Handshake className="mr-2 h-4 w-4"/>{fleetCopy(lang)('Primopredaja vozila')}</Button>
-            <Button variant="outline" className="rounded-full" onClick={()=>{setOperationsVehicle(undefined);setOperationsCompany(companyIds[0]);setFleetSection('operations');}}>{fleetCopy(lang)('Primopredaje')} / {fleetCopy(lang)('Štete')}</Button>
-          </div>
+            placeholder={u('fleet.allCompanies', 'All companies')}
+            ariaLabel={u('fleet.filterByCompany', 'Filter vehicles by company')}
+            icon={Building2}
+            searchable
+            searchPlaceholder={u('fleet.searchCompanies', 'Search companies...')}
+            noResults={u('fleet.noCompanies', 'No companies found.')}
+            className="w-56 max-w-full [&_button]:h-8 [&_button]:rounded-xl [&_button]:text-xs"
+          />
         )}
         stats={fleetStats}
       />
@@ -463,7 +496,6 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
         transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
         className="space-y-3"
       >
-      {fleetSection === 'operations' && <FleetOperationsPanel lang={lang} preferredCompany={operationsCompany} initialVehicle={operationsVehicle} initialDamage={initialOperations?.damage} createSignal={handoverSignal} onChanged={()=>void loadVehicles()}/>}
       {fleetSection === 'statistics' && <section className="grid gap-3 xl:grid-cols-12">
         <Card className="shadow-none xl:col-span-3" contentClassName="p-4">
           <div className="flex items-center gap-2"><Gauge className="h-4 w-4 text-emerald-500" /><div><p className="text-sm font-black dark:text-white">{u('fleet.statusMix', 'Fleet readiness')}</p><p className="text-[11px] text-slate-500">{u('fleet.statusMixSub', 'Vehicles grouped by live status')}</p></div></div>
@@ -479,41 +511,8 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
         </Card>
       </section>}
 
-      {fleetSection === 'vehicles' && (isCompanyOperationsRole(role) || role === 'driver' || role === 'superadmin' || role === 'master') && (
-        <Card>
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-violet-500/10 text-violet-500">
-                <Share2 className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-lg font-black text-slate-900 dark:text-white">Company fleet access</p>
-                <p className="text-sm text-slate-500">Control which vehicles are visible to dispatchers and drivers.</p>
-              </div>
-            </div>
-            <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-2 text-xs font-bold text-primary">
-              <Users className="h-4 w-4" /> {Object.values(sharedAccess).filter(Boolean).length} shared
-            </span>
-          </div>
-          <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {/* A partner's truck is only on loan to this view - it is not the company's to share. */}
-            {vehicles.filter((vehicle) => !vehicle.external).map((vehicle) => {
-              const shared = Boolean(sharedAccess[vehicle.id]);
-              const VehicleIcon = vehicleTypeIcon[vehicle.transportType];
-              return (
-                <div key={vehicle.id} className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500 dark:bg-slate-800"><VehicleIcon className="h-5 w-5" /></div>
-                    <div className="min-w-0"><p className="truncate text-sm font-bold text-slate-900 dark:text-white">{vehicle.systemName}</p><p className="truncate text-xs text-slate-500">{vehicle.plate} · {shared ? 'Team access' : 'Admins only'}</p></div>
-                  </div>
-                  <button type="button" onClick={() => void toggleSharedAccess(vehicle)} className={cn('shrink-0 cursor-pointer rounded-xl px-3 py-2 text-xs font-bold transition-colors', shared ? 'bg-primary text-white hover:bg-primary/90' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700')}>
-                    {shared ? u('fleet.shared', 'Shared') : u('fleet.share', 'Share')}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </Card>
+      {fleetSection === 'vehicles' && (
+        <FleetCapacitySlider lang={lang} vehicles={vehicles} totals={vehicleLoads} />
       )}
 
       {fleetSection === 'statistics' && <div className="grid gap-3 lg:grid-cols-3">
@@ -592,15 +591,29 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
             <tbody>
               {vehicles.map((v) => {
                 const Icon = vehicleTypeIcon[v.transportType];
+                const company = Number(v.companyId);
+                const canOpenDetail = !v.external && fleetScope.companies.some(option => option.id === company);
+                const preview = v.transportType === 'truck' && v.source ? (
+                  <VehicleIllustration compact vehicle={v.source} label={t('Generički prikaz vozila')} />
+                ) : (
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-800">
+                    <Icon className="h-4 w-4 text-slate-500" />
+                  </div>
+                );
                 return (
                   <tr key={v.id} className="border-b border-slate-100 transition-colors last:border-0 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900/50">
                     <td className="p-3">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-800">
-                          <Icon className="w-4 h-4 text-slate-500" />
-                        </div>
+                        {preview}
                         <div className="min-w-0">
-                          <p className="truncate font-bold dark:text-white">{v.systemName}</p>
+                          {canOpenDetail ? (
+                            <button type="button" className="cursor-pointer whitespace-nowrap text-left font-bold text-primary hover:underline"
+                              onClick={() => openVehicle(company, Number(v.id))}>
+                              {v.systemName}
+                            </button>
+                          ) : (
+                            <p className="truncate font-bold dark:text-white">{v.systemName}</p>
+                          )}
                           <p className="truncate text-xs text-slate-500">{v.model}</p>
                           {isPlatformAdmin && (
                             <p className="flex items-center gap-1 truncate text-[11px] font-bold text-primary">
@@ -641,23 +654,22 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
                     </td>
                     <td className="p-3">
                       {(() => {
-                        const carried = vehicleLoads[v.id] || { weightKg: 0, loads: 0 };
-                        const percentage = v.capacityKg > 0
-                          ? Math.min(100, Math.round((carried.weightKg / v.capacityKg) * 100))
-                          : 0;
+                        const carried = vehicleLoads ? vehicleLoads[v.id] ?? { weightKg: 0, loads: 0 } : null;
+                        const percentage = capacityUsedPercent(carried?.weightKg, v.capacityKg);
+                        const fill = percentage ?? 0;
                         return (
                           <div className="min-w-[120px]">
                             <div className="flex items-center gap-2">
                               <div className="h-1.5 max-w-[70px] flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                                 <div
-                                  className={cn('h-full rounded-full', percentage >= 90 ? 'bg-red-500' : percentage >= 70 ? 'bg-amber-500' : 'bg-primary')}
-                                  style={{ width: `${percentage}%` }}
+                                  className={cn('h-full rounded-full', fill >= 90 ? 'bg-red-500' : fill >= 70 ? 'bg-amber-500' : 'bg-primary')}
+                                  style={{ width: `${fill}%` }}
                                 />
                               </div>
-                              <span className="text-xs font-bold dark:text-white">{v.capacityKg > 0 ? `${percentage}%` : '—'}</span>
+                              <span className="text-xs font-bold dark:text-white">{percentage === null ? '—' : `${percentage}%`}</span>
                             </div>
                             <p className="mt-1 text-xs text-slate-500">
-                              {carried.weightKg.toLocaleString()} kg · {carried.loads} {u('tracking.activeLoads', 'active loads')}
+                              {carried ? `${carried.weightKg.toLocaleString()} kg · ${carried.loads} ${u('tracking.activeLoads', 'active loads')}` : '—'}
                             </p>
                           </div>
                         );
@@ -686,7 +698,13 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
                         >
                           <MapIcon className="w-4 h-4" />
                         </button>
-                        {!v.external&&<button type="button" title={fleetCopy(lang)('Primopredaje')} aria-label={fleetCopy(lang)('Primopredaje')} onClick={()=>{setOperationsVehicle(Number(v.id));setOperationsCompany(Number(v.companyId)||undefined);setFleetSection('operations');}} className="cursor-pointer rounded-lg bg-slate-100 p-2 hover:text-primary dark:bg-slate-800"><Handshake className="h-4 w-4"/></button>}
+                        {canOpenDetail && !isWorkshop && (
+                          <button type="button" title={t('Primopredaje')} aria-label={t('Primopredaje')}
+                            onClick={() => openVehicleLog('handovers', company, Number(v.id))}
+                            className="cursor-pointer rounded-lg bg-slate-100 p-2 hover:text-primary dark:bg-slate-800">
+                            <Handshake className="h-4 w-4" />
+                          </button>
+                        )}
                         {/* A partner's truck can be followed here, not edited. */}
                         {!v.external && (
                           <button
@@ -788,12 +806,32 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
       </motion.div>
       </AnimatePresence>
 
+      {(operationSection || detailTarget) && (
+        <FleetWorkspace
+          key={operatingCompany}
+          lang={lang}
+          scope={fleetScope}
+          section={operationSection}
+          depot={activeDepot === 'all' ? '' : activeDepot}
+          initialVehicle={operationsVehicle}
+          initialDamage={damageTarget}
+          detailTarget={detailTarget?.company === operatingCompany ? detailTarget : null}
+          onOpenVehicle={(id, tab) => openVehicle(operatingCompany, id, tab)}
+          onCloseVehicle={() => setDetailTarget(null)}
+          onOpenLog={(section, id) => openVehicleLog(section, operatingCompany, id)}
+          onChanged={() => void loadVehicles()}
+        />
+      )}
       <RegisterVehicleModal
         open={isAddModalOpen}
         lang={lang}
         ownerUserId={role === 'driver' ? userId : undefined}
         assignedDriverUserId={role === 'driver' ? userId : undefined}
-        companyId={isCompanyOperationsRole(role) ? companyIds[0] : undefined}
+        companyId={editingVehicle
+          ? Number(editingVehicle.company_id) || undefined
+          : isPlatformAdmin
+            ? (operationSection ? operatingCompany : Number(companyFilter)) || undefined
+            : isCompanyOperationsRole(role) ? companyIds[0] : undefined}
         initialVehicle={editingVehicle}
         onClose={closeAddVehicle}
         onCreated={() => {

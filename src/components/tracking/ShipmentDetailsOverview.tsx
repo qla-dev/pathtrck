@@ -1,5 +1,5 @@
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Activity as ActivityIcon, ArrowRight, Building2, CalendarDays, CheckCircle2, CircleDollarSign,
   ClipboardCheck, Clock3, FileText, LayoutDashboard, MapPin, Package as PackageIcon,
@@ -7,7 +7,10 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-import { cn } from '../../lib/cn';
+import { Button } from '../ui/Button';
+import { Card } from '../ui/Card';
+import { Tabs } from '../ui/Tabs';
+import type { TransportOrderSection } from './TransportOrderPanel';
 import type { Language, Package, Role } from '../../types';
 import { ui, trPackageStatus } from '../../i18n';
 import { formatDate } from '../../lib/dates';
@@ -15,7 +18,8 @@ import { checklistOwner, checklistSentence, countPendingActions } from '../../li
 import { ShipmentChecklistTable } from './ShipmentChecklistTable';
 import { api } from '../../services/api';
 
-type SubTab = 'overview' | 'operations' | 'documents' | 'notes' | 'activity' | 'charges';
+export type ShipmentDetailsSubTab = TransportOrderSection | 'overview' | 'notes' | 'activity' | 'charges';
+type SubTab = ShipmentDetailsSubTab;
 
 type Props = {
   shipment: Package;
@@ -35,8 +39,8 @@ type Props = {
   /** Posts a reminder into the shipment conversation; returns whether it was sent. */
   onSendReminder?: (message: string) => Promise<boolean>;
   initialSubTab?: SubTab;
-  operationsSlot?: ReactNode;
-  documentsSlot?: ReactNode;
+  orderTabs?: { key: TransportOrderSection; label: string; icon: LucideIcon }[];
+  renderOrder?: (section: SubTab, openSection: (section: SubTab) => void) => ReactNode;
   notesSlot?: ReactNode;
   /** The booking status control, kept in the header so it reads from every sub-tab. */
   offerStatusSlot?: ReactNode;
@@ -88,9 +92,11 @@ const Panel = ({ title, icon: Icon, children }: { title: string; icon?: LucideIc
   </section>
 );
 
-export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userId, companyIds = [], onEdit, onEditLoad, onSendReminder, initialSubTab = 'overview', operationsSlot, documentsSlot, notesSlot, offerStatusSlot }: Props) => {
+export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userId, companyIds = [], onEdit, onEditLoad, onSendReminder, initialSubTab = 'overview', orderTabs = [], renderOrder, notesSlot, offerStatusSlot }: Props) => {
   const u = (key: string, fallback: string) => ui(lang, key, fallback);
   const [subTab, setSubTab] = useState<SubTab>(initialSubTab);
+  useEffect(() => setSubTab(initialSubTab), [initialSubTab]);
+  const tabContainer = useRef<HTMLDivElement>(null);
   const [sendingReminder, setSendingReminder] = useState(false);
   const [chargeDraft, setChargeDraft] = useState({ type: '', condition: '', rate: '', unit: '' });
   const [chargesSaving, setChargesSaving] = useState(false);
@@ -148,20 +154,40 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
     }
   };
 
+  const hasShipmentStatus = orderTabs.some(tab => tab.key === 'operations');
   const subTabs: Array<{ key: SubTab; label: string; icon: LucideIcon; hidden?: boolean; badge?: number }> = [
     { key: 'overview', label: u('shipmentDetails.overview', 'Overview'), icon: LayoutDashboard },
     {
       key: 'operations',
-      label: ['bs','hr','sr'].includes(lang) ? 'Status pošiljke' : lang === 'de' ? 'Sendungsstatus' : 'Shipment status',
+      label: orderTabs.find(tab => tab.key === 'operations')?.label ?? (['bs','hr','sr'].includes(lang) ? 'Status pošiljke' : lang === 'de' ? 'Sendungsstatus' : 'Shipment status'),
       icon: ClipboardCheck,
-      hidden: !operationsSlot,
+      hidden: !hasShipmentStatus,
       badge: countPendingActions(checklist),
     },
-    { key: 'documents', label: u('shipmentDetails.documents', 'Documents'), icon: FileText },
+    { key: 'documents', label: orderTabs.find(tab => tab.key === 'documents')?.label ?? u('shipmentDetails.documents', 'Documents'), icon: FileText },
+    ...orderTabs.filter(tab => tab.key !== 'operations' && tab.key !== 'documents'),
     { key: 'notes', label: u('shipmentDetails.notes', 'Notes'), icon: ClipboardCheck },
     { key: 'charges', label: u('shipmentDetails.additionalCharges', 'Additional charges'), icon: CircleDollarSign, badge: charges.filter((charge) => !charge.approved).length || undefined },
     { key: 'activity', label: u('shipmentDetails.recentActivity', 'Recent activity'), icon: ActivityIcon },
   ];
+
+  const visibleTabs = subTabs.filter(tab => !tab.hidden);
+  const selectedIndex = visibleTabs.findIndex(tab => tab.key === subTab);
+  useEffect(() => {
+    const list = tabContainer.current?.querySelector('[role="tablist"]');
+    const selected = list?.querySelector('[aria-selected="true"]');
+    if (!list || !selected) return;
+    const revealSelected = () => {
+      const viewport = list.getBoundingClientRect();
+      const button = selected.getBoundingClientRect();
+      if (button.left < viewport.left) list.scrollLeft += Math.floor(button.left - viewport.left);
+      else if (button.right > viewport.right) list.scrollLeft += Math.ceil(button.right - viewport.right);
+    };
+    revealSelected();
+    const observer = new ResizeObserver(revealSelected);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [selectedIndex]);
 
   const documentsList = (
     <div className="space-y-3">
@@ -224,33 +250,49 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
           <div className="flex flex-wrap items-center gap-3">
             {canEdit && <button type="button" onClick={() => (onEditLoad ? onEditLoad() : onEdit())} className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 hover:border-primary hover:text-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"><Pencil className="h-4 w-4" />{u('shipmentDetails.editLoad', 'Edit load')}</button>}
             {offerStatusSlot}
+            {nextTask && (
+              <Card
+                className="w-full max-w-full rounded-2xl border-violet-200 bg-gradient-to-br from-violet-50 to-sky-50 shadow-none sm:w-auto dark:border-violet-900/50 dark:from-violet-950/30 dark:to-sky-950/30"
+                contentClassName="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2"
+              >
+                <div className="min-w-0">
+                  <p className="text-[10px] font-black uppercase tracking-wider text-violet-700 dark:text-violet-300">
+                    {u('shipmentDetails.nextRequiredAction', 'Next required action')}
+                  </p>
+                  <p className="text-sm font-bold text-slate-900 dark:text-white">{nextTaskSentence}</p>
+                  {dueDate !== '—' && (
+                    <p className="text-xs text-slate-500">
+                      {u('shipmentDetails.dueDate', 'Due date')}: <span className="font-bold text-rose-500">{dueDate}</span>
+                    </p>
+                  )}
+                </div>
+                {viewerOwnsNextTask ? (
+                  hasShipmentStatus && (
+                    <Button type="button" size="sm" className="shrink-0 gap-1.5 shadow-none" onClick={() => setSubTab('operations')}>
+                      <ArrowRight className="h-4 w-4" />{u('shipmentDetails.openAction', 'Open action')}
+                    </Button>
+                  )
+                ) : (
+                  onSendReminder && (
+                    <Button type="button" size="sm" className="shrink-0 gap-1.5 shadow-none" onClick={() => void sendReminder()} disabled={sendingReminder}>
+                      {sendingReminder ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                      {u('shipmentDetails.sendReminder', 'Send reminder')}
+                    </Button>
+                  )
+                )}
+              </Card>
+            )}
           </div>
         </div>
 
-        <div className="mt-5 overflow-x-auto border-t border-slate-100 dark:border-slate-800 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <div className="flex w-max items-center gap-1">
-            {subTabs.filter((tab) => !tab.hidden).map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => setSubTab(tab.key)}
-                className={cn(
-                  'inline-flex cursor-pointer items-center gap-2 border-b-2 px-4 py-3 text-xs font-bold transition-colors',
-                  subTab === tab.key
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-                )}
-              >
-                <tab.icon className="h-4 w-4" />
-                {tab.label}
-                {tab.badge ? (
-                  <span className="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-black text-white">
-                    {tab.badge}
-                  </span>
-                ) : null}
-              </button>
-            ))}
-          </div>
+        <div ref={tabContainer}>
+          <Tabs<SubTab>
+            className="mt-5 overflow-y-hidden border-t border-slate-100 [scrollbar-width:thin] dark:border-slate-800 lg:gap-0.5 lg:[&_button]:px-2.5"
+            label={u('shipmentDetails.title', 'Shipment details')}
+            value={subTab}
+            onChange={setSubTab}
+            items={visibleTabs.map(tab => ({ value: tab.key, label: tab.label, icon: tab.icon, count: tab.badge || undefined }))}
+          />
         </div>
       </section>
 
@@ -276,7 +318,7 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
               checklist={viewerIsCustomer?checklist.filter(item=>checklistOwner(item.key)==='customer'||['booking_confirmation','final_bill_of_lading','arrival_and_release_documents','proof_of_delivery'].includes(String(item.key))):checklist}
               lang={lang}
               dueDate={dueDate}
-              renderAction={operationsSlot
+              renderAction={hasShipmentStatus
                 ? () => (
                   // The overview only points at the work; the checklist tab is where it gets done.
                   <button
@@ -292,19 +334,6 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
           </main>
 
           <aside className="flex min-h-0 min-w-0 flex-col gap-4">
-            {nextTask && (
-              <section className="rounded-3xl border border-violet-200 bg-gradient-to-br from-violet-50 to-sky-50 p-5 dark:border-violet-900/50 dark:from-violet-950/30 dark:to-sky-950/30">
-                <p className="text-xs font-black text-violet-700 dark:text-violet-300">✦ {u('shipmentDetails.nextRequiredAction', 'Next required action')}</p>
-                <p className="mt-3 font-black text-slate-900 dark:text-white">{nextTaskSentence}</p>
-                {dueDate !== '—' && <p className="mt-1 text-sm text-slate-500">{u('shipmentDetails.dueDate', 'Due date')}: <span className="font-bold text-rose-500">{dueDate}</span></p>}
-                {viewerOwnsNextTask ? (
-                  operationsSlot && <button type="button" onClick={() => setSubTab('operations')} className="mt-4 inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary text-sm font-black text-white"><ArrowRight className="h-4 w-4" />{u('shipmentDetails.openAction', 'Open action')}</button>
-                ) : (
-                  onSendReminder && <button type="button" onClick={() => void sendReminder()} disabled={sendingReminder} className="mt-4 inline-flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary text-sm font-black text-white disabled:opacity-60">{sendingReminder ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{u('shipmentDetails.sendReminder', 'Send reminder')}</button>
-                )}
-              </section>
-            )}
-
             {/* Documents absorb the leftover height and scroll inside, so the box below keeps its
                 natural height and the column ends level with the main column. */}
             <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
@@ -360,13 +389,10 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
         </div>
       )}
 
-      {subTab === 'operations' && operationsSlot}
+      {renderOrder?.(subTab, setSubTab)}
 
       {subTab === 'documents' && (
-        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(20rem,28rem)]">
-          <Panel title={u('shipmentDetails.documents', 'Documents')} icon={FileText}>{documentsList}</Panel>
-          {documentsSlot}
-        </div>
+        <Panel title={u('shipmentDetails.documents', 'Documents')} icon={FileText}>{documentsList}</Panel>
       )}
 
       {subTab === 'notes' && notesSlot}

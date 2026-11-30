@@ -6,11 +6,15 @@ type Props<T extends string> = {
   onChange: (value: T) => void;
   label: string;
   options: { value: T; label: string; icon: LucideIcon }[];
+  wrap?: boolean;
 };
 
-export function SegmentedControl<T extends string>({ value, onChange, label, options }: Props<T>) {
+export function SegmentedControl<T extends string>({ value, onChange, label, options, wrap = false }: Props<T>) {
   return (
-    <div role="group" aria-label={label} className="inline-flex items-center rounded-full border border-sky-200/80 bg-sky-50/70 p-1 dark:border-slate-700 dark:bg-slate-900">
+    <div role="group" aria-label={label} className={cn(
+      'inline-flex items-center border border-sky-200/80 bg-sky-50/70 p-1 dark:border-slate-700 dark:bg-slate-900',
+      wrap ? 'max-w-full flex-wrap rounded-2xl md:rounded-3xl' : 'rounded-full',
+    )}>
       {options.map(({ value: option, label: text, icon: Icon }) => (
         <button key={option} type="button" aria-pressed={value === option} onClick={() => onChange(option)}
           className={cn(

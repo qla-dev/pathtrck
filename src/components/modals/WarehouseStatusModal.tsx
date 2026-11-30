@@ -28,6 +28,7 @@ import { ui } from '../../i18n';
 import { cn } from '../../lib/cn';
 import { api } from '../../services/api';
 import { Button } from '../ui/Button';
+import { HeaderStatCard } from '../ui/PageHeader';
 import { DataTable } from '../ui/DataTable';
 
 type WarehouseStatusModalProps = {
@@ -336,14 +337,14 @@ export const WarehouseStatusModal = ({ open, lang, warehouseId, onClose }: Wareh
     : [];
 
   const statTiles = [
-    { label: u('warehouseStatus.capacity', 'Capacity'), value: `${formatNumber(occupancy.total_capacity_pallets)} ${u('warehouseView.palletsUnit', 'paleta')}`, icon: Gauge, tone: 'text-sky-500' },
-    { label: u('warehouseStatus.occupied', 'Occupied'), value: `${formatNumber(occupancy.occupied_pallets)} ${u('warehouseView.palletsUnit', 'paleta')}`, icon: Boxes, tone: 'text-orange-500' },
-    { label: u('warehouseStatus.available', 'Available'), value: `${formatNumber(occupancy.available_pallets)} ${u('warehouseView.palletsUnit', 'paleta')}`, icon: Package, tone: 'text-emerald-500' },
-    { label: u('warehouseStatus.storedWeight', 'Stored weight'), value: `${formatNumber(stats.stored_weight_kg)} kg`, icon: Weight, tone: 'text-violet-500' },
-    { label: u('warehouseStatus.storedVolume', 'Stored volume'), value: `${formatNumber(stats.stored_cbm, 2)} m³`, icon: Layers, tone: 'text-cyan-500' },
-    { label: u('warehouseStatus.inboundToday', 'Inbound today'), value: formatNumber(stats.inbound_today), icon: ArrowDownToLine, tone: 'text-emerald-500' },
-    { label: u('warehouseStatus.outboundToday', 'Outbound today'), value: formatNumber(stats.outbound_today), icon: ArrowUpFromLine, tone: 'text-rose-500' },
-    { label: u('warehouseStatus.scheduled', 'Scheduled'), value: formatNumber(stats.scheduled_pending), icon: Clock3, tone: 'text-amber-500' },
+    { label: u('warehouseStatus.capacity', 'Capacity'), value: `${formatNumber(occupancy.total_capacity_pallets)} ${u('warehouseView.palletsUnit', 'paleta')}`, icon: Gauge, tone: 'bg-sky-500/10 text-sky-500' },
+    { label: u('warehouseStatus.occupied', 'Occupied'), value: `${formatNumber(occupancy.occupied_pallets)} ${u('warehouseView.palletsUnit', 'paleta')}`, icon: Boxes, tone: 'bg-orange-500/10 text-orange-500' },
+    { label: u('warehouseStatus.available', 'Available'), value: `${formatNumber(occupancy.available_pallets)} ${u('warehouseView.palletsUnit', 'paleta')}`, icon: Package, tone: 'bg-emerald-500/10 text-emerald-500' },
+    { label: u('warehouseStatus.storedWeight', 'Stored weight'), value: `${formatNumber(stats.stored_weight_kg)} kg`, icon: Weight, tone: 'bg-violet-500/10 text-violet-500' },
+    { label: u('warehouseStatus.storedVolume', 'Stored volume'), value: `${formatNumber(stats.stored_cbm, 2)} m³`, icon: Layers, tone: 'bg-cyan-500/10 text-cyan-500' },
+    { label: u('warehouseStatus.inboundToday', 'Inbound today'), value: formatNumber(stats.inbound_today), icon: ArrowDownToLine, tone: 'bg-emerald-500/10 text-emerald-500' },
+    { label: u('warehouseStatus.outboundToday', 'Outbound today'), value: formatNumber(stats.outbound_today), icon: ArrowUpFromLine, tone: 'bg-rose-500/10 text-rose-500' },
+    { label: u('warehouseStatus.scheduled', 'Scheduled'), value: formatNumber(stats.scheduled_pending), icon: Clock3, tone: 'bg-amber-500/10 text-amber-500' },
   ];
 
   return createPortal(
@@ -469,19 +470,8 @@ export const WarehouseStatusModal = ({ open, lang, warehouseId, onClose }: Wareh
                           <Boxes className="h-4 w-4" />
                           <p className="text-xs font-black uppercase tracking-wider">{u('warehouseStatus.figures', 'Figures')}</p>
                         </div>
-                        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-                          {statTiles.map((tile) => {
-                            const TileIcon = tile.icon;
-                            return (
-                              <div key={tile.label} className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950">
-                                <div className="flex items-center gap-1.5">
-                                  <TileIcon className={cn('h-3.5 w-3.5 shrink-0', tile.tone)} />
-                                  <p className="truncate text-[10px] font-bold uppercase tracking-wider text-slate-500">{tile.label}</p>
-                                </div>
-                                <p className="mt-1 truncate text-sm font-black tabular-nums text-slate-900 dark:text-white">{tile.value}</p>
-                              </div>
-                            );
-                          })}
+                        <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
+                          {statTiles.map(tile => <HeaderStatCard key={tile.label} {...tile} />)}
                         </div>
                       </div>
                     </div>

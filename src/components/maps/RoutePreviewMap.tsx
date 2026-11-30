@@ -19,11 +19,17 @@ const FitStops = ({ bounds }: { bounds: [number, number][] }) => {
   const map = useMap();
   const key = bounds.map(([latitude, longitude]) => `${latitude},${longitude}`).join(';');
   useEffect(() => {
-    if (bounds.length === 1) {
-      map.setView(bounds[0], 9);
-      return;
-    }
-    if (bounds.length > 1) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 11 });
+    const container = map.getContainer();
+    const fit = () => {
+      if (!container.clientWidth || !container.clientHeight) return;
+      map.invalidateSize({ pan: false });
+      if (bounds.length === 1) map.setView(bounds[0], 9, { animate: false });
+      if (bounds.length > 1) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 11, animate: false });
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(container);
+    return () => observer.disconnect();
     // The bounds array is rebuilt on every render, so the fit keys off the coordinates instead.
   }, [key, map]);
   return null;
@@ -38,15 +44,17 @@ export const RoutePreviewMap = ({
   stops,
   legs,
   className,
+  interactive = true,
 }: {
   stops: RoutePreviewStop[];
   /** The driven line cut at the stops, fetched by the caller - which needs its distance anyway. */
   legs: [number, number][][];
   className?: string;
+  interactive?: boolean;
 }) => {
   const positions = useMemo(() => stops.map((stop) => stop.position), [stops]);
   const segments = routeLegs(positions, legs);
-  const bounds = segments.length ? segments.flat() : positions;
+  const bounds = [...positions, ...segments.flat()];
 
   if (stops.length === 0) return null;
 
@@ -59,7 +67,13 @@ export const RoutePreviewMap = ({
         center={positions[0]}
         zoom={7}
         scrollWheelZoom={false}
-        attributionControl={false}
+        dragging={interactive}
+        touchZoom={interactive}
+        doubleClickZoom={interactive}
+        boxZoom={interactive}
+        keyboard={interactive}
+        zoomControl={interactive}
+        attributionControl={!interactive}
         className="h-full w-full"
       >
         <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap contributors" />

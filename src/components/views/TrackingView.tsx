@@ -156,14 +156,14 @@ type TrackingViewProps = {
   onLayoutModeChange?: (mode: TrackingLayoutMode) => void;
   /** Opens PostLoadModal in edit mode for a load. Owned by the app shell, which is where it lives. */
   onEditLoad?: (loadId: string) => void;
-  onOpenTransportOrder?: (workspaceId: number, section?: "overview" | "documents" | "operations") => void;
+  onOpenCrm?: (company: number, id: number) => void;
   // Sidebar entries (Global Tracking / Map) drop the user straight into a layout. The nonce lets
   // the same mode be re-requested - clicking "Map" again after switching to grid must still work.
   requestedLayout?: TrackingLayoutMode;
   requestedLayoutNonce?: number;
 };
 
-export const TrackingView = ({ lang, role, userId, companyIds = [], onLayoutModeChange, requestedLayout, requestedLayoutNonce, onEditLoad, onOpenTransportOrder }: TrackingViewProps) => {
+export const TrackingView = ({ lang, role, userId, companyIds = [], onLayoutModeChange, requestedLayout, requestedLayoutNonce, onEditLoad, onOpenCrm }: TrackingViewProps) => {
   const [section, setSection] = useState<'loads' | 'tours'>('loads');
   const t = fleetCopy(lang);
   useEffect(() => { if (requestedLayout) setSection('loads'); }, [requestedLayout, requestedLayoutNonce]);
@@ -451,7 +451,7 @@ export const TrackingView = ({ lang, role, userId, companyIds = [], onLayoutMode
   if (section === 'tours') return <><FleetToursBoard lang={lang} preferredCompany={companyIds[0]} layout={layout}
     toolbar={layoutControls} onOpenLoad={setOpenLoadId}
   />{openLoadId && <LoadDetailsModal loadId={openLoadId} lang={lang} role={role} userId={userId}
-    onClose={() => setOpenLoadId(null)} onOpenTransportOrder={onOpenTransportOrder} />}</>;
+    onClose={() => setOpenLoadId(null)} onOpenCrm={onOpenCrm} />}</>;
 
   return (
     <div className={cn(layout === 'map' ? 'h-full' : 'space-y-6')}>
@@ -773,7 +773,7 @@ export const TrackingView = ({ lang, role, userId, companyIds = [], onLayoutMode
           role={role}
           userId={userId}
           companyIds={companyIds}
-          onOpenTransportOrder={onOpenTransportOrder}
+          onOpenCrm={onOpenCrm}
           onEditLoad={onEditLoad ? (loadId) => { setOpenLoadId(null); onEditLoad(loadId); } : undefined}
           onClose={() => setOpenLoadId(null)}
           onChanged={() => {

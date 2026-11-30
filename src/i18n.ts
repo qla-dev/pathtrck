@@ -323,6 +323,10 @@ const UI_EN: Record<string, string> = {
   'landing.perMonth': '/month',
   'landing.getStarted': 'Get Started',
   'landing.ctaDesc': 'Join thousands of companies optimizing their logistics with Smartfreight.ai today.',
+  'login.welcomeBack': 'Welcome back',
+  'login.welcomeSubtitle': 'Sign in to pick up where you left off.',
+  'login.emailOrUsername': 'Email or username',
+  'login.createAccount': 'Create account',
   'login.signInDesc': 'Sign in and enter the app immediately.',
   'setup.getStartedTitle': 'Get started',
   'setup.getStartedDesc': 'Create your account and configure your Freightbook workspace.',
@@ -788,6 +792,10 @@ const makeLocale = (overrides: Record<string, string>): Record<string, string> =
 const UI: Record<Locale, Record<string, string>> = {
   en: UI_EN,
   bs: makeLocale({
+    'login.welcomeBack': 'Dobro došli nazad',
+    'login.welcomeSubtitle': 'Prijavite se i nastavite tamo gdje ste stali.',
+    'login.emailOrUsername': 'Email ili korisničko ime',
+    'login.createAccount': 'Kreiraj nalog',
     'shipmentOperations.title': 'Transportne obaveze i operacije',
     'shipmentOperations.open': 'Otvori transportne obaveze i operacije',
     'shipmentDetails.overview': 'Pregled',
@@ -1575,6 +1583,10 @@ const UI: Record<Locale, Record<string, string>> = {
 
   }),
   de: makeLocale({
+    'login.welcomeBack': 'Willkommen zurück',
+    'login.welcomeSubtitle': 'Melden Sie sich an, um dort weiterzumachen, wo Sie aufgehört haben.',
+    'login.emailOrUsername': 'E-Mail oder Benutzername',
+    'login.createAccount': 'Konto erstellen',
     'shipmentOperations.title': 'Transportaufgaben und Abläufe',
     'shipmentOperations.open': 'Transportaufgaben und Abläufe öffnen',
     'shipmentDetails.overview': 'Übersicht',
@@ -2527,8 +2539,17 @@ const UI: Record<Locale, Record<string, string>> = {
     'fleet.subtitle': 'Gestiona y supervisa tus vehiculos',
     'fleet.addVehicle': 'Agregar vehiculo',
   }),
-  hr: makeLocale({}),
+  hr: makeLocale({
+    'login.welcomeBack': 'Dobro došli natrag',
+    'login.welcomeSubtitle': 'Prijavite se i nastavite gdje ste stali.',
+    'login.emailOrUsername': 'E-pošta ili korisničko ime',
+    'login.createAccount': 'Izradi račun',
+  }),
   sr: makeLocale({
+    'login.welcomeBack': 'Dobro došli nazad',
+    'login.welcomeSubtitle': 'Prijavite se i nastavite tamo gde ste stali.',
+    'login.emailOrUsername': 'Email ili korisničko ime',
+    'login.createAccount': 'Kreiraj nalog',
     'common.sort': 'Sortiraj',
     'common.postLoad': 'Objavi teret',
     'common.postNewLoad': 'Objavi novi teret',

@@ -2,7 +2,7 @@ import { ReactNode } from 'react';
 import { LucideIcon } from 'lucide-react';
 
 import { cn } from '../../lib/cn';
-import { Card } from './Card';
+import { CompactCard } from './CompactCard';
 
 // The page header every screen opens with: a tinted title bar, an optional row of scope filters,
 // and an optional row of KPI tiles. It was factored out of the warehouse dashboard, which is where
@@ -25,20 +25,19 @@ export type PageHeaderFilter = {
 
 type HeaderStatCardProps = PageHeaderStat & {
   className?: string;
+  description?: ReactNode;
+  onClick?: () => void;
+  selected?: boolean;
 };
 
 // A header metric is also useful in dashboard bodies. Keeping the compact tile in one component
 // prevents command-center screens from drifting back to larger, one-off KPI cards.
-export const HeaderStatCard = ({ label, value, icon: Icon, tone, className }: HeaderStatCardProps) => (
-  <Card className={cn('min-w-0 shadow-none', className)} contentClassName="flex items-center justify-between gap-2 px-3 py-2.5">
-    <div className="min-w-0">
-      <p className="truncate text-[11px] font-bold uppercase tracking-wider text-slate-500">{label}</p>
-      <p className="mt-0.5 truncate text-lg font-black text-slate-900 dark:text-white">{value}</p>
-    </div>
-    <div className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-xl', tone || 'bg-primary/10 text-primary')}>
-      <Icon className="h-4 w-4" />
-    </div>
-  </Card>
+export const HeaderStatCard = ({ label, value, icon, tone, className, description, onClick, selected }: HeaderStatCardProps) => (
+  <CompactCard icon={icon} tone={tone || 'bg-primary/10 text-primary'} className={className} onClick={onClick} selected={selected}>
+    <div className="truncate text-[9px] font-black uppercase leading-3 tracking-wide text-slate-500 dark:text-slate-400" title={label}>{label}</div>
+    <div className="mt-0.5 text-base font-black leading-none tabular-nums text-slate-950 [overflow-wrap:anywhere] dark:text-white">{value}</div>
+    {description && <div className="mt-1 text-xs leading-snug text-slate-500 dark:text-slate-400">{description}</div>}
+  </CompactCard>
 );
 
 type PageHeaderProps = {
@@ -173,9 +172,11 @@ export const PageHeader = ({
             <button
               key={filter.id}
               type="button"
+              aria-pressed={filter.id === activeFilter}
+              title={filter.label}
               onClick={() => onFilterChange?.(filter.id)}
               className={cn(
-                'max-w-[240px] truncate rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors',
+                'max-w-[240px] cursor-pointer truncate rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors',
                 filter.id === activeFilter
                   ? cn(palette.activeChip, 'text-white')
                   : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',
@@ -189,7 +190,7 @@ export const PageHeader = ({
       )}
 
       {stats && stats.length > 0 && (
-        <section className={cn('grid gap-3', columns)}>
+        <section className={cn('grid gap-2', columns)}>
           {stats.map((metric) => (
             <HeaderStatCard key={metric.label} {...metric} />
           ))}

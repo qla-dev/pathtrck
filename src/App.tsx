@@ -6,6 +6,7 @@ import { GoogleGenAI } from "@google/genai";
 import {
   Package as PackageIcon,
   Settings,
+  LogIn,
   Plus,
   Search,
   Truck,
@@ -129,6 +130,8 @@ const LoadPlanningView = React.lazy(() => import("./components/views/LoadPlannin
 import { DriverVerificationModal } from "./components/modals/DriverVerificationModal";
 import { PostLoadModal } from "./components/modals/PostLoadModal";
 import { LoadDetailsModal } from "./components/tracking/LoadDetailsModal";
+import type { ShipmentDetailsSubTab } from "./components/tracking/ShipmentDetailsOverview";
+import type { ShipmentOrderTarget } from "./components/tracking/TransportOrderPanel";
 import { LoadDetailsPrebook } from "./components/load/LoadDetailsPrebook";
 import { LenaAI } from "./components/lena/LenaAI";
 import { PinnedSidebar } from "./components/lena/PinnedSidebar";
@@ -2509,10 +2512,13 @@ const LandingPage = ({
             </button>
 
             <button
+              type="button"
               onClick={onLogin}
-              className="hidden sm:block text-sm font-bold text-slate-600 dark:text-slate-400 hover:text-primary transition-colors cursor-pointer"
+              aria-label={t.logIn}
+              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-600 transition-colors hover:text-primary dark:bg-slate-800 dark:text-slate-400 sm:h-auto sm:w-auto sm:bg-transparent sm:dark:bg-transparent"
             >
-              {t.logIn}
+              <LogIn className="h-4 w-4 sm:hidden" aria-hidden="true" />
+              <span className="hidden whitespace-nowrap sm:inline">{t.logIn}</span>
             </button>
             <Button
               onClick={onStart}
@@ -3982,8 +3988,6 @@ const Onboarding = ({
         lang={lang}
         labels={{
           logIn: t.logIn,
-          getStarted: t.getStarted,
-          username: t.username,
           password: t.password,
         }}
         onComplete={onComplete}
@@ -5149,9 +5153,11 @@ const mapDatabaseRecordToLoad = (record: Record<string, unknown>): Load => {
     String(delivery?.window_ends_at || delivery?.window_starts_at || ""),
   );
   const transitDays =
-    Number.isFinite(pickupDate) && Number.isFinite(deliveryDate)
-      ? Math.max(1, Math.ceil((deliveryDate - pickupDate) / 86400000))
-      : undefined;
+    record.transit_days != null && Number.isFinite(Number(record.transit_days))
+      ? Number(record.transit_days)
+      : Number.isFinite(pickupDate) && deliveryDate >= pickupDate
+        ? Math.max(1, Math.ceil((deliveryDate - pickupDate) / 86400000))
+        : undefined;
 
   return {
     id: String(record.id),
@@ -5171,6 +5177,8 @@ const mapDatabaseRecordToLoad = (record: Record<string, unknown>): Load => {
     urgency: record.is_urgent ? "Express" : "Standard",
     loadingMethods,
     transitDays,
+    estimatedDeparture: typeof record.etd_at === 'string' ? record.etd_at : undefined,
+    actualDeparture: typeof record.atd_at === 'string' ? record.atd_at : undefined,
     pickup: [pickup?.city, pickup?.country_code].filter(Boolean).join(", "),
     pickupAddress: pickup?.address == null ? undefined : String(pickup.address),
     delivery:
@@ -5385,19 +5393,20 @@ export default function App() {
   const u = (key: string, fallback: string) => ui(lang, key, fallback);
   const [view, setView] = useState(()=>new URLSearchParams(window.location.search).has("supply_order")?"ops":"tracking");
   const [fleetTarget,setFleetTarget]=useState<{company:number;damage:number;nonce:number}|null>(null);
-  const [opsTarget,setOpsTarget]=useState<{workspace:number;section:"overview"|"documents"|"operations";nonce:number}|null>(null);
   const [crmTarget,setCrmTarget]=useState<{company:number;id:number}|null>(null);
-  const [openLoadDetailsTab, setOpenLoadDetailsTab] = useState<'tracker' | 'operations'>('tracker');
-  const openTransportOrder = (workspaceId: number, section: "overview" | "documents" | "operations" = "overview") => {
-    setOpenLoadDetailsId(null);
-    setOpenLoadDetailsTab('tracker');
-    setOpsTarget({workspace:workspaceId,section,nonce:Date.now()});
-    setView('ops');
+  const [loadDetailsEntry, setLoadDetailsEntry] = useState<{ section: ShipmentDetailsSubTab; orderTarget?: ShipmentOrderTarget } | null>(null);
+  const openShipmentDetails = (loadId: string, section: ShipmentDetailsSubTab, orderTarget?: ShipmentOrderTarget) => {
+    setLoadDetailsEntry({ section, orderTarget });
+    setOpenLoadDetailsId(loadId);
   };
-  const openShipmentOperations = (workspaceId: number, _loadId: string) => {
+  const openCrmSource = (company: number, id: number) => {
+    setCrmTarget({ company, id });
+    setView('crm');
+  };
+  const openShipmentOperations = (_workspaceId: number, loadId: string) => {
     setBookingLoad(null);
     setBookingWarehouseMovementId(null);
-    openTransportOrder(workspaceId);
+    openShipmentDetails(loadId, 'operations');
   };
   const [trackingMapActive, setTrackingMapActive] = useState(false);
   const isTrackingMapActive =
@@ -5543,7 +5552,7 @@ export default function App() {
   // underneath it the whole time) knows to refetch instead of showing whatever it had cached
   // before LenaAI possibly added messages elsewhere.
   const [messagesRefreshSignal, setMessagesRefreshSignal] = useState(0);
-  // Bumped when the sidebar "LenaAI" button is clicked while already on Messages - there's
+  // Bumped when the header "LenaAI" button is clicked while already on Messages - there's
   // nowhere else for that click to navigate to, so it starts a new chat instead.
   const [messagesNewChatSignal, setMessagesNewChatSignal] = useState(0);
   // Set right after a first manual "Save as draft" creates its own LenaAI conversation, so
@@ -6086,61 +6095,64 @@ export default function App() {
       </div>
     );
 
-  if (isLanding)
+  if (isLanding || !role)
     return (
-      <LandingPage
-        onStart={() => {
-          setAuthMode("setup");
-          setIsLanding(false);
-        }}
-        onLogin={() => {
-          setAuthMode("login");
-          setIsLanding(false);
-        }}
-        isDark={isDark}
-        setIsDark={setIsDark}
-        lang={lang}
-        setLang={setLang}
-        scrollTarget={landingScrollTarget}
-        onScrolled={() => setLandingScrollTarget(null)}
-      />
-    );
-  if (!role)
-    return (
-      <Onboarding
-        mode={authMode}
-        lang={lang}
-        setLang={setLang}
-        onComplete={(r, l) => {
-          setLang(l);
-          if (!r) {
-            setRole(r);
-            return;
-          }
+      <>
+        {(isLanding || authMode === "login") && (
+          <LandingPage
+            onStart={() => {
+              setAuthMode("setup");
+              setIsLanding(false);
+            }}
+            onLogin={() => {
+              setAuthMode("login");
+              setIsLanding(false);
+            }}
+            isDark={isDark}
+            setIsDark={setIsDark}
+            lang={lang}
+            setLang={setLang}
+            scrollTarget={landingScrollTarget}
+            onScrolled={() => setLandingScrollTarget(null)}
+          />
+        )}
+        {!isLanding && (
+          <Onboarding
+            mode={authMode}
+            lang={lang}
+            setLang={setLang}
+            onComplete={(r, l) => {
+              setLang(l);
+              if (!r) {
+                setRole(r);
+                return;
+              }
 
-          // A company can be warehouse-first, which is only known from /auth/me. Keep the app shell
-          // behind its loader until that record arrives so Company Overview never flashes first.
-          setIsAuthRestoring(true);
-          void api.auth.me()
-            .then((user) => {
-              const resolvedRole = user.role?.name || r;
-              setCurrentUser(user);
-              setRole(resolvedRole);
-              setView(new URLSearchParams(window.location.search).has("supply_order")?"ops":getDefaultViewForRole(resolvedRole, user));
-            })
-            .catch(() => {
-              setRole(r);
-              setView(new URLSearchParams(window.location.search).has("supply_order")?"ops":getDefaultViewForRole(r));
-            })
-            .finally(() => setIsAuthRestoring(false));
-        }}
-        onSwitchToSetup={() => setAuthMode("setup")}
-        onClose={() => {
-          setIsLanding(true);
-          setRole(null);
-          setAuthMode("setup");
-        }}
-      />
+              // A company can be warehouse-first, which is only known from /auth/me. Keep the app shell
+              // behind its loader until that record arrives so Company Overview never flashes first.
+              setIsAuthRestoring(true);
+              void api.auth.me()
+                .then((user) => {
+                  const resolvedRole = user.role?.name || r;
+                  setCurrentUser(user);
+                  setRole(resolvedRole);
+                  setView(new URLSearchParams(window.location.search).has("supply_order")?"ops":getDefaultViewForRole(resolvedRole, user));
+                })
+                .catch(() => {
+                  setRole(r);
+                  setView(new URLSearchParams(window.location.search).has("supply_order")?"ops":getDefaultViewForRole(r));
+                })
+                .finally(() => setIsAuthRestoring(false));
+            }}
+            onSwitchToSetup={() => setAuthMode("setup")}
+            onClose={() => {
+              setIsLanding(true);
+              setRole(null);
+              setAuthMode("setup");
+            }}
+          />
+        )}
+      </>
     );
 
   const t = translations[lang || "en"];
@@ -6933,6 +6945,107 @@ export default function App() {
     // Two lists can both offer the same feature under different labels; the first one wins.
     .filter((item, index, items) => items.findIndex((other) => other.id === item.id) === index);
 
+  const renderAccountMenu = (placement: "sidebar" | "mobile") => {
+    const expanded = placement === "sidebar" && isSidebarOpen;
+    return (
+      <ClickDropdown
+        ariaLabel={u("nav.accountMenu", "Account menu")}
+        triggerClassName={cn(
+          "mx-auto flex h-10 cursor-pointer items-center rounded-xl transition-colors hover:bg-slate-100 dark:hover:bg-slate-800",
+          expanded ? "w-full gap-2 px-2" : "w-10 justify-center",
+        )}
+        trigger={
+          <>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+              {currentUser?.avatar_url ? (
+                <img src={currentUser.avatar_url} alt="" className="h-full w-full rounded-full object-cover" />
+              ) : (
+                <User className="h-4 w-4" />
+              )}
+            </span>
+            {expanded && (
+              <span className="min-w-0 text-left leading-tight">
+                <span className="block truncate text-sm font-semibold">{currentUser?.name || currentUser?.username || "—"}</span>
+                <span className="block truncate text-[11px] text-slate-500">{roleMeta.label}</span>
+              </span>
+            )}
+          </>
+        }
+        menuClassName={cn(
+          "absolute bottom-full z-[100] mb-2 max-h-[calc(100dvh-5rem)] w-56 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-800 dark:bg-slate-900",
+          placement === "sidebar" ? "left-0" : "right-0",
+        )}
+      >
+        <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 mb-2">
+          <p className="text-sm font-bold dark:text-white">
+            {currentUser?.name || currentUser?.username || "—"}
+          </p>
+          <p className="text-[10px] text-slate-500 uppercase tracking-wider">
+            {roleMeta.label}
+          </p>
+        </div>
+        <button
+          onClick={() => setView("profile")}
+          className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
+        >
+          <User className="w-4 h-4" />
+          {t.accountSettings}
+        </button>
+        {isElevatedAdmin && <button
+          onClick={() => setView("lena-skills")}
+          className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
+        ><BrainCircuit className="w-4 h-4" />LenaAI skills</button>}
+        <button
+          onClick={() => setView("usage")}
+          className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
+        >
+          <Sparkles className="w-4 h-4" />
+          {u("pricing.seeUsage", "See Usage")}
+        </button>
+        <button
+          onClick={() => setView("payment-history")}
+          className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
+        >
+          <History className="w-4 h-4" />
+          {u("payments.paymentHistory", "Payment History")}
+        </button>
+        <button
+          onClick={() => {
+            setCheckoutPackageId(null);
+            setPaymentModalOpen(true);
+          }}
+          className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
+        >
+          <Zap className="w-4 h-4" />
+          {u("payments.quickTopup", "Quick Top-up")}
+        </button>
+        <button
+          onClick={() => setView("pricing")}
+          className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
+        >
+          <Gem className="w-4 h-4" />
+          {u("usage.upgradePlan", "Upgrade Plan")}
+        </button>
+        <button className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer">
+          <Globe className="w-4 h-4" />
+          {t.support}
+        </button>
+        <button className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer">
+          <ShieldCheck className="w-4 h-4" />
+          {t.documentation}
+        </button>
+        <div className="h-px bg-slate-100 dark:bg-slate-800 my-2" />
+        <button
+          onClick={() => void handleLogout()}
+          className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-all cursor-pointer"
+        >
+          <X className="w-4 h-4" />
+          {t.logOut}
+        </button>
+      </ClickDropdown>
+    );
+  };
+
   return (
     <div className="h-screen bg-slate-50 dark:bg-slate-950 flex overflow-hidden">
       {/* Sidebar (Desktop) */}
@@ -7009,40 +7122,15 @@ export default function App() {
           ))}
         </nav>
 
-        <div className="p-4 border-t border-slate-100 dark:border-slate-800">
-          <button
-            aria-label={
-              !isSidebarOpen ? ui(lang, "LenaAI", "LenaAI") : undefined
-            }
-            onClick={() => {
-              if (view === "messages")
-                setMessagesNewChatSignal((current) => current + 1);
-              else setView("messages");
-            }}
-            className="group relative w-full flex items-center justify-center gap-3 rounded-xl bg-primary p-3 text-white shadow-lg shadow-primary/20 transition-colors hover:bg-primary-dark cursor-pointer"
-          >
-            <Sparkles className="w-5 h-5 shrink-0" />
-            {isSidebarOpen && (
-              <span className="font-medium">
-                {ui(lang, "LenaAI", "LenaAI")}
-              </span>
-            )}
-            {!isSidebarOpen && (
-              <span
-                role="tooltip"
-                className="pointer-events-none absolute left-full top-1/2 z-[120] ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-primary px-3 py-2 text-xs font-bold text-white opacity-0 shadow-xl transition-opacity group-hover:opacity-100"
-              >
-                {ui(lang, "LenaAI", "LenaAI")}
-              </span>
-            )}
-          </button>
+        <div className="shrink-0 border-t border-slate-100 p-3 dark:border-slate-800">
+          {renderAccountMenu("sidebar")}
         </div>
       </aside>
 
       {/* Main Content */}
       <main className="flex-1 flex flex-col h-screen relative overflow-hidden">
         {/* Header (Mobile & Desktop) */}
-        <header className="h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-6 flex items-center justify-between sticky top-0 z-[60]">
+        <header className="sticky top-0 z-[60] flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900 md:px-6">
           <div className="md:hidden flex items-center">
             <BrandWordmark className="text-lg" />
           </div>
@@ -7068,7 +7156,7 @@ export default function App() {
               {roleMeta.label} • {roleMeta.status}
             </button>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 lg:gap-4">
             {isWarehouseCompany ? (
               <button
                 onClick={() => {
@@ -7255,80 +7343,19 @@ export default function App() {
             <FleetNotificationBell lang={lang} onOpen={(company,damage)=>{setFleetTarget({company,damage,nonce:Date.now()});setView("fleet");}}/>
             <DraftDock lang={lang} onNavigate={module=>{const routes:Record<string,string>={vehicles:'fleet',maintenance:'fleet',fuel:'fleet',drivers:'admin-drivers',carriers:'admin-drivers',customers:'admin-customers',companies:'admin-companies',invoices:'accounting',accounting:'accounting',expenses:'accounting',contracts:'crm',crm:'crm',orders:'ops',documents:'notes',warehouses:'warehouses',profile:'profile',email:'email-studio',catalog:'accounting',loads:'feed'};setView(routes[module]||module);if(module==='loads')setIsPostLoadOpen(true);}}/>
 
-            {/* User Avatar Dropdown */}
-            <ClickDropdown
-              ariaLabel={u("nav.accountMenu", "Account menu")}
-              triggerClassName="h-10 w-10 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-primary hover:scale-105 transition-all cursor-pointer flex items-center justify-center"
-              trigger={<User className="w-5 h-5 text-primary" />}
-              menuClassName="absolute top-full right-0 mt-2 w-56 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-100 dark:border-slate-800 p-2 z-[100]"
+            <Button
+              type="button"
+              aria-label={ui(lang, "LenaAI", "LenaAI")}
+              onClick={() => {
+                if (view === "messages")
+                  setMessagesNewChatSignal((current) => current + 1);
+                else setView("messages");
+              }}
+              className="h-10 shrink-0 gap-2 whitespace-nowrap px-2.5 sm:px-4"
             >
-                <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 mb-2">
-                  <p className="text-sm font-bold dark:text-white">
-                    {currentUser?.name || currentUser?.username || "—"}
-                  </p>
-                  <p className="text-[10px] text-slate-500 uppercase tracking-wider">
-                    {roleMeta.label}
-                  </p>
-                </div>
-                <button
-                  onClick={() => setView("profile")}
-                  className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
-                >
-                  <User className="w-4 h-4" />
-                  {t.accountSettings}
-                </button>
-                {isElevatedAdmin && <button
-                  onClick={() => setView("lena-skills")}
-                  className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
-                ><BrainCircuit className="w-4 h-4" />LenaAI skills</button>}
-                <button
-                  onClick={() => setView("usage")}
-                  className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
-                >
-                  <Sparkles className="w-4 h-4" />
-                  {u("pricing.seeUsage", "See Usage")}
-                </button>
-                <button
-                  onClick={() => setView("payment-history")}
-                  className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
-                >
-                  <History className="w-4 h-4" />
-                  {u("payments.paymentHistory", "Payment History")}
-                </button>
-                <button
-                  onClick={() => {
-                    setCheckoutPackageId(null);
-                    setPaymentModalOpen(true);
-                  }}
-                  className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
-                >
-                  <Zap className="w-4 h-4" />
-                  {u("payments.quickTopup", "Quick Top-up")}
-                </button>
-                <button
-                  onClick={() => setView("pricing")}
-                  className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
-                >
-                  <Gem className="w-4 h-4" />
-                  {u("usage.upgradePlan", "Upgrade Plan")}
-                </button>
-                <button className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer">
-                  <Globe className="w-4 h-4" />
-                  {t.support}
-                </button>
-                <button className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer">
-                  <ShieldCheck className="w-4 h-4" />
-                  {t.documentation}
-                </button>
-                <div className="h-px bg-slate-100 dark:bg-slate-800 my-2" />
-                <button
-                  onClick={() => void handleLogout()}
-                  className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-all cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                  {t.logOut}
-                </button>
-            </ClickDropdown>
+              <Sparkles className="h-5 w-5 shrink-0" />
+              <span className="hidden sm:inline">{ui(lang, "LenaAI", "LenaAI")}</span>
+            </Button>
           </div>
         </header>
 
@@ -7370,7 +7397,7 @@ export default function App() {
               {(view === "tracking" || view === "history") && (
                 <TrackingView
                   lang={lang}
-                  onOpenTransportOrder={openTransportOrder}
+                  onOpenCrm={openCrmSource}
                   role={role}
                   userId={currentUser?.id}
                   companyIds={trackingCompanyIds}
@@ -7610,7 +7637,7 @@ export default function App() {
                 setCrmCompanyId(Number(doc.company_id));
                 setIsPostLoadOpen(true);
               }} />}
-              {view === "ops" && <OpsView key={opsTarget?.nonce||0} lang={lang} initialWorkspaceId={opsTarget?.workspace} initialSection={opsTarget?.section} onOpenShipment={id=>{setOpenLoadDetailsId(id);setOpenLoadDetailsTab('tracker');}} onOpenCrm={(company,id)=>{setCrmTarget({company,id});setView('crm');}} />}
+              {view === "ops" && <OpsView lang={lang} onOpenShipment={openShipmentDetails} onOpenCrm={openCrmSource} />}
               {view === "automations" && <AutomationsView lang={lang} />}
               {view === "fleet" && (
                 <FleetView
@@ -7624,7 +7651,7 @@ export default function App() {
               )}
               {view === "load-planning" && (
                 <React.Suspense fallback={null}>
-                  <LoadPlanningView lang={lang} userId={currentUser?.id} role={role} onOpenTransportOrder={openTransportOrder} />
+                  <LoadPlanningView lang={lang} userId={currentUser?.id} role={role} onOpenCrm={openCrmSource} />
                 </React.Suspense>
               )}
               {view === "pricing" && (
@@ -7679,13 +7706,15 @@ export default function App() {
             role={role}
             userId={currentUser?.id}
             companyIds={trackingCompanyIds}
-            initialTab={openLoadDetailsTab}
-            onOpenTransportOrder={openTransportOrder}
+            initialTab={loadDetailsEntry ? 'details' : 'tracker'}
+            initialSubTab={loadDetailsEntry?.section}
+            orderTarget={loadDetailsEntry?.orderTarget}
+            onOpenCrm={openCrmSource}
             onEditLoad={(loadId) => {
               // Same handover as LoadDetailsPrebook's edit button below: close this modal and open
               // PostLoadModal on that load, rather than stacking a second modal over this one.
               setOpenLoadDetailsId(null);
-              setOpenLoadDetailsTab('tracker');
+              setLoadDetailsEntry(null);
               setEditLoadId(loadId);
               setIsPostLoadOpen(true);
             }}
@@ -7696,7 +7725,7 @@ export default function App() {
               setView('messages');
               setMessagesRefreshSignal((current) => current + 1);
             }}
-            onClose={() => { setOpenLoadDetailsId(null); setOpenLoadDetailsTab('tracker'); }}
+            onClose={() => { setOpenLoadDetailsId(null); setLoadDetailsEntry(null); }}
           />
         )}
         <PaymentModal
@@ -7853,23 +7882,28 @@ export default function App() {
         />
 
         {/* Bottom Nav (Mobile) */}
-        <nav className="md:hidden fixed bottom-0 w-full bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-4 h-16 flex items-center justify-start gap-6 overflow-x-auto z-50">
-          {navItems.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => navigateTo(item.id)}
-              className={cn(
-                "flex shrink-0 flex-col items-center gap-1 transition-all cursor-pointer",
-                isNavItemActive(item.id) ? "text-primary" : "text-slate-400",
-              )}
-            >
-              <item.icon className="w-5 h-5" />
-              <span className="text-[10px] font-bold uppercase">
-                {item.label.split(" ")[0]}
-              </span>
-            </button>
-          ))}
-        </nav>
+        <div className="fixed inset-x-0 bottom-0 z-50 flex h-16 items-center border-t border-slate-200 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95 md:hidden">
+          <nav className="flex h-full min-w-0 flex-1 items-center gap-6 overflow-x-auto px-4">
+            {navItems.map((item) => (
+              <button
+                key={item.id}
+                onClick={() => navigateTo(item.id)}
+                className={cn(
+                  "flex shrink-0 flex-col items-center gap-1 transition-all cursor-pointer",
+                  isNavItemActive(item.id) ? "text-primary" : "text-slate-400",
+                )}
+              >
+                <item.icon className="w-5 h-5" />
+                <span className="text-[10px] font-bold uppercase">
+                  {item.label.split(" ")[0]}
+                </span>
+              </button>
+            ))}
+          </nav>
+          <div className="shrink-0 border-l border-slate-200 px-2 dark:border-slate-800">
+            {renderAccountMenu("mobile")}
+          </div>
+        </div>
       </main>
     </div>
   );

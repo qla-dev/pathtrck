@@ -85,6 +85,8 @@ export interface Load {
   urgency?: 'Standard' | 'Express';
   loadingMethods?: string[];
   transitDays?: number;
+  estimatedDeparture?: string;
+  actualDeparture?: string;
   pickup: string;
   delivery: string;
   /** Exact street addresses for the pickup and delivery route stops, when supplied. */

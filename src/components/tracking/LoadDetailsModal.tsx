@@ -28,11 +28,11 @@ import { TrackerLocationLoader } from './TrackerLocationLoader';
 import { connectedCraft } from '../../lib/connectedTransport';
 import { trackingMarkerIcon } from './trackingMapMarker';
 import { VehicleReturnModal } from './VehicleReturnModal';
-import { DocumentUploadCard } from '../views/LoadDocumentsPanel';
-import { ShipmentOperationsTab } from './ShipmentOperationsTab';
 import { ShipmentOfferStatus } from './ShipmentOfferStatus';
 import { ShipmentMessagesTab } from './ShipmentMessagesTab';
-import { ShipmentDetailsOverview } from './ShipmentDetailsOverview';
+import { ShipmentDetailsOverview, type ShipmentDetailsSubTab } from './ShipmentDetailsOverview';
+import { ShipmentOrderDetails } from './ShipmentOrderDetails';
+import type { ShipmentOrderTarget } from './TransportOrderPanel';
 import { EditLoadModal } from './EditLoadModal';
 
 type AmenityCategory = 'toll' | 'fuel' | 'rest' | 'parking';
@@ -141,19 +141,21 @@ type LoadDetailsModalProps = {
   companyIds?: number[];
   onClose: () => void;
   onChanged?: () => void;
-  initialTab?: 'tracker' | 'operations';
+  initialTab?: 'tracker' | 'details';
+  initialSubTab?: ShipmentDetailsSubTab;
+  orderTarget?: ShipmentOrderTarget;
   /**
    * Opens the full load form in edit mode for this load. Owned by the app shell, which is where
    * PostLoadModal lives - the same handover LoadDetailsPrebook uses for its own edit button.
    */
   onEditLoad?: (loadId: string) => void;
-  onOpenTransportOrder?:(workspaceId:number, section?: "overview" | "documents" | "operations")=>void;
+  onOpenCrm?: (company: number, id: number) => void;
   onPinLenaConversation?: (conversationId: string, loadId: string, loadLabel?: string) => void;
   onStartGenericLenaChat?: () => void;
   onOpenSupportChat?: (conversationId: string) => void;
 };
 
-export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], onClose, onChanged, initialTab = 'tracker', onEditLoad, onOpenTransportOrder, onPinLenaConversation, onStartGenericLenaChat, onOpenSupportChat }: LoadDetailsModalProps) => {
+export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], onClose, onChanged, initialTab = 'tracker', initialSubTab, orderTarget, onEditLoad, onOpenCrm, onPinLenaConversation, onStartGenericLenaChat, onOpenSupportChat }: LoadDetailsModalProps) => {
   const u = (key: string, fallback: string) => ui(lang, key, fallback);
   const [basePackage, setSelectedPackage] = useState<PackageData>(emptyPackage);
   const [detailsOpen, setDetailsOpen] = useState(true);
@@ -176,8 +178,9 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
 
   const refreshPackage = async () => {
     const response = await api.loads.get(loadId);
-    setSelectedPackage(mapLoadToPackage(response.data, lang));
-    const workspaceId = Number((response.data.shipment_workspace as Record<string, unknown> | undefined)?.id || 0);
+    const load = mapLoadToPackage(response.data, lang);
+    setSelectedPackage(load);
+    const workspaceId = load.shipmentWorkspaceId;
     if (workspaceId) {
       const workspaceResponse = await api.shipmentWorkspaces.get(workspaceId);
       setShipmentWorkspace(workspaceResponse.data);
@@ -192,8 +195,9 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
     setShipmentWorkspace(null);
     api.loads.get(loadId).then(async (response) => {
       if (cancelled) return;
-      setSelectedPackage(mapLoadToPackage(response.data, lang));
-      const workspaceId = Number((response.data.shipment_workspace as Record<string, unknown> | undefined)?.id || 0);
+      const load = mapLoadToPackage(response.data, lang);
+      setSelectedPackage(load);
+      const workspaceId = load.shipmentWorkspaceId;
       if (workspaceId) {
         const workspaceResponse = await api.shipmentWorkspaces.get(workspaceId);
         if (!cancelled) setShipmentWorkspace(workspaceResponse.data);
@@ -202,11 +206,8 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
     return () => { cancelled = true; };
   }, [loadId, lang]);
 
-  // The operational checklist no longer has its own top-level tab: it lives inside the
-  // "Shipment details" tab, so an operations entry point opens that tab on its checklist sub-tab.
-  const detailsSubTab = initialTab === 'operations' ? 'operations' : 'overview';
-  const [rightTab, setRightTab] = useState<'tracker' | 'messages' | 'details' | 'return' | 'returnRoutes' | 'reports' | 'share' | 'invoice' | 'review'>(initialTab === 'operations' ? 'details' : initialTab);
-  useEffect(() => { setRightTab(initialTab === 'operations' ? 'details' : initialTab); }, [initialTab, loadId]);
+  const [rightTab, setRightTab] = useState<'tracker' | 'messages' | 'details' | 'return' | 'returnRoutes' | 'reports' | 'share' | 'invoice' | 'review'>(initialTab);
+  useEffect(() => { setRightTab(initialTab); }, [initialTab, loadId]);
   const [lenaOpen, setLenaOpen] = useState(false);
   const [returnTokens, setReturnTokens] = useState(0);
   const [returnRoutesUnlocked, setReturnRoutesUnlocked] = useState(false);
@@ -240,7 +241,6 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
 
 
   useEffect(() => {
-    setRightTab('tracker');
     setEditLoadOpen(false);
     setTrackerCardOpen(false);
     setReceiveReviewPending(false);
@@ -1172,50 +1172,36 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
       )}
 
       {rightTab === 'details' && (
-        <ShipmentDetailsOverview
-          shipment={selectedPackage}
-          workspace={shipmentWorkspace}
+        <ShipmentOrderDetails
+          loadId={loadId}
           lang={lang}
-          role={role}
+          workspace={shipmentWorkspace}
+          providerCompany={selectedPackage.workspaceProviderCompanyId}
+          orderTarget={orderTarget}
           userId={userId}
-          companyIds={companyIds}
-          onEdit={(focusKey, actionTitle) => { setEditFocusKey(focusKey ?? null); setEditActionTitle(actionTitle ?? null); setEditLoadOpen(true); }}
-          onEditLoad={onEditLoad ? () => onEditLoad(String(selectedPackage.id)) : undefined}
-          onSendReminder={sendShipmentReminder}
-          initialSubTab={detailsSubTab}
-          operationsSlot={shipmentWorkspace ? (
-            <ShipmentOperationsTab summaryOnly onOpenTransportOrder={onOpenTransportOrder ? (id,section)=>{onOpenTransportOrder(id,section);onClose();} : undefined}
+          onOpenCrm={onOpenCrm ? (company, id) => { onClose(); onOpenCrm(company, id); } : undefined}
+          onUpdated={setShipmentWorkspace}
+          refreshPackage={refreshPackage}
+          render={({ orderTabs, renderOrder }) => (
+            <ShipmentDetailsOverview
+              shipment={selectedPackage}
               workspace={shipmentWorkspace}
-              readOnly={selectedPackage.status !== 'Booked'}
-              loadStatus={selectedPackage.status}
+              lang={lang}
               role={role}
-              allowPodDuringDelivery={canManageStatuses}
-              lang={lang}
-              onUpdated={setShipmentWorkspace}
-              onLoadChanged={refreshPackage}
-              onVehicleReturn={canChangeStatus && canSelectStatus('Finished') && selectedPackage.status !== 'Finished' ? () => changeLoadStatus('Finished') : undefined}
-            />
-          ) : undefined}
-          offerStatusSlot={shipmentWorkspace ? (
-            <ShipmentOfferStatus
-              workspace={shipmentWorkspace}
-              lang={lang}
-              onUpdated={setShipmentWorkspace}
-            />
-          ) : undefined}
-          documentsSlot={shipmentWorkspace ? (
-            <div className="space-y-3">
-              <p className="text-sm text-slate-500">{['bs','hr','sr'].includes(lang) ? 'Dokumentaciju dostavljate i pratite u transportnom nalogu, zajedničkom prostoru učesnika pošiljke.' : 'Supply and review documents in the transport order, the shared shipment workspace.'}</p>
-              {onOpenTransportOrder && <Button onClick={()=>{onOpenTransportOrder(Number(shipmentWorkspace.id), 'documents');onClose();}}>{['bs','hr','sr'].includes(lang) ? 'Otvori dokumente i radnje' : 'Open documents and actions'}</Button>}
-            </div>
-          ) : (
-            <DocumentUploadCard
-              lang={lang}
-              attachTo={selectedPackage.id}
-              onUploaded={refreshPackage}
+              userId={userId}
+              companyIds={companyIds}
+              onEdit={(focusKey, actionTitle) => { setEditFocusKey(focusKey ?? null); setEditActionTitle(actionTitle ?? null); setEditLoadOpen(true); }}
+              onEditLoad={onEditLoad ? () => onEditLoad(String(selectedPackage.id)) : undefined}
+              onSendReminder={sendShipmentReminder}
+              initialSubTab={initialSubTab}
+              orderTabs={orderTabs}
+              renderOrder={renderOrder}
+              offerStatusSlot={shipmentWorkspace && (
+                <ShipmentOfferStatus workspace={shipmentWorkspace} lang={lang} onUpdated={setShipmentWorkspace} />
+              )}
+              notesSlot={notesSlot}
             />
           )}
-          notesSlot={notesSlot}
         />
       )}
 

@@ -12,7 +12,6 @@ import {
   ChevronRight,
   Coins,
   Handshake,
-  Hash,
   Map as MapIcon,
   MapPin,
   Package,
@@ -35,6 +34,7 @@ import {
 } from 'lucide-react';
 
 import { RouteMapModal } from '../maps/RouteMapModal';
+import { RoutePreviewMap } from '../maps/RoutePreviewMap';
 import { cn } from '../../lib/cn';
 import { estimateLoadDistanceKm, getPlaceCoord } from '../../lib/loadGeo';
 import {
@@ -58,6 +58,7 @@ import { api, ApiError } from '../../services/api';
 import { ui } from '../../i18n';
 import { Button } from '../ui/Button';
 import { LoadStatusPicker } from './LoadStatusPicker';
+import { LoadOverview } from './LoadOverview';
 import { LenaAI } from '../lena/LenaAI';
 import { CounterOfferReviewModal } from './CounterOfferReviewModal';
 import { LoadAssignmentModal } from './LoadAssignmentModal';
@@ -67,7 +68,6 @@ import { LoadOffersModal } from './LoadOffersModal';
 import type { OfferStatus } from './OfferStatusPicker';
 import { CustomsDocumentList } from './CustomsDocumentList';
 import { WarehouseReceiveButton } from '../views/WarehouseReceiveButton';
-import { MapContainer, Marker, Polyline, TileLayer } from 'react-leaflet';
 
 type LoadDetailsPrebookProps = {
   open: boolean;
@@ -118,15 +118,6 @@ const getStatusTone = (status: Load['status']) =>
       ? 'text-amber-500 bg-amber-500/10 border-amber-500/30'
       : status === 'In delivery'
         ? 'text-sky-500 bg-sky-500/10 border-sky-500/30'
-        : 'text-slate-500 bg-slate-500/10 border-slate-500/30';
-
-const getGoodsTone = (goodsType: string) =>
-  goodsType === 'Flammable'
-    ? 'text-amber-500 bg-amber-500/10 border-amber-500/30'
-    : goodsType === 'Fragile'
-      ? 'text-cyan-500 bg-cyan-500/10 border-cyan-500/30'
-      : goodsType === 'High Value'
-        ? 'text-violet-500 bg-violet-500/10 border-violet-500/30'
         : 'text-slate-500 bg-slate-500/10 border-slate-500/30';
 
 const getPaymentTone = (terms: Load['paymentTerms']) =>
@@ -190,22 +181,6 @@ const RouteStop = ({ icon: Icon, tone, label, value, address, countryCode, note,
   </div>
 );
 
-const RoutePreview = ({ pickup, delivery }: { pickup?: [number, number]; delivery?: [number, number] }) => {
-  if (!pickup || !delivery) return null;
-  const center: [number, number] = [(pickup[0] + delivery[0]) / 2, (pickup[1] + delivery[1]) / 2];
-  const points: [number, number][] = [pickup, delivery];
-  return (
-    <div className="relative mb-3 h-44 overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700">
-      <MapContainer center={center} zoom={5} scrollWheelZoom={false} dragging={false} zoomControl={false} className="h-full w-full">
-        <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap contributors" />
-        <Polyline positions={points} pathOptions={{ color: '#1687f8', weight: 4, opacity: 0.9 }} />
-        <Marker position={pickup} />
-        <Marker position={delivery} />
-      </MapContainer>
-    </div>
-  );
-};
-
 // Compact key/value tile shared by the snapshot, financial and cargo blocks - one padding scale
 // for the whole modal instead of every block picking its own.
 const InfoTile = ({ icon: Icon, label, value, tone = 'text-primary', surface = 'bg-primary/10' }: {
@@ -223,7 +198,7 @@ const InfoTile = ({ icon: Icon, label, value, tone = 'text-primary', surface = '
     )}
     <div className="min-w-0">
       <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{label}</p>
-      <p className="truncate text-sm font-bold text-slate-900 dark:text-white">{value}</p>
+      <p className="truncate text-sm font-bold text-slate-900 dark:text-white" title={value}>{value}</p>
     </div>
   </div>
 );
@@ -974,7 +949,17 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                     <p className="text-[10px] font-black uppercase tracking-wider">{u('postLoadModal.routeSummaryTitle', 'Route')}</p>
                     <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-1 text-[10px] font-black uppercase tracking-wider"><TransportTypeIcon className="h-3.5 w-3.5" />{transportTypeLabel}</span>
                   </div>
-                  <RoutePreview pickup={pickupRoutePosition} delivery={deliveryRoutePosition} />
+                  {pickupRoutePosition && deliveryRoutePosition && (
+                    <RoutePreviewMap
+                      stops={[
+                        { label: pickupLabel, position: pickupRoutePosition, kind: 'pickup', icon: MapPin },
+                        { label: deliveryLabel, position: deliveryRoutePosition, kind: 'delivery', icon: MapPin },
+                      ]}
+                      legs={[]}
+                      className="mb-3 h-44 rounded-lg dark:border-slate-700"
+                      interactive={false}
+                    />
+                  )}
                   <div className="flex min-w-0 flex-1 flex-col">
                     {/* A storage request has no pickup - it names the warehouse the goods are held
                         in, and the trip that brings them there is a road load of its own. */}
@@ -1015,42 +1000,20 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                   </Button>
                 </div>
 
-              <section className="overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-white xl:col-span-5">
-                <div className="relative isolate flex h-full flex-col p-4">
-                  <div className="absolute -right-16 -top-20 h-48 w-48 rounded-full bg-sky-100/70 blur-3xl dark:bg-sky-900/20" />
-                  <div className="absolute -bottom-24 left-1/3 h-44 w-44 rounded-full bg-emerald-100/60 blur-3xl dark:bg-emerald-900/15" />
-                  <div className="relative flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">{u('legacy.loadDetails.loadProfile', 'Load overview')}</p>
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full border border-cyan-500/50 bg-white/70 text-cyan-600 dark:bg-cyan-300/15 dark:text-cyan-200"><TransportTypeIcon className="h-4 w-4" /></span>
-                  </div>
+                <LoadOverview
+                  key={load.id}
+                  lang={lang}
+                  load={load}
+                  isStorage={isStorage}
+                  equipment={equipmentLabel}
+                  transportLabel={transportTypeLabel}
+                  transportIcon={TransportTypeIcon}
+                  displayedRequirements={requirementLabels}
+                />
+              </div>
 
-                  <div className="relative mt-2.5 flex flex-wrap items-center gap-1.5">
-                    <span className={cn('rounded-full border px-2.5 py-1 text-[10px] font-black uppercase tracking-wider', getGoodsTone(load.goodsType))}>{load.goodsType}</span>
-                    <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-cyan-700">{transportTypeLabel}</span>
-                  </div>
-
-                  <div className="relative mt-3 grid flex-1 grid-cols-2 items-stretch gap-2 border-t border-sky-200/80 pt-3 dark:border-white/10">
-                    <div className="flex items-center gap-2.5 rounded-xl border border-white/80 bg-white/70 px-3 py-2.5 shadow-sm backdrop-blur-sm dark:border-white/15 dark:bg-white/8">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-500/15 text-cyan-600 dark:text-cyan-300"><Hash className="h-4 w-4" /></div>
-                      <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Weight</p><p className="truncate text-sm font-bold">{load.weight} kg</p></div>
-                    </div>
-                    <div className="flex items-center gap-2.5 rounded-xl border border-white/80 bg-white/70 px-3 py-2.5 shadow-sm backdrop-blur-sm dark:border-white/15 dark:bg-white/8">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-500/15 text-violet-600 dark:text-violet-300"><CalendarClock className="h-4 w-4" /></div>
-                      <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Dimensions</p><p className="truncate text-sm font-bold">{load.length && load.width && load.height ? `${load.length} × ${load.width} × ${load.height} m` : '—'}</p></div>
-                    </div>
-                    <div className="flex items-center gap-2.5 rounded-xl border border-white/80 bg-white/70 px-3 py-2.5 shadow-sm backdrop-blur-sm dark:border-white/15 dark:bg-white/8">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-300"><Box className="h-4 w-4" /></div>
-                      <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Units / volume</p><p className="truncate text-sm font-bold">{load.pallets ? `${load.pallets} pallets` : load.volume ? `${load.volume} m³` : '—'}</p></div>
-                    </div>
-                    <div className="flex items-center gap-2.5 rounded-xl border border-white/80 bg-white/70 px-3 py-2.5 shadow-sm backdrop-blur-sm dark:border-white/15 dark:bg-white/8">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"><CalendarDays className="h-4 w-4" /></div>
-                      <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Equipment</p><p className="truncate text-sm font-bold">{equipmentLabel}</p></div>
-                    </div>
-                  </div>
-                </div>
-              </section>
-
-                <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 xl:col-span-4">
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                   <div className="space-y-2.5">
                     <p className="text-[10px] font-black uppercase tracking-wider text-primary">
                       {u('legacy.loadDetails.financialTerms', 'Financial Terms')}
@@ -1084,14 +1047,11 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                     </div>
                   </div>
                 </div>
-              </div>
-
-              <div className="grid gap-4 xl:grid-cols-12">
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 xl:col-span-4">
+                <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
                   <p className="mb-2.5 text-[10px] font-black uppercase tracking-wider text-primary">
                     {u('legacy.loadDetails.handlingCompliance', 'Load requirements & compliance')}
                   </p>
-                  <div className="grid gap-2 md:grid-cols-2">
+                  <div className="grid gap-2 2xl:grid-cols-2">
                     <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 px-3 py-2.5 dark:border-slate-800">
                       <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                       <p className="text-[13px] leading-snug text-slate-700 dark:text-slate-300">{goodsNote}</p>
@@ -1106,7 +1066,7 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                     {requirementLabels.length ? <div className="flex flex-wrap gap-1.5">{requirementLabels.map((item) => <span key={item} className="rounded-full bg-primary/10 px-2 py-1 text-[10px] font-bold text-primary">{item}</span>)}</div> : <p className="text-[13px] text-slate-500">{u('legacy.loadDetails.noSpecialRequirements', 'No special requirements')}</p>}
                   </div>
                 </div>
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 xl:col-span-4">
+                <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
                   <p className="mb-2.5 text-[10px] font-black uppercase tracking-wider text-primary">{u('legacy.loadDetails.postingDetails', 'Posting details')}</p>
                   <div className="grid grid-cols-2 gap-2">
                     <InfoTile label={u('postLoadModal.transportMode', 'Transport type')} value={load.transportMode || transportTypeLabel} />
@@ -1121,7 +1081,7 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                   <div className="mt-2 rounded-xl border border-slate-200 px-3 py-2.5 dark:border-slate-800"><p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{u('postLoadModal.contact', 'Contact')}</p><p className="mt-1 text-[13px] font-semibold text-slate-700 dark:text-slate-200">{contactLabel}</p></div>
                   {(load.notes || load.externalComments) && <div className="mt-2 rounded-xl border border-slate-200 px-3 py-2.5 dark:border-slate-800"><p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{u('postLoadModal.notes', 'Notes')}</p><p className="mt-1 whitespace-pre-wrap text-[13px] text-slate-700 dark:text-slate-200">{load.externalComments || load.notes}</p></div>}
                 </div>
-                <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 xl:col-span-4">
+                <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
                   <p className="mb-2.5 text-[10px] font-black uppercase tracking-wider text-primary">
                     {u('tracking.attachedDocuments', 'Attached documents')}
                   </p>

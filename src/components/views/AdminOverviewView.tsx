@@ -3,7 +3,7 @@ import { Activity, AlertTriangle, Box, Building2, Check, Crown, FileClock, Gauge
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import worldMap from '@svg-maps/world';
 
-import { CompactCard } from '../ui/CompactCard';
+import { HeaderStatCard } from '../ui/PageHeader';
 import { useApiList } from '../../hooks/useApiList';
 import { trLoadStatus, ui } from '../../i18n';
 import { api } from '../../services/api';
@@ -78,13 +78,6 @@ const Panel = ({ title, aside, children, className = '' }: { title: string; asid
   <section className={`relative min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_1px_4px_rgb(15_23_42/.04)] [&>div.text-primary]:absolute [&>div.text-primary]:bottom-[10px] [&>div.text-primary]:right-[10px] dark:border-slate-800 dark:bg-slate-900 ${className}`}>
     <div className="mb-3 flex items-center justify-between gap-2"><h2 className="text-[13px] font-black text-slate-900 dark:text-white">{title}</h2>{aside}</div>{children}
   </section>
-);
-
-const Metric = ({ label, value, icon: Icon, tone }: { label: string; value: string; icon: typeof Users; tone: string }) => (
-  <CompactCard icon={Icon} tone={tone}>
-    <div className="truncate text-[8px] font-black uppercase tracking-wide text-slate-500">{label}</div>
-    <div className="mt-0.5 text-[16px] font-black leading-none text-slate-950 dark:text-white">{value}</div>
-  </CompactCard>
 );
 
 const DotLegend = ({ rows }: { rows: Array<readonly [string, number, string]> }) => <div className="space-y-2.5">{rows.map(([label, value, color]) => <div key={label} className="flex items-center text-[10px]"><i className="mr-2 h-2 w-2 rounded-full" style={{ background: color }} /><span className="text-slate-600 dark:text-slate-300">{label}</span><b className="ml-auto text-slate-900 dark:text-white">{value}</b></div>)}</div>;
@@ -166,8 +159,8 @@ export const AdminOverviewView = ({ lang }: { lang: Language }) => {
 
   return <div className="mx-auto max-w-[1920px] space-y-3 text-slate-800 dark:text-slate-100">
     <section className="flex items-center justify-between gap-3 rounded-2xl border border-sky-100 bg-gradient-to-r from-white to-sky-50 px-4 py-3 dark:border-slate-800 dark:from-slate-900 dark:to-sky-950"><div className="flex min-w-0 items-center gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-white"><Crown className="h-4 w-4" /></span><div className="min-w-0"><h1 className="truncate text-base font-black">{t.title}</h1><p className="truncate text-[10px] text-slate-500">{t.subtitle}</p></div></div><span className="flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-3 py-1.5 text-[9px] font-black text-emerald-600 dark:bg-slate-900"><ShieldCheck className="h-3 w-3" />{t.connected}</span></section>
-    <section className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-8">{metrics.map(([label, value, icon, tone]) => <Metric key={label} label={label} value={value} icon={icon} tone={tone} />)}</section>
-    <section className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">{operations.map(([label, value, icon, tone]) => <Metric key={label} label={label} value={value} icon={icon} tone={tone} />)}</section>
+    <section className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-8">{metrics.map(([label, value, icon, tone]) => <HeaderStatCard key={label} label={label} value={value} icon={icon} tone={tone} />)}</section>
+    <section className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">{operations.map(([label, value, icon, tone]) => <HeaderStatCard key={label} label={label} value={value} icon={icon} tone={tone} />)}</section>
 
     <section className="grid gap-3 xl:grid-cols-12">
       <Panel title={t.loadActivity} aside={<span className="text-[9px] text-slate-400">({t.last7})</span>} className="xl:col-span-5"><div className="mb-1 grid grid-cols-4 gap-2 text-[9px]">{[[t.totalLoads, loads.total, '#2686ef'], [trLoadStatus(lang, 'In delivery'), inTransit, '#0ab4d7'], [trLoadStatus(lang, 'Finished'), statusCount(['finished', 'received']), '#19b978'], [trLoadStatus(lang, 'Cancelled'), statusCount(['cancelled']), '#f43f4f']].map(([label, value, color]) => <div key={String(label)} className="border-l-2 pl-2" style={{ borderColor: String(color) }}><span className="text-slate-500">{label}</span><b className="block text-[12px] text-slate-900 dark:text-white">{value}</b></div>)}</div><div className="h-[145px]"><ResponsiveContainer width="100%" height="100%"><LineChart data={activity} margin={{ top: 12, right: 4, left: -28, bottom: 0 }}><CartesianGrid vertical={false} stroke="#e8edf3"/><XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fontSize: 9, fill: '#64748b' }}/><YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fontSize: 8, fill: '#94a3b8' }}/><Tooltip contentStyle={tipStyle}/><Line dataKey="loads" name={t.totalLoads} stroke="#2686ef" strokeWidth={1.5} dot={{ r: 2 }}/><Line dataKey="transit" name={trLoadStatus(lang, 'In delivery')} stroke="#10b9c8" strokeWidth={1.2} dot={{ r: 2 }}/><Line dataKey="delivered" name={trLoadStatus(lang, 'Finished')} stroke="#22b573" strokeWidth={1.2} dot={{ r: 2 }}/><Line dataKey="cancelled" name={trLoadStatus(lang, 'Cancelled')} stroke="#f43f4f" strokeWidth={1.2} dot={{ r: 1.5 }}/></LineChart></ResponsiveContainer></div></Panel>

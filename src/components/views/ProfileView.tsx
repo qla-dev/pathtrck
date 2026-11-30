@@ -30,6 +30,7 @@ import {
 
 import type { Language, Role } from "../../types";
 import { ApiUser, api } from "../../services/api";
+import { HeaderStatCard } from '../ui/PageHeader';
 import { ReportButton } from '../ui/ReportButton';
 import { useApiList } from "../../hooks/useApiList";
 import { Button } from "../ui/Button";
@@ -1066,20 +1067,9 @@ export const ProfileView = ({
                 text.aboutMissing}
             </p>
           </section>
-          <section className="grid gap-3 sm:grid-cols-3">
-            {stats.map(({ label, number, icon: Icon }) => (
-              <div
-                key={label}
-                className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
-              >
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500">
-                  <Icon className="h-4 w-4 text-primary" />
-                  {label}
-                </div>
-                <p className="mt-3 text-2xl font-black text-slate-950 dark:text-white">
-                  {number}
-                </p>
-              </div>
+          <section className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {stats.map(({ label, number, icon }) => (
+              <HeaderStatCard key={label} label={label} value={number} icon={icon} />
             ))}
           </section>
           <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">

@@ -21,7 +21,7 @@ import { ui, flatpickrI18n } from '../../i18n';
 import { cn } from '../../lib/cn';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
-import { PageHeader } from '../ui/PageHeader';
+import { HeaderStatCard, PageHeader } from '../ui/PageHeader';
 import { InlineDataState } from '../ui/InlineDataState';
 import { api } from '../../services/api';
 
@@ -269,41 +269,17 @@ export const UsageView = ({
 
           <div>
             <h2 className="text-lg font-black dark:text-white mb-4">{u('usage.allTime', 'All-Time Totals')}</h2>
-            <div className={cn('grid gap-6', isUnlimited ? 'md:grid-cols-2 xl:grid-cols-4' : 'md:grid-cols-3')}>
+            <div className={cn('grid gap-2 sm:grid-cols-2', isUnlimited ? 'xl:grid-cols-4' : 'md:grid-cols-3')}>
               {isUnlimited && (
-                <Card contentClassName="p-5 flex items-center gap-4">
-                  <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800 text-primary"><Zap className="w-6 h-6" /></div>
-                  <div>
-                    <p className="text-xs text-slate-500 font-bold uppercase tracking-wider">{u('usage.tokensUsed', 'Tokens Used')}</p>
-                    <p className="text-2xl font-black dark:text-white">{(usage?.totals.tokens_all_time || 0).toLocaleString()}</p>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-500">{totalsCopy.tokens}</p>
-                  </div>
-                </Card>
+                <HeaderStatCard label={u('usage.tokensUsed', 'Tokens Used')}
+                  value={(usage?.totals.tokens_all_time || 0).toLocaleString()} icon={Zap} description={totalsCopy.tokens} />
               )}
-              <Card contentClassName="p-5 flex items-center gap-4">
-                <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800 text-primary"><Sparkles className="w-6 h-6" /></div>
-                <div>
-                  <p className="text-xs text-slate-500 font-bold uppercase tracking-wider">{u('usage.totalCalls', 'LenaAI Messages')}</p>
-                  <p className="text-2xl font-black dark:text-white">{(usage?.totals.calls_all_time || 0).toLocaleString()}</p>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-500">{totalsCopy.messages}</p>
-                </div>
-              </Card>
-              <Card contentClassName="p-5 flex items-center gap-4">
-                <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800 text-primary"><Mic className="w-6 h-6" /></div>
-                <div>
-                  <p className="text-xs text-slate-500 font-bold uppercase tracking-wider">{totalsCopy.voice}</p>
-                  <p className="text-2xl font-black dark:text-white">{(usage?.totals.voice_calls_all_time || 0).toLocaleString()}</p>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-500">{totalsCopy.voiceHelp}</p>
-                </div>
-              </Card>
-              <Card contentClassName="p-5 flex items-center gap-4">
-                <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800 text-primary"><Clock className="w-6 h-6" /></div>
-                <div>
-                  <p className="text-xs text-slate-500 font-bold uppercase tracking-wider">{u('usage.memberSince', 'Plan Started')}</p>
-                  <p className="text-2xl font-black dark:text-white">{formatDate(subscription?.started_at)}</p>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-500">{totalsCopy.plan}</p>
-                </div>
-              </Card>
+              <HeaderStatCard label={u('usage.totalCalls', 'LenaAI Messages')}
+                value={(usage?.totals.calls_all_time || 0).toLocaleString()} icon={Sparkles} description={totalsCopy.messages} />
+              <HeaderStatCard label={totalsCopy.voice}
+                value={(usage?.totals.voice_calls_all_time || 0).toLocaleString()} icon={Mic} description={totalsCopy.voiceHelp} />
+              <HeaderStatCard label={u('usage.memberSince', 'Plan Started')}
+                value={formatDate(subscription?.started_at)} icon={Clock} description={totalsCopy.plan} />
             </div>
           </div>
 
