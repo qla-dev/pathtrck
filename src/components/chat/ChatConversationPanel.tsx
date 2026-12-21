@@ -1,3 +1,4 @@
+import { HeaderButton } from '../ui/HeaderButton';
 import { AlertCircle, Bot, Check, Copy, Image as ImageIcon, Loader2, Mic, Paperclip, Phone, Play, RefreshCw, Send, Video } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { defaultStyles, FileIcon } from 'react-file-icon';
@@ -669,7 +670,7 @@ export const ChatConversationPanel = ({
         {attachmentDropLabel}
       </div>
     )}
-    <div className="min-w-0 overflow-hidden p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+    <div className="min-w-0 overflow-hidden p-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
       {headerLeading ?? <div className={`min-w-0 flex-1 ${compactHeader ? 'max-w-[calc(100%-7rem)]' : ''}`}>
         {onTitleClick ? (
           <button
@@ -694,17 +695,17 @@ export const ChatConversationPanel = ({
           <p className="text-[11px] text-slate-500">{activeConversation.role}</p>
         )}
       </div>}
-      {headerActions ? <div className="flex shrink-0 items-center gap-2">{headerActions}</div> : <div className="flex shrink-0 items-center gap-2">
+      {headerActions ? <div className="flex min-w-0 max-w-full items-center gap-1.5">{headerActions}</div> : <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
         {headerActionsLeading}
         <div className="flex items-center gap-1">
           {!activeConversation.isAiDispatch && (
             <>
-              <button className="h-8 w-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center cursor-pointer">
+              <HeaderButton variant="secondary" iconOnly>
                 <Phone className="w-4 h-4" />
-              </button>
-              <button className="h-8 w-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center cursor-pointer">
+              </HeaderButton>
+              <HeaderButton variant="secondary" iconOnly>
                 <Video className="w-4 h-4" />
-              </button>
+              </HeaderButton>
             </>
           )}
         </div>

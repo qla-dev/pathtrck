@@ -70,7 +70,7 @@ export const PaymentHistoryView = ({ lang }: { lang: Language }) => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <PageHeader
         icon={FileText}
         title={u('payments.paymentHistory', 'Payment History')}
@@ -79,9 +79,9 @@ export const PaymentHistoryView = ({ lang }: { lang: Language }) => {
 
       {invoiceError && <p className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:bg-rose-950/30 dark:text-rose-300">{invoiceError}</p>}
 
-      <Card contentClassName="p-0">
+      <Card className="shadow-none" contentClassName="p-0">
         {loading || error || payments.length === 0 ? (
-          <div className="p-6">
+          <div className="p-3">
             <InlineDataState loading={loading} error={error} empty={u('payments.history.empty', 'No payments yet.')} onRetry={load} />
           </div>
         ) : (
@@ -89,32 +89,32 @@ export const PaymentHistoryView = ({ lang }: { lang: Language }) => {
             <DataTable className="min-w-[840px]">
               <thead>
                 <tr className="border-b border-slate-200 text-xs uppercase text-slate-500 dark:border-slate-800">
-                  <th className="p-4">{u('payments.history.date', 'Date')}</th>
-                  <th className="p-4">{u('payments.history.type', 'Type')}</th>
-                  <th className="p-4">{u('payments.history.plan', 'Plan')}</th>
-                  <th className="p-4">{u('payments.history.amount', 'Amount')}</th>
-                  <th className="p-4">{u('payments.history.tokens', 'Messages')}</th>
-                  <th className="p-4 text-right">{u('payments.history.invoice', 'Invoice')}</th>
+                  <th>{u('payments.history.date', 'Date')}</th>
+                  <th>{u('payments.history.type', 'Type')}</th>
+                  <th>{u('payments.history.plan', 'Plan')}</th>
+                  <th>{u('payments.history.amount', 'Amount')}</th>
+                  <th>{u('payments.history.tokens', 'Messages')}</th>
+                  <th className="text-right">{u('payments.history.invoice', 'Invoice')}</th>
                 </tr>
               </thead>
               <tbody>
                 {payments.map((payment) => (
                   <tr key={payment.id} className="border-b border-slate-100 dark:border-slate-800">
-                    <td className="p-4 text-sm text-slate-600 dark:text-slate-300">{formatDate(payment.created_at)}</td>
-                    <td className="p-4">
+                    <td className="text-sm text-slate-600 dark:text-slate-300">{formatDate(payment.created_at)}</td>
+                    <td>
                       <span className="inline-flex items-center gap-1.5 text-sm font-semibold dark:text-white">
                         {payment.type === 'topup' ? <Zap className="w-3.5 h-3.5 text-primary" /> : <Sparkles className="w-3.5 h-3.5 text-primary" />}
                         {typeLabel(payment.type)}
                       </span>
                     </td>
-                    <td className="p-4 text-sm text-slate-600 dark:text-slate-300">
+                    <td className="text-sm text-slate-600 dark:text-slate-300">
                       {payment.subscription_package ? planName(u, payment.subscription_package as unknown as SubscriptionPackage) : '—'}
                     </td>
-                    <td className="p-4 text-sm font-bold dark:text-white">
+                    <td className="text-sm font-bold dark:text-white">
                       {Number(payment.amount).toLocaleString()} {payment.currency === 'BAM' ? 'KM' : payment.currency}
                     </td>
-                    <td className="p-4 text-sm text-primary font-bold">+{payment.tokens.toLocaleString()}</td>
-                    <td className="p-4 text-right">
+                    <td className="text-sm text-primary font-bold">+{payment.tokens.toLocaleString()}</td>
+                    <td className="text-right">
                       <button
                         type="button"
                         onClick={() => void generateInvoice(payment.id)}

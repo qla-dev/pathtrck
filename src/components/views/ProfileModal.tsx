@@ -236,7 +236,7 @@ export const ProfileModal = ({
             <X className="h-4 w-4" />
           </button>
         </header>
-        <div className="flex-1 overflow-y-auto p-5 md:p-7">
+        <div className="flex-1 overflow-y-auto p-3">
           <ProfileView
             role={profileRole(kind)}
             lang={lang}

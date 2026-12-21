@@ -44,7 +44,7 @@ export const ShipmentOfferStatus = ({ workspace, lang, onUpdated }: Props) => {
   };
 
   return (
-    <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-2.5">
+    <div className="flex min-w-0 items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 px-2.5 py-1.5">
       <label htmlFor={`offer-status-${workspace.id}`} className="shrink-0 text-[10px] font-black uppercase tracking-wider text-primary">
         {text.offerStatus}
       </label>

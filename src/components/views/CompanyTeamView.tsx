@@ -1,3 +1,4 @@
+import { SegmentedControl } from '../ui/SegmentedControl';
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { CompanyOrganizationEditor } from './CompanyOrganizationEditor';
 import { useEffect, useMemo, useState } from 'react';
@@ -191,63 +192,19 @@ export const CompanyTeamView = ({ lang, onUserUpdated }: { lang: Language; onUse
         title="Team & Permissions"
         subtitle="Invite people by email, assign a company role, and understand exactly what each role can access."
         actions={(
-          <div className="inline-flex items-center rounded-full border border-sky-200/80 bg-sky-50/70 p-1 dark:border-slate-700 dark:bg-slate-900">
-            <button
-              type="button"
-              onClick={() => setTeamSection('members')}
-              className={cn(
-                'inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-all active:scale-95',
-                teamSection === 'members' ? 'bg-primary text-white shadow-md shadow-primary/20' : 'text-slate-500 hover:text-primary dark:text-slate-300',
-              )}
-            >
-              <Users className="h-4 w-4" />
-              {u('team.tabs.members', 'Members')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setTeamSection('statistics')}
-              className={cn(
-                'inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-all active:scale-95',
-                teamSection === 'statistics' ? 'bg-primary text-white shadow-md shadow-primary/20' : 'text-slate-500 hover:text-primary dark:text-slate-300',
-              )}
-            >
-              <BarChart3 className="h-4 w-4" />
-              {u('team.tabs.statistics', 'Statistics')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setTeamSection('roles')}
-              className={cn(
-                'inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-all active:scale-95',
-                teamSection === 'roles' ? 'bg-primary text-white shadow-md shadow-primary/20' : 'text-slate-500 hover:text-primary dark:text-slate-300',
-              )}
-            >
-              <ShieldCheck className="h-4 w-4" />
-              {u('team.tabs.roles', 'Roles')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setTeamSection('module-access')}
-              className={cn(
-                'inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-all active:scale-95',
-                teamSection === 'module-access' ? 'bg-primary text-white shadow-md shadow-primary/20' : 'text-slate-500 hover:text-primary dark:text-slate-300',
-              )}
-            >
-              <ShieldCheck className="h-4 w-4" />
-              {u('team.tabs.moduleAccess', 'Ovlaštenja moduli')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setTeamSection('invite')}
-              className={cn(
-                'inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-all active:scale-95',
-                teamSection === 'invite' ? 'bg-primary text-white shadow-md shadow-primary/20' : 'text-slate-500 hover:text-primary dark:text-slate-300',
-              )}
-            >
-              <MailPlus className="h-4 w-4" />
-              {u('team.tabs.invite', 'Invite')}
-            </button>
-          </div>
+          <SegmentedControl<typeof teamSection>
+            wrap
+            label="Team & Permissions"
+            value={teamSection}
+            onChange={setTeamSection}
+            options={[
+              { value: 'members', icon: Users, label: u('team.tabs.members', 'Members') },
+              { value: 'statistics', icon: BarChart3, label: u('team.tabs.statistics', 'Statistics') },
+              { value: 'roles', icon: ShieldCheck, label: u('team.tabs.roles', 'Roles') },
+              { value: 'module-access', icon: ShieldCheck, label: u('team.tabs.moduleAccess', 'Ovlaštenja moduli') },
+              { value: 'invite', icon: MailPlus, label: u('team.tabs.invite', 'Invite') },
+            ]}
+          />
         )}
         stats={[
           { label: 'People & invitations', value: members.length, icon: Users, tone: 'bg-violet-500/10 text-violet-500' },
@@ -268,7 +225,7 @@ export const CompanyTeamView = ({ lang, onUserUpdated }: { lang: Language; onUse
       >
       {teamSection === 'invite' && <Card>
         <div className="flex items-center gap-2"><MailPlus className="h-5 w-5 text-primary" /><p className="text-lg font-black text-slate-900 dark:text-white">Invite a team member</p></div>
-        <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_16rem]">
+        <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1fr)_16rem]">
           <div>
             <input type="email" value={email} onChange={(event) => { setEmail(event.target.value); setMessage(''); }} onKeyDown={(event) => { if (event.key === 'Enter') invite(); }} placeholder="teammate@company.com" className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-primary dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
             <div className="my-4 flex items-center gap-3"><div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" /><span className="text-[10px] font-black uppercase tracking-widest text-slate-400">{u('team.invite.orFindUser', 'Or find an existing user')}</span><div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" /></div>

@@ -1,3 +1,4 @@
+import { HeaderButton } from '../ui/HeaderButton';
 import { useEffect, useMemo, useState } from 'react';
 import Flatpickr from 'react-flatpickr';
 import {
@@ -27,6 +28,7 @@ import { useApiList } from '../../hooks/useApiList';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { DataTable } from '../ui/DataTable';
+import { FilterPillRow } from '../ui/FilterPillRow';
 import { IconSelect, type IconSelectOption } from '../ui/IconSelect';
 import { PageHeader } from '../ui/PageHeader';
 import { WarehouseReceiveButton } from './WarehouseReceiveButton';
@@ -272,10 +274,10 @@ export const WarehouseDocksView = ({ lang, onReceiveGoods, onOpenLoad, refreshSi
         title={u('nav.myDocks', 'My docks')}
         subtitle={u('warehouseDocks.subtitle', 'Everything booked in and out of your docks.')}
         actions={onReceiveGoods && (
-          <Button className="rounded-full" onClick={onReceiveGoods}>
-            <Plus className="mr-2 h-4 w-4" />
+          <HeaderButton onClick={onReceiveGoods}>
+            <Plus />
             {u('warehouseDocks.receiveGoods', 'Receive goods')}
-          </Button>
+          </HeaderButton>
         )}
         filters={[
           { id: 'all', label: u('history.filter.all', 'All'), count: movements.length },
@@ -293,28 +295,20 @@ export const WarehouseDocksView = ({ lang, onReceiveGoods, onOpenLoad, refreshSi
         ]}
       />
 
-      {/* One pill per status, the way the cargo page reads its shipments. */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-6">
-        {(['all', ...STATUS_ORDER] as Array<'all' | MovementStatus>).map((status) => {
+      <FilterPillRow
+        items={(['all', ...STATUS_ORDER] as const).map(status => {
           const Icon = status === 'all' ? LayoutGrid : STATUS_ICONS[status];
-          return (
-            <button
-              type="button"
-              key={status}
-              onClick={() => setStatusFilter(status)}
-              className={cn(
-                'flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full border bg-white text-sm font-bold transition-all hover:-translate-y-0.5 dark:bg-slate-900',
-                status === 'all' ? 'border-slate-300 text-slate-600 dark:border-slate-700 dark:text-slate-300' : STATUS_TONE[status],
-                statusFilter === status && 'ring-2 ring-current ring-offset-2 dark:ring-offset-slate-950'
-              )}
-            >
-              <Icon className="h-4 w-4 shrink-0" />
-              <span className="truncate">{status === 'all' ? u('history.filter.all', 'All') : statusLabel(status)}</span>
-              <span className="opacity-70">{statusCounts[status] ?? 0}</span>
-            </button>
-          );
+          return {
+            id: status,
+            label: status === 'all' ? u('history.filter.all', 'All') : statusLabel(status),
+            icon: <Icon />,
+            count: statusCounts[status] ?? 0,
+            tone: status === 'all' ? undefined : STATUS_TONE[status],
+            active: statusFilter === status,
+            onClick: () => setStatusFilter(status),
+          };
         })}
-      </div>
+      />
 
       <Card className="shadow-none" contentClassName="p-3.5">
         <div className="flex flex-wrap items-center gap-2">

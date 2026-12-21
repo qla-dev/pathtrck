@@ -1,3 +1,5 @@
+import { HeaderButton } from '../ui/HeaderButton';
+import { SegmentedControl } from '../ui/SegmentedControl';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Flatpickr from 'react-flatpickr';
 import L from 'leaflet';
@@ -15,19 +17,20 @@ import { checklistTransportSummary, countPendingActions } from '../../lib/shipme
 import { LOAD_STATUS_OPTIONS, LoadStatusIcon } from '../load/LoadStatusPicker';
 import { LoadDetailsModal } from '../tracking/LoadDetailsModal';
 import { TrackingMapCard } from '../tracking/TrackingMapCard';
+import { FilterPillRow } from '../ui/FilterPillRow';
 import { VehicleTrackingMap, vehicleMapCopy } from '../tracking/VehicleTrackingMap';
 import { trackingMarkerIcon } from '../tracking/trackingMapMarker';
 import { INCOTERM_OPTIONS, ROAD_CHARACTERISTIC_OPTIONS, VEHICLE_OPTIONS } from '../modals/loadFormOptions';
 import { IconSelect, type IconSelectOption } from '../ui/IconSelect';
-import { Button } from '../ui/Button';
 import { TrackingLoadsTable } from '../tracking/TrackingLoadsTable';
+import { TrackingLocation } from '../tracking/TrackingLocation';
 import { FleetToursBoard } from '../fleet/FleetToursBoard';
 import { fleetCopy } from '../fleet/fleetCopy';
 
 type TrackingStatusFilter = PackageData['status'] | 'all';
 export type TrackingLayoutMode = 'table' | 'list' | 'grid' | 'map';
 
-const countryFlagUrl = (countryCode: string) => `https://flagcdn.com/w40/${countryCode.toLowerCase()}.png`;
+export const DEFAULT_TRACKING_LAYOUT: TrackingLayoutMode = 'table';
 
 const BASE_TRACKING_STATUS_FILTERS = LOAD_STATUS_OPTIONS
   .map(([, status]) => status)
@@ -41,7 +44,7 @@ const statusCardColors = (status: TrackingStatusFilter) => {
     case 'Finished': return 'border-emerald-500 text-emerald-600 dark:text-emerald-300';
     case 'Pending': return 'border-orange-400 text-orange-600 dark:text-orange-300';
     case 'Cancelled': return 'border-rose-500 text-rose-600 dark:text-rose-300';
-    default: return 'border-slate-400 text-slate-600 dark:text-slate-300';
+    default: return undefined;
   }
 };
 
@@ -102,7 +105,7 @@ const DatePickerField = memo(({ value, onChange, placeholder, minDate, maxDate, 
 });
 
 const TrackingCardsSkeleton = ({ layout }: { layout: TrackingLayoutMode }) => (
-  <div className={cn('mt-4 animate-pulse gap-4', layout === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3' : 'flex flex-col')}>
+  <div className={cn('mt-3 animate-pulse gap-3', layout === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3' : 'flex flex-col')}>
     {Array.from({ length: 6 }, (_, index) => <div key={index} className="min-h-52 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"><div className="flex justify-between"><div className="h-4 w-28 rounded bg-slate-200 dark:bg-slate-700" /><div className="h-6 w-24 rounded-full bg-slate-100 dark:bg-slate-800" /></div><div className="mt-5 h-5 w-2/3 rounded bg-slate-200 dark:bg-slate-700" /><div className="mt-5 grid grid-cols-2 gap-3"><div className="h-10 rounded-xl bg-slate-100 dark:bg-slate-800" /><div className="h-10 rounded-xl bg-slate-100 dark:bg-slate-800" /></div><div className="mt-5 h-14 rounded-xl bg-slate-100 dark:bg-slate-800" /></div>)}
   </div>
 );
@@ -179,15 +182,12 @@ export const TrackingView = ({ lang, role, userId, companyIds = [], onLayoutMode
   const [openLoadId, setOpenLoadId] = useState<string | null>(null);
   const [mapSelectedId, setMapSelectedId] = useState<string | null>(null);
   const [mapMode, setMapMode] = useState<'loads' | 'vehicles'>('loads');
-  const [vehicleChipSlot, setVehicleChipSlot] = useState<HTMLDivElement | null>(null);
-  const mapSwitchRef = useRef<HTMLDivElement>(null);
-  const [mapSwitchWidth, setMapSwitchWidth] = useState<number | null>(null);
   const [mapCardPoint, setMapCardPoint] = useState<L.Point | null>(null);
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<TrackingStatusFilter>('all');
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [layout, setLayout] = useState<TrackingLayoutMode>('grid');
+  const [layout, setLayout] = useState<TrackingLayoutMode>(requestedLayout ?? DEFAULT_TRACKING_LAYOUT);
   const [transportType, setTransportType] = useState('');
   const [service, setService] = useState('');
   const [origin, setOrigin] = useState('');
@@ -229,16 +229,6 @@ export const TrackingView = ({ lang, role, userId, companyIds = [], onLayoutMode
   useEffect(() => {
     onLayoutModeChange?.(layout);
   }, [layout, onLayoutModeChange]);
-
-  // The switch sizes itself against the status chips; remember that width so toggling to vehicles
-  // (whose chip count differs) does not resize it.
-  useEffect(() => {
-    const node = mapSwitchRef.current;
-    if (!node || layout !== 'map' || mapMode !== 'loads') return;
-    const observer = new ResizeObserver(() => setMapSwitchWidth(node.offsetWidth));
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [layout, mapMode]);
 
   useEffect(() => {
     if (requestedLayout) setLayout(requestedLayout);
@@ -431,21 +421,43 @@ export const TrackingView = ({ lang, role, userId, companyIds = [], onLayoutMode
   const incotermOptions: IconSelectOption[] = INCOTERM_OPTIONS.map((value) => ({ value, label: value, icon: FileText }));
   const currencyOptions: IconSelectOption[] = SUPPORTED_CURRENCIES.map((value) => ({ value, label: value, icon: Coins }));
 
-  const layoutControls = <div className="flex flex-wrap items-center gap-2">
-    <Button size="sm" variant={layout === 'map' ? 'primary' : 'outline'} onClick={() => setLayout('map')}>
-      <MapIcon className="mr-1.5 h-4 w-4" />{u('home.layout.map', 'Map')}
-    </Button>
-    <div role="group" aria-label={`${t('Tereti')} / ${t('Dnevne ture')}`} className="flex gap-1">
-      <Button size="sm" aria-pressed={section === 'loads'} variant={section === 'loads' ? 'primary' : 'outline'} onClick={() => setSection('loads')}>{t('Tereti')}</Button>
-      <Button size="sm" aria-pressed={section === 'tours'} variant={section === 'tours' ? 'primary' : 'outline'} onClick={() => setSection('tours')}>{t('Dnevne ture')}</Button>
-    </div>
-    <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
-      {([['table', Table2, t('Tabela')], ['list', List, u('home.layout.list', 'List')], ['grid', LayoutGrid, u('home.layout.grid', 'Grid')]] as const).map(([mode, Icon, label]) =>
-        <button type="button" key={mode} onClick={() => setLayout(mode)} title={label} aria-label={label} aria-pressed={layout === mode}
-          className={cn('flex h-8 w-8 cursor-pointer items-center justify-center rounded-md', layout === mode ? 'bg-primary text-white' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800')}>
-          <Icon className="h-4 w-4" />
-        </button>)}
-    </div>
+  const filterLabel = filtersOpen ? u('tracking.hideFilters', 'Hide filters') : u('tracking.showFilters', 'Show filters');
+  const clearLabel = u('tracking.clearFilters', 'Clear filters');
+  const mapLabel = u('home.layout.map', 'Map');
+  const mapLabels = vehicleMapCopy(lang);
+  const mapSwitch = layout === 'map' && (
+    <SegmentedControl<typeof mapMode>
+      label={`${mapLabels.loads} / ${mapLabels.vehicles}`}
+      value={mapMode}
+      onChange={mode => { setMapMode(mode); setMapSelectedId(null); }}
+      options={[
+        { value: 'loads', icon: PackageIcon, label: mapLabels.loads },
+        { value: 'vehicles', icon: Truck, label: mapLabels.vehicles },
+      ]}
+    />
+  );
+  const layoutControls = <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 max-sm:w-full max-sm:justify-between">
+    <HeaderButton className="max-sm:w-9 max-sm:px-0" aria-label={mapLabel} title={mapLabel}
+      variant="outline" aria-pressed={layout === 'map'} onClick={() => setLayout('map')}>
+      <MapIcon /><span className="hidden sm:inline">{mapLabel}</span>
+    </HeaderButton>
+    <SegmentedControl<typeof section>
+      label={`${t('Tereti')} / ${t('Dnevne ture')}`}
+      value={section}
+      onChange={setSection}
+      options={[{ value: 'loads', label: t('Tereti') }, { value: 'tours', label: t('Dnevne ture') }]}
+    />
+    <SegmentedControl<TrackingLayoutMode>
+      iconOnly
+      label={u('home.layout.label', 'Layout')}
+      value={layout}
+      onChange={setLayout}
+      options={[
+        { value: 'table', icon: Table2, label: t('Tabela') },
+        { value: 'list', icon: List, label: u('home.layout.list', 'List') },
+        { value: 'grid', icon: LayoutGrid, label: u('home.layout.grid', 'Grid') },
+      ]}
+    />
   </div>;
 
   if (section === 'tours') return <><FleetToursBoard lang={lang} preferredCompany={companyIds[0]} layout={layout}
@@ -454,12 +466,11 @@ export const TrackingView = ({ lang, role, userId, companyIds = [], onLayoutMode
     onClose={() => setOpenLoadId(null)} onOpenCrm={onOpenCrm} />}</>;
 
   return (
-    <div className={cn(layout === 'map' ? 'h-full' : 'space-y-6')}>
+    <div className={cn(layout === 'map' ? 'h-full' : 'space-y-3')}>
       <div className={cn('w-full', layout === 'map' && 'h-full')}>
       {/* Sidebar List */}
       <div className={cn('w-full', layout === 'map' && 'h-full')}>
         <div className={cn('relative', layout === 'map' && 'h-full min-h-0 overflow-hidden')}>
-          {layout === 'map' && mapMode === 'vehicles' && <VehicleTrackingMap lang={lang} role={role} userId={userId} companyIds={companyIds} onOpenLoad={setOpenLoadId} headerSlot={vehicleChipSlot} />}
           {layout === 'map' && mapMode === 'loads' && (
             <div className="absolute inset-0 z-0">
               <MapContainer ref={mapRef} key="tracking-map" center={[48.5, 14.8]} zoom={5} zoomControl={false} className="h-full w-full">
@@ -514,42 +525,38 @@ export const TrackingView = ({ lang, role, userId, companyIds = [], onLayoutMode
             </div>
           )}
 
-          <div className={cn(layout === 'map' ? 'pointer-events-none absolute inset-x-0 top-0 z-10 space-y-3 overflow-visible p-4' : undefined)}>
-        {/* One row whatever the status count is: the chips share the width and scroll if it runs out. */}
-        {/* The scroller clips whatever leaves the chip's box — the hover lift, the selected ring and
-            its offset — so the row carries enough padding to keep all of it inside, and cancels that
-            padding with negative margins so the chips still line up with everything else. */}
-        <div className={cn('-mx-2 -mt-2 mb-2 flex gap-3 overflow-x-auto p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', layout === 'map' && 'pointer-events-auto items-center gap-2')}>
-          {!(layout === 'map' && mapMode === 'vehicles') && (['all', ...trackingStatusFilters] as TrackingStatusFilter[]).map((status) => (
-            <button type="button" key={status} onClick={() => setStatusFilter(status)} className={cn('flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full border text-sm font-bold transition-all hover:-translate-y-0.5', layout === 'map' ? 'h-9 flex-[1_1_0px] gap-1.5 px-3 text-xs' : 'h-14 px-5', statusCardColors(status), layout === 'map'
-              ? statusFilter === status
-                ? 'bg-white shadow-md ring-2 ring-current ring-offset-2 ring-offset-white/40 dark:bg-slate-900 dark:ring-offset-slate-900/40'
-                : 'bg-white/25 backdrop-blur-md hover:bg-white/40 dark:bg-slate-900/25 dark:hover:bg-slate-900/40'
-              : cn('bg-white dark:bg-slate-900', statusFilter === status && 'bg-current/10 ring-2 ring-current ring-offset-2 dark:ring-offset-slate-950'))}>
-              {status === 'all' ? <LayoutGrid className={cn('shrink-0', layout === 'map' ? 'h-3.5 w-3.5' : 'h-4 w-4')} /> : <LoadStatusIcon status={status} className={cn('shrink-0', layout === 'map' ? 'h-3.5 w-3.5' : 'h-4 w-4')} />}
-              <span>{status === 'all' ? u('history.filter.all', 'All') : trPackageStatus(lang, status)}</span>
-              <span className="opacity-70">{statusCounts[status]}</span>
-            </button>
-          ))}
-          {/* Vehicle mode fills this slot with its own chips (portalled from VehicleTrackingMap). */}
-          {layout === 'map' && mapMode === 'vehicles' && <div ref={setVehicleChipSlot} className="contents" />}
-          {/* Grows twice as much as a chip plus its own padding and border (10px), so each inner
-              button ends up exactly one chip wide and tall. */}
-          {layout === 'map' && (
-            <div ref={mapSwitchRef} style={mapMode === 'vehicles' && mapSwitchWidth ? { flex: `0 0 ${mapSwitchWidth}px` } : undefined} role="group" aria-label={`${vehicleMapCopy(lang).loads} / ${vehicleMapCopy(lang).vehicles}`} className="flex flex-[2_0_10px] items-center rounded-full border border-sky-200/80 bg-sky-50/70 p-1 backdrop-blur-md dark:border-slate-700 dark:bg-slate-900">
-              {(['loads', 'vehicles'] as const).map((mode) => { const Icon = mode === 'loads' ? PackageIcon : Truck; return <button key={mode} type="button" aria-pressed={mapMode === mode} onClick={() => { setMapMode(mode); setMapSelectedId(null); }} className={cn('flex h-9 flex-[1_1_0px] cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-xs font-bold transition-all active:scale-95', mapMode === mode ? 'bg-primary text-white shadow-md shadow-primary/20' : 'text-slate-500 hover:text-primary dark:text-slate-300')}><Icon className="h-3.5 w-3.5 shrink-0" />{vehicleMapCopy(lang)[mode]}</button>; })}
-            </div>
-          )}
-        </div>
-
-        {layout === 'map' && mapMode === 'vehicles' && <div className="pointer-events-auto">{layoutControls}</div>}
-        <div className={cn('overflow-visible rounded-2xl border border-slate-200 dark:border-slate-800', layout === 'map' && mapMode === 'vehicles' && 'hidden', layout === 'map' ?'pointer-events-auto border-white/60 bg-white/25 shadow-md shadow-slate-900/10 backdrop-blur-md dark:border-white/10 dark:bg-slate-900/25' : 'bg-white dark:bg-slate-900')}>
-            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-              <div className="flex min-w-0 flex-1 items-center gap-2">
-                <div className="relative min-w-56 flex-1 sm:max-w-80"><Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={u('tracking.searchPlaceholder', 'Search shipment number, booking ref...')} className={cn('h-10 w-full rounded-lg border bg-white pl-9 pr-3 text-xs outline-none focus:border-primary dark:bg-slate-950 dark:text-white', layout === 'map' ? 'border-slate-200/50 dark:border-slate-700/40' : 'border-slate-200 dark:border-slate-700')} /></div>
+          {layout === 'map' && mapMode === 'vehicles' ? (
+            <VehicleTrackingMap
+              lang={lang}
+              role={role}
+              userId={userId}
+              companyIds={companyIds}
+              onOpenLoad={setOpenLoadId}
+              mapSwitch={mapSwitch}
+              layoutControls={layoutControls}
+            />
+          ) : (
+          <div className={layout === 'map' ? 'pointer-events-none absolute inset-x-0 top-0 z-10 space-y-1 p-3 sm:p-4' : 'space-y-3'}>
+            <FilterPillRow
+              mapSwitch={mapSwitch}
+              items={(['all', ...trackingStatusFilters] as const).map(status => ({
+                id: status,
+                label: status === 'all' ? u('history.filter.all', 'All') : trPackageStatus(lang, status),
+                icon: status === 'all' ? <LayoutGrid /> : <LoadStatusIcon status={status} />,
+                count: statusCounts[status],
+                tone: statusCardColors(status),
+                active: statusFilter === status,
+                onClick: () => setStatusFilter(status),
+              }))}
+            />
+        <div className={cn('overflow-visible rounded-2xl border border-slate-200 dark:border-slate-800', layout === 'map' ? 'pointer-events-auto border-white/60 bg-white/25 shadow-md shadow-slate-900/10 backdrop-blur-md dark:border-white/10 dark:bg-slate-900/25' : 'bg-white dark:bg-slate-900')}>
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+              <div className="relative min-w-0 flex-1 sm:min-w-44 sm:max-w-80">
+                <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={u('tracking.searchPlaceholder', 'Search shipment number, booking ref...')} className={cn('h-9 w-full rounded-lg border bg-white pl-9 pr-3 text-xs outline-none focus:border-primary dark:bg-slate-950 dark:text-white', layout === 'map' ? 'border-slate-200/50 dark:border-slate-700/40' : 'border-slate-200 dark:border-slate-700')} />
               </div>
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                <div className="flex h-9 min-w-0 max-w-full items-center gap-2 overflow-x-auto rounded-xl bg-slate-50 px-3 dark:bg-slate-950/60">
+              <div className="contents flex-wrap items-center justify-end gap-2 sm:flex">
+                <div className={cn('flex h-9 min-w-0 items-center gap-2 overflow-x-auto rounded-xl bg-slate-50 px-3 dark:bg-slate-950/60 max-sm:order-last max-sm:basis-full sm:max-w-48', !activeFilters.length && 'max-lg:hidden')}>
                   {activeFilters.length > 0 ? (
                     <>
                       <span className="shrink-0 text-[10px] font-bold text-slate-500">{u('tracking.activeFilters', 'Active filters')}:</span>
@@ -559,8 +566,15 @@ export const TrackingView = ({ lang, role, userId, companyIds = [], onLayoutMode
                     <span className="shrink-0 text-[10px] font-bold text-slate-400">{u('tracking.noActiveFilters', 'No active filters')}</span>
                   )}
                 </div>
-                <button type="button" onClick={() => setFiltersOpen((open) => !open)} className={cn('flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-primary px-3 text-[11px] font-bold text-primary hover:bg-primary/5', layout === 'map' && 'dark:border-white dark:text-white dark:hover:bg-white/10')}><Filter className="h-3.5 w-3.5" />{filtersOpen ? u('tracking.hideFilters', 'Hide filters') : u('tracking.showFilters', 'Show filters')}</button>
-                <button type="button" onClick={clearFilters} className={cn('flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-rose-400 px-3 text-[11px] font-bold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/20', layout === 'map' && 'dark:border-white dark:text-white dark:hover:bg-white/10')}><Trash2 className="h-3.5 w-3.5" />{u('tracking.clearFilters', 'Clear filters')}</button>
+                <HeaderButton variant="outline" onClick={() => setFiltersOpen(open => !open)}
+                  aria-expanded={filtersOpen} aria-label={filterLabel} title={filterLabel}
+                  className={cn('border-primary text-primary hover:bg-primary/5 max-sm:w-9 max-sm:p-0 dark:border-primary', layout === 'map' && 'dark:border-white dark:text-white dark:hover:bg-white/10')}>
+                  <Filter className="h-3.5 w-3.5" /><span className="hidden sm:inline">{filterLabel}</span>
+                </HeaderButton>
+                <HeaderButton variant="outline" onClick={clearFilters} aria-label={clearLabel} title={clearLabel}
+                  className={cn('border-rose-400 text-rose-500 hover:bg-rose-50 max-sm:w-9 max-sm:p-0 dark:border-rose-400 dark:hover:bg-rose-950/20', layout === 'map' && 'dark:border-white dark:text-white dark:hover:bg-white/10')}>
+                  <Trash2 className="h-3.5 w-3.5" /><span className="hidden sm:inline">{clearLabel}</span>
+                </HeaderButton>
                 {layoutControls}
 
               </div>
@@ -628,16 +642,16 @@ export const TrackingView = ({ lang, role, userId, companyIds = [], onLayoutMode
 
         {layout === 'table' && <TrackingLoadsTable lang={lang} rows={packages} loading={loadsResult.loading} onOpen={setOpenLoadId} />}
         {(layout === 'list' || layout === 'grid') && (loadsResult.loading ? <TrackingCardsSkeleton layout={layout} /> : <div className={cn(
-          'mt-4',
+          'mt-3',
           layout === 'list'
-            ? 'space-y-4'
-            : 'grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3'
+            ? 'space-y-3'
+            : 'grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3'
         )}>
           {packages.map(pkg => (
             <button
               key={pkg.id}
               onClick={() => setOpenLoadId(pkg.id)}
-              className="h-full w-full cursor-pointer rounded-2xl border border-slate-200 bg-white p-4 text-left transition-all hover:border-primary dark:border-slate-800 dark:bg-slate-900 dark:hover:border-primary"
+              className="h-full w-full cursor-pointer rounded-2xl border border-slate-200 bg-white p-3 text-left transition-all hover:border-primary dark:border-slate-800 dark:bg-slate-900 dark:hover:border-primary"
             >
               <div className="mb-2 flex items-center justify-between gap-3">
                 <span className="flex min-w-0 items-center gap-2">
@@ -696,18 +710,12 @@ export const TrackingView = ({ lang, role, userId, companyIds = [], onLayoutMode
               <div className={cn("mt-3 grid min-w-0 items-center gap-2", pkg.transportType === 'warehouse' ? "grid-cols-1" : "grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]")}>
                 {pkg.transportType !== 'warehouse' && <>
                 <div className="flex min-w-0 items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-sky-700 dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-sky-300">
-                  {pkg.originCountryCode
-                    ? <img src={countryFlagUrl(pkg.originCountryCode)} alt={pkg.originCountryCode} className="h-4 w-6 shrink-0 rounded-sm object-cover shadow-sm" />
-                    : <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sky-500 text-white"><MapPin className="h-3.5 w-3.5" /></span>}
-                  <span className="truncate text-xs font-bold">{pkg.origin}</span>
+                  <TrackingLocation lang={lang} city={pkg.origin} countryCode={pkg.originCountryCode} className="text-xs font-bold" />
                 </div>
                 <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
                 </>}
                 <div className="flex min-w-0 items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300">
-                  {pkg.destinationCountryCode
-                    ? <img src={countryFlagUrl(pkg.destinationCountryCode)} alt={pkg.destinationCountryCode} className="h-4 w-6 shrink-0 rounded-sm object-cover shadow-sm" />
-                    : <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rose-500 text-white"><MapPin className="h-3.5 w-3.5" /></span>}
-                  <span className="truncate text-xs font-bold">{pkg.destination}</span>
+                  <TrackingLocation lang={lang} city={pkg.destination} countryCode={pkg.destinationCountryCode} className="text-xs font-bold" />
                 </div>
               </div>
               <div className={cn('mt-3 grid gap-2 border-t border-slate-100 pt-3 dark:border-slate-800', pkg.transportType !== 'warehouse' && 'sm:grid-cols-3')}>
@@ -763,6 +771,7 @@ export const TrackingView = ({ lang, role, userId, companyIds = [], onLayoutMode
           )}
         </div>)}
           </div>
+          )}
         </div>
       </div>
 

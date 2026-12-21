@@ -48,7 +48,7 @@ const en: Record<string,string> = {
  'Otvori mapu':'Open map','Nema GPS podataka.':'No GPS data.','Dodaj depo':'Add depot','Dodijeli pristup':'Grant access','Kod':'Code','Grad':'City','Uredi':'Edit',
  'Član tima':'Team member','Uloga':'Role','Obuhvat':'Scope','Svi depoi':'All depots','Bez pristupa':'No access','Uredi depo':'Edit depot','Naziv':'Name','Adresa':'Address',
  'fleet_manager':'Fleet manager','depot_manager':'Depot manager','dispatcher':'Dispatcher','workshop':'Workshop','Prazan izbor bez opcije svi depoi ukida pristup.':'An empty selection without all depots removes access.',
- 'Vrsta primopredaje':'Handover type','Izaberi depo':'Select depot','Naslijeđeni status: aktivno':'Legacy status: active','Naslijeđeni status: parking':'Legacy status: idle',
+ 'Vrsta primopredaje':'Handover type','Izaberi depo':'Select depot','Aktivno':'Active','Parkirano':'Idle',
  'Poveži postojeću štetu':'Link existing damage','Prepoznaj kolone':'Recognize columns','Prijavljena šteta':'Damage reported','Sačuvane izmjene':'Changes saved','Dodani dokumenti':'Documents added','Dodijeljeno':'Assigned','Ponovo otvorena':'Reopened','Uvezeno':'Imported',
  'Primopredaje':'Handovers','Štete':'Damages','Vozila i statusi':'Vehicles and status','Obavijesti':'Notifications','Primopredaja vozila':'Vehicle handover',
  'Kompanija':'Company','Vozilo':'Vehicle','Sva vozila':'All vehicles','Svi statusi':'All statuses','Depo i grad':'Depot and city','Vozač':'Driver','Tablice':'Plates','Status':'Status','Akcije':'Actions',
@@ -100,10 +100,10 @@ Object.assign(en, {'Prikaz prema seriji':'Series styling','Pojednostavljeni prik
 Object.assign(de, {'Demo vozilo · demonstracijske dimenzije':'Demofahrzeug · beispielhafte Maße'});
 Object.assign(en, handoverEn); Object.assign(de, handoverDe);
 Object.assign(en, { Arhiva: 'Archive', Rokovi: 'Deadlines', Depoi: 'Depots' });
-Object.assign(de, { Arhiva: 'Archiv', Rokovi: 'Fristen', Depoi: 'Depots' });
+Object.assign(de, { Arhiva: 'Archiv', Rokovi: 'Fristen', Depoi: 'Depots', Aktivno: 'Aktiv', Parkirano: 'Geparkt' });
 export const fleetCopy = (lang:Language) => (value:string) => {const s=({fleet_manager:'Upravitelj flote',depot_manager:'Upravitelj depoa',dispatcher:'Disponent',workshop:'Radionica',driver:'Vozač'} as Record<string,string>)[value]||value;return ['bs','hr','sr'].includes(lang)?s:lang==='de'?(de[s]||registryEn[s]||en[s]||s):(registryEn[s]||en[s]||s);};
 export const fleetField='w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-white';
-export const statusKey:Record<string,string>={active:'Naslijeđeni status: aktivno',available:'Raspoloživo',in_use:'U upotrebi',idle:'Naslijeđeni status: parking',depot:'Na depou ili parkingu',maintenance:'U radionici',for_sale:'Čeka prodaju',sold:'Prodat',returned:'Vraćen najmodavcu',stolen:'Ukraden'};
+export const statusKey:Record<string,string>={active:'Aktivno',available:'Raspoloživo',in_use:'U upotrebi',idle:'Parkirano',depot:'Na depou ili parkingu',maintenance:'U radionici',for_sale:'Čeka prodaju',sold:'Prodat',returned:'Vraćen najmodavcu',stolen:'Ukraden'};
 export const eventLabel:Record<string,string>={reported:'Prijavljena šteta',updated:'Sačuvane izmjene',files_added:'Dodani dokumenti',assigned:'Dodijeljeno',tour_loads_changed:'Promijenjeni tereti ture',locked:'Zaključana',reopened:'Ponovo otvorena',completed:'Završena tura'};
 export function fleetEventText(raw:unknown){
  let d:Record<string,any>;try{d=typeof raw==='string'?JSON.parse(raw):raw||{};}catch{return '';}

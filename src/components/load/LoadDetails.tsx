@@ -35,6 +35,9 @@ import { Language, Load, Offer } from '../../types';
 import { Role } from '../../types';
 import { api, ApiError } from '../../services/api';
 import { ui } from '../../i18n';
+import { countryFlagUrl, getCountryCode } from '../../lib/loadGeo';
+import { getPickupDisplay, LoadLocationFlag } from './LoadLocationFlag';
+import { LoadInfoTile } from './LoadInfoTile';
 import { Button } from '../ui/Button';
 import { LoadStatusPicker } from './LoadStatusPicker';
 import { LoadBidModal } from './LoadBidModal';
@@ -110,13 +113,6 @@ const formatLoadDate = (value: string) => {
     ? value || '—'
     : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 };
-
-const getCountryCode = (location: string) => {
-  const countryCode = location.split(',').at(-1)?.trim().toUpperCase() || '';
-  return /^[A-Z]{2}$/.test(countryCode) ? countryCode : '';
-};
-
-const countryFlagUrl = (countryCode: string) => `https://flagcdn.com/w40/${countryCode.toLowerCase()}.png`;
 
 export const LoadDetails = ({ open, load, onClose, lang, role, userId, onEdit, onChanged }: LoadDetailsProps) => {
   const u = (key: string, fallback: string) => ui(lang, key, fallback);
@@ -298,9 +294,8 @@ export const LoadDetails = ({ open, load, onClose, lang, role, userId, onEdit, o
   if (!open || !load) return null;
 
   const goodsNote = getGoodsNote(load.goodsType, u);
-  const pickupLabel = load.pickup || 'Nije definisano';
+  const pickup = getPickupDisplay(load.pickup, lang);
   const deliveryLabel = load.delivery || 'Nije definisano';
-  const pickupCountryCode = getCountryCode(load.pickup);
   const deliveryCountryCode = getCountryCode(load.delivery);
 
   const offerCurrency = load.price.split(' ')[0] || 'EUR';
@@ -346,12 +341,12 @@ export const LoadDetails = ({ open, load, onClose, lang, role, userId, onEdit, o
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
         >
-          <div className="h-16 shrink-0 px-5 md:px-7 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+          <div className="h-14 shrink-0 px-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[10px] font-black uppercase tracking-wider text-primary leading-none">
                 {u('legacy.loadDetails.loadDetails', 'Load Details')}
               </p>
-              <h2 className="text-base md:text-lg font-black dark:text-white truncate leading-tight mt-0.5">{load.title}</h2>
+              <h2 className="text-base font-black dark:text-white truncate leading-tight mt-0.5">{load.title}</h2>
             </div>
             <button
               type="button"
@@ -362,20 +357,20 @@ export const LoadDetails = ({ open, load, onClose, lang, role, userId, onEdit, o
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-5 md:p-7">
-            <div className="space-y-6">
-              <div className="grid xl:grid-cols-12 gap-6">
-                <div className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 xl:col-span-8">
-                  <p className="mb-4 text-xs font-black uppercase tracking-wider text-primary">Load snapshot</p>
-                  <div className="grid flex-1 items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                    <div className="flex h-full min-h-32 flex-col justify-center rounded-xl bg-slate-50 p-4 dark:bg-slate-950"><div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Building2 className="h-6 w-6" /></div><p className="mt-4 text-xs text-slate-500">{u('legacy.loadDetails.postedBy', 'Posted by')}</p><p className="mt-1 truncate text-sm font-bold dark:text-white">{load.author || '—'}</p></div>
-                    <div className="flex h-full min-h-32 flex-col justify-center rounded-xl bg-slate-50 p-4 dark:bg-slate-950"><div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary"><CalendarDays className="h-6 w-6" /></div><p className="mt-4 text-xs text-slate-500">{u('legacy.loadDetails.postedDate', 'Posted date')}</p><p className="mt-1 text-sm font-bold dark:text-white">{formatLoadDate(load.date)}</p></div>
-                    <div className="flex h-full min-h-32 flex-col justify-center rounded-xl bg-slate-50 p-4 dark:bg-slate-950"><div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Box className="h-6 w-6" /></div><p className="mt-4 text-xs text-slate-500">Goods type</p><p className="mt-1 truncate text-sm font-bold dark:text-white">{load.goodsType || 'General'}</p></div>
-                    <div className="flex h-full min-h-32 flex-col justify-center rounded-xl bg-slate-50 p-4 dark:bg-slate-950"><div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary"><CalendarClock className="h-6 w-6" /></div><p className="mt-4 text-xs text-slate-500">{u('legacy.loadDetails.latestEta', 'Latest ETA')}</p><p className="mt-1 text-sm font-bold dark:text-white">{formatLoadDate(load.eta)}</p></div>
+          <div className="flex-1 overflow-y-auto p-3">
+            <div className="space-y-3">
+              <div className="grid xl:grid-cols-12 gap-3">
+                <div className="flex flex-col rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900 xl:col-span-8">
+                  <p className="mb-2 text-xs font-black uppercase tracking-wider text-primary">Load snapshot</p>
+                  <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+                    <LoadInfoTile icon={Building2} label={u('legacy.loadDetails.postedBy', 'Posted by')} value={load.author || '—'} />
+                    <LoadInfoTile icon={CalendarDays} label={u('legacy.loadDetails.postedDate', 'Posted date')} value={formatLoadDate(load.date)} />
+                    <LoadInfoTile icon={Box} label={u('legacy.loadDetails.goodsType', 'Goods type')} value={load.goodsType || 'General'} />
+                    <LoadInfoTile icon={CalendarClock} label={u('legacy.loadDetails.latestEta', 'Latest ETA')} value={formatLoadDate(load.eta)} />
                   </div>
                 </div>
 
-                <div className="xl:col-span-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+                <div className="xl:col-span-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-3">
                   <div className="flex items-center gap-2 text-primary">
                     <CheckCircle2 className="w-5 h-5" />
                     <p className="text-xs font-black uppercase tracking-wider">
@@ -400,7 +395,7 @@ export const LoadDetails = ({ open, load, onClose, lang, role, userId, onEdit, o
                       </Button>
                     ) : (
                       <Button
-                        className="h-11 w-full rounded-xl shadow-lg shadow-primary/20"
+                        className="min-h-10 w-full rounded-xl shadow-lg shadow-primary/20"
                         disabled={currentStatus !== 'Posted'}
                         onClick={openBidModal}
                       >
@@ -412,9 +407,9 @@ export const LoadDetails = ({ open, load, onClose, lang, role, userId, onEdit, o
                 </div>
               </div>
 
-              <div className="grid gap-6 xl:grid-cols-12">
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 xl:col-span-4">
-                  <div className="space-y-4">
+              <div className="grid gap-3 xl:grid-cols-12">
+                <div className="rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900 xl:col-span-4">
+                  <div className="space-y-3">
                     <p className="text-xs font-black uppercase tracking-wider text-primary">
                       {u('legacy.loadDetails.financialTerms', 'Financial Terms')}
                     </p>
@@ -440,19 +435,19 @@ export const LoadDetails = ({ open, load, onClose, lang, role, userId, onEdit, o
                   </div>
                 </div>
 
-              <section className="overflow-hidden rounded-3xl border border-sky-100 bg-gradient-to-br from-white via-sky-50 to-cyan-100 text-slate-900 shadow-xl shadow-sky-950/10 dark:border-slate-800 dark:bg-slate-950 dark:text-white xl:col-span-8">
-                <div className="relative isolate flex h-full flex-col px-5 py-6 md:px-7 md:py-7">
+              <section className="overflow-hidden rounded-2xl border border-sky-100 bg-gradient-to-br from-white via-sky-50 to-cyan-100 text-slate-900 shadow-none dark:border-slate-800 dark:bg-slate-950 dark:text-white xl:col-span-8">
+                <div className="relative isolate flex h-full flex-col p-3">
                   <div className="absolute -right-20 -top-24 h-64 w-64 rounded-full bg-primary/20 blur-3xl dark:bg-primary/25" />
                   <div className="absolute -bottom-28 left-1/3 h-56 w-56 rounded-full bg-cyan-400/25 blur-3xl dark:bg-cyan-400/15" />
-                  <div className="relative flex flex-wrap items-start justify-between gap-4">
+                  <div className="relative flex flex-wrap items-start justify-between gap-3">
                     <p className="text-xs font-black uppercase tracking-[0.18em] text-cyan-600 dark:text-cyan-300">{u('legacy.loadDetails.routePlan', 'Route overview')}</p>
                     <span className={cn('rounded-full border px-3 py-1.5 text-xs font-black uppercase tracking-wider', getStatusTone(currentStatus))}>{currentStatus}</span>
                   </div>
 
-                  <div className="relative mt-7 grid gap-3 md:grid-cols-[1fr_auto_1fr] md:items-center">
-                    <div className="rounded-2xl border border-white/80 bg-white/75 p-4 shadow-sm backdrop-blur-sm dark:border-white/15 dark:bg-white/8 dark:shadow-none">
+                  <div className="relative mt-3 grid gap-2 md:grid-cols-[1fr_auto_1fr] md:items-center">
+                    <div className="rounded-2xl border border-white/80 bg-white/75 p-3 shadow-sm backdrop-blur-sm dark:border-white/15 dark:bg-white/8 dark:shadow-none">
                       <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-300"><MapPin className="h-4 w-4" /><span className="text-[11px] font-black uppercase tracking-wider">{u('legacy.loadDetails.pickup', 'Pickup')}</span></div>
-                      <p className="mt-3 flex items-center gap-2 text-lg font-bold">{pickupCountryCode && <img src={countryFlagUrl(pickupCountryCode)} alt="" className="h-4 w-6 rounded-sm object-cover" />}{pickupLabel}</p>
+                      <p className="mt-1.5 flex items-center gap-2 text-sm font-bold"><LoadLocationFlag countryCode={pickup.countryCode} />{pickup.label}</p>
                       <p className="mt-1 text-xs text-slate-500 dark:text-slate-300">Collection point</p>
                     </div>
                     <div className="flex items-center justify-center gap-2 text-cyan-600 dark:text-cyan-200 md:flex-col">
@@ -460,49 +455,37 @@ export const LoadDetails = ({ open, load, onClose, lang, role, userId, onEdit, o
                       <div className="flex h-10 w-10 items-center justify-center rounded-full border border-cyan-500/50 bg-white/70 shadow-sm dark:bg-cyan-300/15 dark:shadow-none"><Truck className="h-5 w-5" /></div>
                       <span className="h-px w-10 bg-cyan-500/60 md:h-8 md:w-px" />
                     </div>
-                    <div className="rounded-2xl border border-white/80 bg-white/75 p-4 shadow-sm backdrop-blur-sm dark:border-white/15 dark:bg-white/8 dark:shadow-none">
+                    <div className="rounded-2xl border border-white/80 bg-white/75 p-3 shadow-sm backdrop-blur-sm dark:border-white/15 dark:bg-white/8 dark:shadow-none">
                       <div className="flex items-center gap-2 text-blue-600 dark:text-blue-300"><MapPin className="h-4 w-4" /><span className="text-[11px] font-black uppercase tracking-wider">{u('legacy.loadDetails.delivery', 'Delivery')}</span></div>
-                      <p className="mt-3 flex items-center gap-2 text-lg font-bold">{deliveryCountryCode && <img src={countryFlagUrl(deliveryCountryCode)} alt="" className="h-4 w-6 rounded-sm object-cover" />}{deliveryLabel}</p>
+                      <p className="mt-1.5 flex items-center gap-2 text-sm font-bold">{deliveryCountryCode && <img src={countryFlagUrl(deliveryCountryCode)} alt="" className="h-4 w-6 rounded-sm object-cover" />}{deliveryLabel}</p>
                       <p className="mt-1 text-xs text-slate-500 dark:text-slate-300">Final delivery point</p>
                     </div>
                   </div>
 
-                  <div className="relative mt-5 grid flex-1 grid-cols-2 items-stretch gap-3 border-t border-sky-200/80 pt-5 dark:border-white/10 md:grid-cols-4">
-                    <div className="flex h-full min-h-24 items-center gap-3 rounded-2xl border border-white/80 bg-white/70 p-4 shadow-sm backdrop-blur-sm dark:border-white/15 dark:bg-white/8">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-600 dark:text-cyan-300"><Hash className="h-5 w-5" /></div>
-                      <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Load ID</p><p className="mt-1 truncate font-bold">#{load.id}</p></div>
-                    </div>
-                    <div className="flex h-full min-h-24 items-center gap-3 rounded-2xl border border-white/80 bg-white/70 p-4 shadow-sm backdrop-blur-sm dark:border-white/15 dark:bg-white/8">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-violet-600 dark:text-violet-300"><CalendarClock className="h-5 w-5" /></div>
-                      <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Transit</p><p className="mt-1 font-bold">{load.transitDays ? `${load.transitDays} days` : 'To be confirmed'}</p></div>
-                    </div>
-                    <div className="flex h-full min-h-24 items-center gap-3 rounded-2xl border border-white/80 bg-white/70 p-4 shadow-sm backdrop-blur-sm dark:border-white/15 dark:bg-white/8">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-300"><Box className="h-5 w-5" /></div>
-                      <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Cargo</p><p className="mt-1 truncate font-bold">{load.cargoType || 'General cargo'}</p></div>
-                    </div>
-                    <div className="flex h-full min-h-24 items-center gap-3 rounded-2xl border border-white/80 bg-white/70 p-4 shadow-sm backdrop-blur-sm dark:border-white/15 dark:bg-white/8">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"><CalendarDays className="h-5 w-5" /></div>
-                      <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">ETA</p><p className="mt-1 truncate font-bold">{formatLoadDate(load.eta)}</p></div>
-                    </div>
+                  <div className="relative mt-3 grid grid-cols-2 items-stretch gap-2 border-t border-sky-200/80 pt-3 dark:border-white/10 md:grid-cols-4">
+                    <LoadInfoTile icon={Hash} label="Load ID" value={`#${load.id}`} tone="bg-cyan-500/15 text-cyan-600" />
+                    <LoadInfoTile icon={CalendarClock} label="Transit" value={load.transitDays ? `${load.transitDays} days` : 'To be confirmed'} tone="bg-violet-500/15 text-violet-600" />
+                    <LoadInfoTile icon={Box} label="Cargo" value={load.cargoType || 'General cargo'} tone="bg-amber-500/15 text-amber-600" />
+                    <LoadInfoTile icon={CalendarDays} label="ETA" value={formatLoadDate(load.eta)} tone="bg-emerald-500/15 text-emerald-600" />
                   </div>
                 </div>
               </section>
               </div>
 
-              {role === 'superadmin' && <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+              {role === 'superadmin' && <div className="rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
                 <div className="mb-4 flex items-center gap-2 text-primary"><UserCheck className="h-5 w-5" /><p className="text-xs font-black uppercase tracking-wider">Offers & driver assignment</p></div>
                 {actionMessage && <p className="mb-3 text-sm font-semibold text-slate-500">{actionMessage}</p>}
                 {offersLoading ? <p className="py-6 text-center text-sm text-slate-500">Loading offers...</p> : offers.length === 0 ? <p className="py-6 text-center text-sm text-slate-500">No offers for this load yet.</p> : <div className="space-y-3">{offers.map((offer) => {
                   const company = offer.company as { name?: string } | undefined;
                   const creator = offer.creator as { name?: string; email?: string } | undefined;
                   const driver = offer.driver as { id?: number; name?: string } | undefined;
-                  return <div key={String(offer.id)} className="grid gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-800 lg:grid-cols-[1fr_auto] lg:items-center"><div><p className="font-black text-slate-900 dark:text-white">{company?.name || creator?.name || 'Independent offer'}</p><p className="text-xs text-slate-500">Offered by {creator?.name || creator?.email || '—'} · {String(offer.currency || 'EUR')} {Number(offer.amount || 0).toLocaleString()}</p>{offer.message && <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{String(offer.message)}</p>}<span className="mt-2 inline-flex rounded-full bg-slate-100 px-2 py-1 text-xs font-bold uppercase text-slate-500 dark:bg-slate-800">{String(offer.status || 'pending')}</span></div><div className="flex min-w-64 flex-col gap-2"><select value={selectedDrivers[String(offer.id)] || driver?.id || ''} onChange={(event) => setSelectedDrivers((current) => ({ ...current, [String(offer.id)]: Number(event.target.value) }))} disabled={offer.status === 'accepted'} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"><option value="">Select driver</option>{drivers.map((profile) => { const user = profile.user as { id?: number; name?: string } | undefined; return user?.id ? <option key={user.id} value={user.id}>{user.name || `Driver ${user.id}`}</option> : null; })}</select><Button disabled={offer.status !== 'pending'} onClick={() => void approveOffer(offer)}>{offer.status === 'accepted' ? 'Approved' : 'Approve & assign'}</Button></div></div>;
+                  return <div key={String(offer.id)} className="grid gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-800 lg:grid-cols-[1fr_auto] lg:items-center"><div><p className="font-black text-slate-900 dark:text-white">{company?.name || creator?.name || 'Independent offer'}</p><p className="text-xs text-slate-500">Offered by {creator?.name || creator?.email || '—'} · {String(offer.currency || 'EUR')} {Number(offer.amount || 0).toLocaleString()}</p>{offer.message && <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{String(offer.message)}</p>}<span className="mt-2 inline-flex rounded-full bg-slate-100 px-2 py-1 text-xs font-bold uppercase text-slate-500 dark:bg-slate-800">{String(offer.status || 'pending')}</span></div><div className="flex min-w-64 flex-col gap-2"><select value={selectedDrivers[String(offer.id)] || driver?.id || ''} onChange={(event) => setSelectedDrivers((current) => ({ ...current, [String(offer.id)]: Number(event.target.value) }))} disabled={offer.status === 'accepted'} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"><option value="">Select driver</option>{drivers.map((profile) => { const user = profile.user as { id?: number; name?: string } | undefined; return user?.id ? <option key={user.id} value={user.id}>{user.name || `Driver ${user.id}`}</option> : null; })}</select><Button disabled={offer.status !== 'pending'} onClick={() => void approveOffer(offer)}>{offer.status === 'accepted' ? 'Approved' : 'Approve & assign'}</Button></div></div>;
                 })}</div>}
               </div>}
 
-              <div className="grid xl:grid-cols-12 gap-6">
-                <div className="space-y-6 xl:col-span-12">
-                  <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/70 p-5">
+              <div className="grid xl:grid-cols-12 gap-3">
+                <div className="space-y-3 xl:col-span-12">
+                  <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/70 p-3">
                     <div className="flex flex-wrap items-center gap-2 mb-4">
                       <span className={cn('px-3 py-1 rounded-full border text-xs font-bold uppercase tracking-wider', getStatusTone(currentStatus))}>
                         {currentStatus}
@@ -515,24 +498,24 @@ export const LoadDetails = ({ open, load, onClose, lang, role, userId, onEdit, o
                       </span>
                     </div>
 
-                    <div className="grid md:grid-cols-3 gap-4">
-                      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-4">
+                    <div className="grid md:grid-cols-3 gap-3">
+                      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-3">
                         <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
                           {u('legacy.loadDetails.cargoWeight', 'Cargo Weight')}
                         </p>
-                        <p className="mt-2 text-2xl font-black dark:text-white">{load.weight} kg</p>
+                        <p className="mt-1 text-base font-black dark:text-white">{load.weight} kg</p>
                       </div>
-                      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-4">
+                      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-3">
                         <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
                           {u('legacy.loadDetails.priceOffer', 'Price Offer')}
                         </p>
-                        <p className="mt-2 text-2xl font-black text-primary">{load.price}</p>
+                        <p className="mt-1 text-base font-black text-primary">{load.price}</p>
                       </div>
-                      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-4">
+                      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-3">
                         <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
                           {u('legacy.loadDetails.eta', 'ETA')}
                         </p>
-                        <p className="mt-2 text-2xl font-black dark:text-white">{load.eta}</p>
+                        <p className="mt-1 text-base font-black dark:text-white">{load.eta}</p>
                       </div>
                     </div>
 
@@ -547,7 +530,7 @@ export const LoadDetails = ({ open, load, onClose, lang, role, userId, onEdit, o
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+                  <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
                     <p className="text-xs font-black uppercase tracking-wider text-primary mb-4">
                       {u('legacy.loadDetails.handlingCompliance', 'Handling & Compliance')}
                     </p>

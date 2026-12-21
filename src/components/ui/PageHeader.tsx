@@ -2,6 +2,7 @@ import { ReactNode } from 'react';
 import { LucideIcon } from 'lucide-react';
 
 import { cn } from '../../lib/cn';
+import { Card } from './Card';
 import { CompactCard } from './CompactCard';
 
 // The page header every screen opens with: a tinted title bar, an optional row of scope filters,
@@ -42,6 +43,8 @@ export const HeaderStatCard = ({ label, value, icon, tone, className, descriptio
 
 type PageHeaderProps = {
   icon?: LucideIcon;
+  /** Optional full-width artwork above the title, with the leading avatar overlapping its edge. */
+  cover?: ReactNode;
   /** Usually text; a page may pass an inline input to make its title editable. */
   title: ReactNode;
   subtitle?: ReactNode;
@@ -121,6 +124,7 @@ const STAT_COLUMNS: Record<number, string> = {
 
 export const PageHeader = ({
   icon: Icon,
+  cover,
   title,
   subtitle,
   subtitleIcon: SubtitleIcon,
@@ -138,20 +142,21 @@ export const PageHeader = ({
   const palette = TONES[tone];
   const columns = STAT_COLUMNS[Math.min(8, Math.max(1, stats?.length ?? 1))];
 
-  return (
-    <div className={cn('space-y-3', className)}>
-      <section className={cn('flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-gradient-to-r px-4 py-3', palette.shell)}>
-        <div className="flex min-w-0 items-center gap-3">
-          {leading && <div className="flex shrink-0 items-center gap-2">{leading}</div>}
+  const heading = (
+      <section className={cn('flex min-h-15 flex-wrap justify-between', cover
+        ? 'items-end gap-3 px-4 pb-4 sm:px-5'
+        : cn('items-center gap-2 rounded-2xl border bg-gradient-to-r px-3 py-2', palette.shell))}>
+        <div className={cn('flex min-w-0 items-center gap-3', cover && 'flex-1 basis-64 sm:gap-4')}>
+          {leading && <div className={cn('flex shrink-0 items-center gap-2', cover && 'relative -mt-10 self-start')}>{leading}</div>}
           {Icon && (
             <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white', palette.icon)}>
               <Icon className="h-4 w-4" />
             </div>
           )}
-          <div className="min-w-0">
-            <h1 className="truncate text-base font-black leading-tight text-slate-900 dark:text-white">{title}</h1>
+          <div className={cn('min-w-0', cover && 'pt-2')}>
+            <h1 className={cn('font-black leading-tight text-slate-900 dark:text-white', cover ? 'text-xl [overflow-wrap:anywhere]' : 'truncate text-base')}>{title}</h1>
             {subtitle && (
-              <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-slate-500 dark:text-slate-400">
+              <p className={cn('mt-0.5 flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400', cover ? 'flex-wrap gap-x-4' : 'truncate')}>
                 {SubtitleIcon && <SubtitleIcon className="h-3 w-3 shrink-0" />}
                 {subtitle}
               </p>
@@ -159,15 +164,20 @@ export const PageHeader = ({
           </div>
         </div>
         {(badge || actions) && (
-          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+          <div className={cn('flex min-w-0 max-w-full flex-wrap items-center gap-1.5', cover && 'ml-auto')}>
             {badge && <div className={cn('flex items-center gap-2 rounded-xl border px-3 py-1.5', palette.chip)}>{badge}</div>}
             {actions}
           </div>
         )}
       </section>
+  );
+
+  return (
+    <div className={cn('min-w-0 space-y-2', className)}>
+      {cover ? <Card className="shadow-none" contentClassName="p-0">{cover}{heading}</Card> : heading}
 
       {((filters && filters.length > 1) || filtersAside) && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2 overflow-x-auto">
           {filters && filters.length > 1 && filters.map((filter) => (
             <button
               key={filter.id}
@@ -176,7 +186,7 @@ export const PageHeader = ({
               title={filter.label}
               onClick={() => onFilterChange?.(filter.id)}
               className={cn(
-                'max-w-[240px] cursor-pointer truncate rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors',
+                'max-w-[240px] shrink-0 cursor-pointer truncate rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors',
                 filter.id === activeFilter
                   ? cn(palette.activeChip, 'text-white')
                   : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',
@@ -185,7 +195,7 @@ export const PageHeader = ({
               {filter.label}{filter.count === undefined ? '' : ` (${filter.count})`}
             </button>
           ))}
-          {filtersAside && <div className="ml-auto flex items-center">{filtersAside}</div>}
+          {filtersAside && <div className="ml-auto flex shrink-0 items-center">{filtersAside}</div>}
         </div>
       )}
 

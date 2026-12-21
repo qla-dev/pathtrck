@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { cn } from '../../lib/cn';
-import { DataTable } from './DataTable';
+import { DataTable, TableText } from './DataTable';
 import { InlineDataState } from './InlineDataState';
 
 export type RecordColumn<T> = {
@@ -37,14 +37,13 @@ type Props<T> = {
 export function RecordTable<T extends Record<string, any>>({ columns, rows, empty, rowKey, onRowClick, selectedKey, loading = false, error, onRetry, dense = false, minWidth, footer }: Props<T>) {
   if (loading || error || !rows.length) return <InlineDataState loading={loading} error={error} empty={empty} onRetry={onRetry} />;
   const keyOf = (row: T, index: number) => rowKey ? rowKey(row, index) : (row.id ?? index);
-  const cell = dense ? 'px-3 py-2' : 'px-3 py-3';
 
   return (
     <div className="overflow-x-auto">
-      <DataTable className={cn(dense ? 'text-xs' : 'text-[13px]', minWidth)}>
+      <DataTable dense={dense} className={minWidth}>
         <thead>
           <tr className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-            {columns.map((column) => <th key={column.key} className={cn('whitespace-nowrap', dense ? 'px-3 py-2' : 'px-3 py-2.5', column.align === 'right' && 'text-right', column.className)}>{column.header}</th>)}
+            {columns.map((column) => <th key={column.key} className={cn('whitespace-nowrap', column.align === 'right' && 'text-right', column.className)}>{column.header}</th>)}
           </tr>
         </thead>
         <tbody>
@@ -58,7 +57,12 @@ export function RecordTable<T extends Record<string, any>>({ columns, rows, empt
               >
                 {columns.map((column) => {
                   const value = column.render ? column.render(row) : row[column.key];
-                  return <td key={column.key} className={cn(cell, column.align === 'right' && 'text-right tabular-nums', column.className)}>{value === null || value === undefined || value === '' ? '—' : value}</td>;
+                  const content = value == null || value === '' ? '—' : value;
+                  return (
+                    <td key={column.key} className={cn(column.align === 'right' && 'text-right tabular-nums', column.className)}>
+                      {typeof content === 'string' ? <TableText>{content}</TableText> : content}
+                    </td>
+                  );
                 })}
               </tr>
             );

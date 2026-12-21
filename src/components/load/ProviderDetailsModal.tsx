@@ -76,7 +76,7 @@ export const ProviderDetailsModal = ({ open, lang, offer, onClose }: ProviderDet
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.99 }}
           >
-            <header className="flex shrink-0 items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800 md:px-7">
+            <header className="flex shrink-0 items-center justify-between border-b border-slate-200 px-3 py-2.5 dark:border-slate-800">
               <div className="flex items-center gap-2 text-primary">
                 {isCompany ? <Building2 className="h-5 w-5" /> : <UserRound className="h-5 w-5" />}
                 <h2 id="provider-details-title" className="font-black">{text.title}</h2>
@@ -86,8 +86,8 @@ export const ProviderDetailsModal = ({ open, lang, offer, onClose }: ProviderDet
               </button>
             </header>
 
-            <div className="overflow-y-auto p-5 md:p-7">
-              <section className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-slate-700 dark:bg-slate-950/50 sm:flex-row sm:items-center">
+            <div className="overflow-y-auto p-3">
+              <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-950/50 sm:flex-row sm:items-center">
                 <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-white text-3xl font-black text-primary dark:border-slate-700 dark:bg-slate-900">
                   {logo ? <img src={logo} alt="" className="h-full w-full object-contain p-2" /> : name.charAt(0).toUpperCase()}
                 </div>
@@ -106,7 +106,7 @@ export const ProviderDetailsModal = ({ open, lang, offer, onClose }: ProviderDet
                 <Detail icon={Truck} label={text.equipment} value={equipment} />
               </div>
 
-              <section className="mt-4 rounded-2xl border border-slate-200 p-5 dark:border-slate-700">
+              <section className="mt-4 rounded-2xl border border-slate-200 p-3 dark:border-slate-700">
                 <h4 className="flex items-center gap-2 font-black text-slate-900 dark:text-white"><FileText className="h-4 w-4 text-primary" />{text.about}</h4>
                 <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-600 dark:text-slate-300">{String(company.description || text.noDescription)}</p>
               </section>

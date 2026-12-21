@@ -1,3 +1,4 @@
+import { HeaderButton } from '../ui/HeaderButton';
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { useMemo, useState } from "react";
 import {
@@ -18,7 +19,6 @@ import { ui } from "../../i18n";
 import { confirmAction, showError, showSuccess } from "../../lib/swal";
 import { useApiList } from "../../hooks/useApiList";
 import { AdminField, AdminFormModal, adminFieldClass } from "./AdminFormModal";
-import { Button } from "../ui/Button";
 import { PageHeader } from "../ui/PageHeader";
 import { Card } from "../ui/Card";
 import { ProfileModal } from "./ProfileModal";
@@ -187,13 +187,13 @@ export const AdminWarehouseCompaniesView = ({
           subtitle="Inspect every warehouse company, owner, subscription, capacity and verification state."
           actions={
             <>
-              <Button variant="outline" onClick={onOpenEmailStudio}>
-                <Mail className="mr-2 h-4 w-4" />
+              <HeaderButton variant="outline" onClick={onOpenEmailStudio}>
+                <Mail />
                 Email
-              </Button>
-              <Button onClick={() => setOpen(true)}>
+              </HeaderButton>
+              <HeaderButton onClick={() => setOpen(true)}>
                 Add warehouse company
-              </Button>
+              </HeaderButton>
             </>
           }
           stats={[

@@ -64,9 +64,9 @@ const CountryFlag = ({ code }: { code?: string }) => code
   : null;
 
 const Detail = ({ icon: Icon, label, value, subvalue }: { icon: LucideIcon; label: string; value: string; subvalue?: string }) => (
-  <div className="flex min-w-0 gap-3">
-    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Icon className="h-4 w-4" /></span>
-    <div className="min-w-0"><p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{label}</p><p className="truncate text-sm font-bold text-slate-900 dark:text-white">{value}</p>{subvalue && <p className="truncate text-[11px] text-slate-500">{subvalue}</p>}</div>
+  <div className="flex min-w-0 gap-2">
+    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icon className="h-4 w-4" /></span>
+    <div className="min-w-0"><p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{label}</p><p className="text-[13px] font-bold leading-4 text-slate-900 [overflow-wrap:anywhere] dark:text-white">{value}</p>{subvalue && <p className="truncate text-[11px] text-slate-500">{subvalue}</p>}</div>
   </div>
 );
 
@@ -74,7 +74,7 @@ const Contact = ({ label, party, icon: Icon, lines }: { label: string; party: Re
   <div>
     <p className="mb-2 text-xs font-black text-slate-800 dark:text-slate-100">{label}</p>
     <div className="flex gap-3">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-white"><Icon className="h-4 w-4" /></span>
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-white"><Icon className="h-4 w-4" /></span>
       <div className="min-w-0">
         <p className="truncate text-sm font-black text-slate-900 dark:text-white">{String(party.name || party.registration_number || '—')}</p>
         {(lines ?? [String(party.email || ''), String(party.phone || '')]).map((line, index) => (
@@ -86,10 +86,10 @@ const Contact = ({ label, party, icon: Icon, lines }: { label: string; party: Re
 );
 
 const Panel = ({ title, icon: Icon, children }: { title: string; icon?: LucideIcon; children: ReactNode }) => (
-  <section className="rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 md:p-6">
-    <h2 className="mb-5 flex items-center gap-2 font-black text-slate-900 dark:text-white">{Icon && <Icon className="h-5 w-5 text-primary" />}{title}</h2>
+  <Card className="shadow-none" contentClassName="p-3">
+    <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">{Icon && <Icon className="h-5 w-5 text-primary" />}{title}</h2>
     {children}
-  </section>
+  </Card>
 );
 
 export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userId, companyIds = [], onEdit, onEditLoad, onSendReminder, initialSubTab = 'overview', orderTabs = [], renderOrder, notesSlot, offerStatusSlot }: Props) => {
@@ -211,7 +211,7 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
   );
 
   const activityList = (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {activity.length ? activity.map(([status, changedAt]) => (
         <div key={`${status}-${changedAt}`} className="flex gap-3">
           <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500" />
@@ -222,13 +222,13 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
   );
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-5 pb-4">
-      <section className="rounded-3xl border border-slate-200 bg-white px-5 pt-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 md:px-7">
-        <div className="flex flex-wrap items-center justify-between gap-5">
+    <div className="@container/shipment mx-auto w-full max-w-[1600px] space-y-3">
+      <Card className="shadow-none" contentClassName="px-3 pb-0 pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <p className="text-xs font-bold text-slate-500">{u('shipmentDetails.shipments', 'Shipments')} <span className="mx-2 text-slate-300">/</span> <span className="font-mono text-primary">{shipment.trackingNumber}</span></p>
-            <div className="mt-2 flex flex-wrap items-center gap-3">
-              <h1 className="flex min-w-0 items-center gap-3 text-2xl font-black text-slate-950 dark:text-white md:text-3xl">
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <h1 className="flex min-w-0 items-center gap-2 text-base font-black text-slate-950 dark:text-white sm:text-lg">
                 {transportType !== 'warehouse' && <>
                 <span className="flex min-w-0 items-center gap-2">
                   <CountryFlag code={shipment.originCountryCode} />
@@ -242,18 +242,18 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
                 </span>
               </h1>
             </div>
-            <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-slate-500">
+            <p className="mt-1 flex items-center gap-2 text-xs font-semibold text-slate-500">
               <TransportIcon className="h-4 w-4 shrink-0 text-primary" />
               {[transportLabel, shipment.cargoType, shipment.carrier].filter(Boolean).join(' · ')}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            {canEdit && <button type="button" onClick={() => (onEditLoad ? onEditLoad() : onEdit())} className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 hover:border-primary hover:text-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"><Pencil className="h-4 w-4" />{u('shipmentDetails.editLoad', 'Edit load')}</button>}
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {canEdit && <button type="button" onClick={() => (onEditLoad ? onEditLoad() : onEdit())} className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 hover:border-primary hover:text-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"><Pencil className="h-4 w-4" />{u('shipmentDetails.editLoad', 'Edit load')}</button>}
             {offerStatusSlot}
             {nextTask && (
               <Card
                 className="w-full max-w-full rounded-2xl border-violet-200 bg-gradient-to-br from-violet-50 to-sky-50 shadow-none sm:w-auto dark:border-violet-900/50 dark:from-violet-950/30 dark:to-sky-950/30"
-                contentClassName="flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2"
+                contentClassName="flex min-h-12 flex-wrap items-center justify-between gap-2 px-3 py-1.5"
               >
                 <div className="min-w-0">
                   <p className="text-[10px] font-black uppercase tracking-wider text-violet-700 dark:text-violet-300">
@@ -287,20 +287,20 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
 
         <div ref={tabContainer}>
           <Tabs<SubTab>
-            className="mt-5 overflow-y-hidden border-t border-slate-100 [scrollbar-width:thin] dark:border-slate-800 lg:gap-0.5 lg:[&_button]:px-2.5"
+            className="mt-2 overflow-y-hidden border-t border-slate-100 [scrollbar-width:thin] dark:border-slate-800 lg:gap-0.5 lg:[&_button]:px-2.5"
             label={u('shipmentDetails.title', 'Shipment details')}
             value={subTab}
             onChange={setSubTab}
             items={visibleTabs.map(tab => ({ value: tab.key, label: tab.label, icon: tab.icon, count: tab.badge || undefined }))}
           />
         </div>
-      </section>
+      </Card>
 
       {subTab === 'overview' && (
-        <div className="grid items-stretch gap-5 xl:grid-cols-[minmax(0,1fr)_300px_300px]">
-          <main className="min-w-0 space-y-5">
+        <div className="grid items-stretch gap-3 @6xl/shipment:grid-cols-[minmax(0,1fr)_minmax(15rem,18%)_minmax(15rem,18%)]">
+          <main className="min-w-0 space-y-3">
             <Panel title={u('tracking.shipmentDetails', 'Shipment details')}>
-              <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 @2xl/shipment:grid-cols-4">
                 <Detail icon={MapPin} label={u('shipmentDetails.pickup', 'Pickup')} value={shipment.origin || '—'} />
                 <Detail icon={MapPin} label={u('shipmentDetails.delivery', 'Delivery')} value={shipment.destination || '—'} />
                 <Detail icon={CalendarDays} label={u('shipmentDetails.pickupDate', 'Pickup date')} value={displayDate(details.get('etd_at') || shipment.addedDate, lang)} />
@@ -333,12 +333,12 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
             />
           </main>
 
-          <aside className="flex min-h-0 min-w-0 flex-col gap-4">
+          <aside className="flex min-h-0 min-w-0 flex-col gap-3">
             {/* Documents absorb the leftover height and scroll inside, so the box below keeps its
                 natural height and the column ends level with the main column. */}
-            <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-              <div className="mb-4 flex shrink-0 items-center justify-between gap-3">
-                <h2 className="font-black text-slate-900 dark:text-white">{u('shipmentDetails.documents', 'Documents')}</h2>
+            <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+              <div className="mb-2 flex shrink-0 items-center justify-between gap-3">
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white">{u('shipmentDetails.documents', 'Documents')}</h2>
                 <button type="button" onClick={() => setSubTab('documents')} className="cursor-pointer text-xs font-bold text-primary hover:underline">{u('shipmentDetails.view', 'View')}</button>
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto pr-1 [scrollbar-width:thin] [scrollbar-color:rgb(148_163_184/0.72)_transparent]">
@@ -346,12 +346,12 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
               </div>
             </section>
 
-            <section className="rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-              <div className="mb-4 flex items-center justify-between gap-3">
-                <h2 className="font-black text-slate-900 dark:text-white">{u('shipmentDetails.recentActivity', 'Recent activity')}</h2>
+            <section className="rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white">{u('shipmentDetails.recentActivity', 'Recent activity')}</h2>
                 <button type="button" onClick={() => setSubTab('activity')} className="cursor-pointer text-xs font-bold text-primary hover:underline">{u('shipmentDetails.view', 'View')}</button>
               </div>
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {activity.length ? activity.slice(0, 4).map(([status, changedAt]) => (
                   <div key={`${status}-${changedAt}`} className="flex gap-3">
                     <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500" />
@@ -363,13 +363,13 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
           </aside>
 
           {/* Contacts follow the page down: they are what you reach for while reading anything else. */}
-          <aside className="flex min-h-0 min-w-0 flex-col xl:sticky xl:top-0 xl:max-h-[calc(100dvh-7rem)] xl:self-start">
-            <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-              <h2 className="mb-5 shrink-0 font-black text-slate-900 dark:text-white">{u('shipmentDetails.partiesContacts', 'Parties & contacts')}</h2>
-              <div className="min-h-0 flex-1 space-y-5 overflow-y-auto pr-1 [scrollbar-width:thin] [scrollbar-color:rgb(148_163_184/0.72)_transparent]">
+          <aside className="flex min-h-0 min-w-0 flex-col @6xl/shipment:sticky @6xl/shipment:top-0 @6xl/shipment:max-h-[calc(100dvh-5rem)] @6xl/shipment:self-start">
+            <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+              <h2 className="mb-2 shrink-0 text-sm font-bold text-slate-900 dark:text-white">{u('shipmentDetails.partiesContacts', 'Parties & contacts')}</h2>
+              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1 [scrollbar-width:thin] [scrollbar-color:rgb(148_163_184/0.72)_transparent]">
                 <Contact label={u('shipmentDetails.customer', 'Customer')} party={customer} icon={Building2} />
                 <Contact label={transportType === 'warehouse' ? u('tracking.warehouseOperator', 'Warehouse operator') : u('shipmentDetails.provider', 'Provider')} party={{ ...provider, email: providerContact.email || provider.email, phone: providerContact.phone || provider.phone }} icon={transportType === 'warehouse' ? Warehouse : Building2} />
-                {transportType !== 'warehouse' && <div className="space-y-5 border-t border-slate-100 pt-4 dark:border-slate-800">
+                {transportType !== 'warehouse' && <div className="space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">
                   <Contact
                     label={u('shipmentDetails.assignedDriver', 'Assigned driver')}
                     party={{ name: shipment.assignedDriverName || driver.name }}

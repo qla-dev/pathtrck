@@ -1,3 +1,4 @@
+import { HeaderButton } from '../ui/HeaderButton';
 import { useMemo, useState } from 'react';
 import { Boxes, Check, MapPin, Plus, Search, Warehouse as WarehouseIcon, X } from 'lucide-react';
 
@@ -65,16 +66,16 @@ export const WarehousesView = ({ lang, role }: { lang: Language; role: Role }) =
   const countries = new Set(warehouses.items.map((row) => String(row.country_code || '')).filter(Boolean));
 
   return <>
-    <div className="space-y-4" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+    <div className="space-y-3" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       <PageHeader
         icon={WarehouseIcon}
         tone="orange"
         title={u('nav.warehouse', 'Warehouse')}
         subtitle={u('warehouses.subtitle', 'Browse storage facilities, capacity and coverage.')}
         actions={canCreate && (
-          <Button size="sm" onClick={() => setCreateOpen(true)}>
-            <Plus className="mr-1.5 h-4 w-4" />{u('warehouses.create', 'Create Warehouse')}
-          </Button>
+          <HeaderButton onClick={() => setCreateOpen(true)}>
+            <Plus />{u('warehouses.create', 'Create Warehouse')}
+          </HeaderButton>
         )}
         stats={[
           { label: u('warehouses.total', 'Warehouses'), value: warehouses.total, icon: WarehouseIcon, tone: 'bg-orange-500/10 text-orange-500' },
@@ -82,7 +83,7 @@ export const WarehousesView = ({ lang, role }: { lang: Language; role: Role }) =
           { label: u('warehouses.countries', 'Countries'), value: countries.size, icon: MapPin, tone: 'bg-emerald-500/10 text-emerald-500' },
         ]}
       />
-      <Card className="shadow-none" contentClassName="p-4">
+      <Card className="shadow-none">
         <div className="relative max-w-sm">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={u('warehouses.search', 'Search warehouses...')} className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white" />

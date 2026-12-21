@@ -25,13 +25,13 @@ export const Card = ({
     {...props}
   >
     {title && (
-      <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-        <div className="font-semibold text-slate-800 dark:text-slate-100">
+      <div className="flex-wrap gap-2 px-3 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div className="min-w-0 text-sm font-semibold text-slate-800 dark:text-slate-100">
           {title}
         </div>
         {headerAction}
       </div>
     )}
-    <div className={cn("p-6", contentClassName)}>{children}</div>
+    <div className={cn("p-3", contentClassName)}>{children}</div>
   </div>
 );

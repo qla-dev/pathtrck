@@ -1,9 +1,9 @@
+import { HeaderButton } from '../ui/HeaderButton';
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { useMemo, useState } from 'react';
 import { BookCheck, BookOpen, Building2, Clock3, FilePlus2, HandCoins, Plus, ReceiptText, RefreshCw, ShieldCheck, Truck, WalletCards } from 'lucide-react';
 
 import type { Language } from '../../types';
-import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { IconSelect } from '../ui/IconSelect';
 import { InlineDataState } from '../ui/InlineDataState';
@@ -79,9 +79,9 @@ export function AccountingView({ lang, mode = 'accounting' }: { lang: Language; 
   const actions = <>
     {companies.length > 1 && <div className="w-56"><IconSelect value={String(company)} onChange={v => { setCompany(Number(v)); setSelectedId(null); }} icon={Building2} ariaLabel={t('company')} placeholder={t('company')} disabled={busy}
       options={companies.map(c => ({ value: String(c.id), label: c.personal ? t('personalWorkspace') : c.name, icon: Building2 }))} /></div>}
-    <Button size="sm" variant="outline" disabled={busy || !company} onClick={() => void run(refresh)} aria-label={t('refresh')}><RefreshCw className="h-4 w-4" /></Button>
-    {canCreate && activeTab === 'outgoing' && <Button size="sm" variant="outline" onClick={() => openForm('fromJob')} className="gap-1.5"><Truck className="h-4 w-4" />{t('fromJob')}</Button>}
-    {canCreate && <Button size="sm" onClick={() => pos ? setTerminal(true) : editInvoice()} className="gap-1.5">{pos ? <Plus className="h-4 w-4" /> : <FilePlus2 className="h-4 w-4" />}{t(pos ? 'newReceipt' : 'newIncoming')}</Button>}
+    <HeaderButton iconOnly variant="outline" disabled={busy || !company} onClick={() => void run(refresh)} aria-label={t('refresh')}><RefreshCw /></HeaderButton>
+    {canCreate && activeTab === 'outgoing' && <HeaderButton variant="outline" onClick={() => openForm('fromJob')}><Truck />{t('fromJob')}</HeaderButton>}
+    {canCreate && <HeaderButton onClick={() => pos ? setTerminal(true) : editInvoice()}>{pos ? <Plus /> : <FilePlus2 />}{t(pos ? 'newReceipt' : 'newIncoming')}</HeaderButton>}
   </>;
 
   const panelProps = { acc, openForm };

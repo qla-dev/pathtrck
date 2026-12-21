@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import L from 'leaflet';
 import { MapContainer, Marker, Popup, TileLayer, ZoomControl, useMap } from 'react-leaflet';
 import { Truck, Search, UserRound, Building2, Package, ArrowRight, Gauge, LayoutGrid, MapPinOff, Handshake } from 'lucide-react';
 import type { Language, Role } from '../../types';
 import { api } from '../../services/api';
 import { useApiList } from '../../hooks/useApiList';
+import { FilterPillRow } from '../ui/FilterPillRow';
 import { trackingMarkerIcon } from './trackingMapMarker';
 import { mapLoadToPackage } from '../../lib/loadDetails';
 import { trPackageStatus } from '../../i18n';
@@ -73,11 +73,19 @@ const VehicleCard = ({ vehicle, loads, lang, cargoError, onOpenLoad, external, e
 const OWN_COLOR = '#0ea5e9';
 const EXTERNAL_COLOR = '#8b5cf6';
 
-const chipClass = (active: boolean) => `flex h-9 flex-[1_1_0px] shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-bold transition-all hover:-translate-y-0.5 ${active
-  ? 'bg-white shadow-md ring-2 ring-current ring-offset-2 ring-offset-white/40 dark:bg-slate-900 dark:ring-offset-slate-900/40'
-  : 'bg-white/25 backdrop-blur-md hover:bg-white/40 dark:bg-slate-900/25 dark:hover:bg-slate-900/40'}`;
+type VehicleTrackingMapProps = {
+  lang: Language;
+  role: Role;
+  userId?: number;
+  companyIds: number[];
+  onOpenLoad: (id: string) => void;
+  mapSwitch: ReactNode;
+  layoutControls: ReactNode;
+};
 
-export const VehicleTrackingMap = ({ lang, role, userId, companyIds, onOpenLoad, headerSlot }: { lang: Language; role: Role; userId?: number; companyIds: number[]; onOpenLoad: (id: string) => void; headerSlot?: HTMLElement | null }) => {
+export const VehicleTrackingMap = ({
+  lang, role, userId, companyIds, onOpenLoad, mapSwitch, layoutControls,
+}: VehicleTrackingMapProps) => {
   const t = vehicleMapCopy(lang);
   const fleet = useApiList(api.vehicles.list, { per_page: 100 });
   const cargo = useApiList(api.loads.list, { per_page: 500, tracking: true, statuses: 'in_delivery' });
@@ -120,17 +128,25 @@ export const VehicleTrackingMap = ({ lang, role, userId, companyIds, onOpenLoad,
     map.once('moveend', () => markerRefs.current.get(id)?.openPopup());
     map.flyTo(location.point, Math.max(map.getZoom(), 9), { duration: 0.6 });
   };
-  const headerChips = <>
-    <button type="button" aria-pressed={selected === null} onClick={showAll} className={`${chipClass(selected === null)} border-slate-400 text-slate-700 dark:text-slate-200`}><LayoutGrid className="h-3.5 w-3.5 shrink-0" /><span>{t.all}</span><span className="opacity-70">{vehicles.length}</span></button>
-    {vehicles.map((vehicle) => {
-      const id = String(vehicle.id), located = Boolean(vehiclePosition(vehicle));
-      return <button key={id} type="button" aria-pressed={selected === id} title={located ? undefined : t.noGps} onClick={() => focusVehicle(vehicle)} className={`${chipClass(selected === id)} ${located ? (isExternal(vehicle) ? 'border-violet-400 text-violet-700 dark:text-violet-300' : 'border-sky-400 text-sky-700 dark:text-sky-300') : 'border-dashed border-slate-400 text-slate-500 dark:text-slate-400'}`}>
-        {located ? <Truck className="h-3.5 w-3.5 shrink-0" /> : <MapPinOff className="h-3.5 w-3.5 shrink-0" />}<span>{String(vehicle.registration_number || `#${id}`)}</span>{!cargoPending && <span className="opacity-70">{loadsFor(vehicle).length}</span>}
-      </button>;
-    })}
-  </>;
+  const vehiclePills = vehicles.map(vehicle => {
+    const id = String(vehicle.id);
+    const located = Boolean(vehiclePosition(vehicle));
+    return {
+      id,
+      label: String(vehicle.registration_number || `#${id}`),
+      title: located ? undefined : t.noGps,
+      icon: located ? <Truck /> : <MapPinOff />,
+      count: cargoPending ? undefined : loadsFor(vehicle).length,
+      tone: !located
+        ? 'border-dashed border-slate-400 text-slate-500 dark:text-slate-400'
+        : isExternal(vehicle)
+          ? 'border-violet-400 text-violet-700 dark:text-violet-300'
+          : 'border-sky-400 text-sky-700 dark:text-sky-300',
+      active: selected === id,
+      onClick: () => focusVehicle(vehicle),
+    };
+  });
   return <div className="absolute inset-0 z-0">
-    {headerSlot && createPortal(headerChips, headerSlot)}
     <MapContainer ref={mapRef} center={[48.5, 14.8]} zoom={5} zoomControl={false} className="h-full w-full">
       <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap contributors" />
       <ZoomControl position="bottomright" /><Bounds points={points} />
@@ -138,11 +154,37 @@ export const VehicleTrackingMap = ({ lang, role, userId, companyIds, onOpenLoad,
         ref={(marker) => { if (marker) markerRefs.current.set(id, marker); else markerRefs.current.delete(id); }}
         eventHandlers={{ mouseover: (event) => event.target.openPopup(), popupopen: () => setSelected(id), popupclose: () => setSelected((current) => current === id ? null : current) }}><Popup maxWidth={320} minWidth={280} autoPanPaddingTopLeft={[20, 160]} autoPanPaddingBottomRight={[20, 30]}>{card(vehicle)}</Popup></Marker>; })}
     </MapContainer>
-    <div className="absolute left-4 right-4 top-[82px] z-[1000] flex flex-wrap items-center gap-3 rounded-2xl border border-white/60 bg-white/90 p-3 shadow-lg backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/90">
-      <Search className="h-4 w-4 text-sky-500" /><input aria-label={t.search} value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t.search} className="min-w-0 flex-1 bg-transparent text-sm outline-none dark:text-white" /><span className="text-xs font-bold text-sky-600">{vehicles.length} {t.vehicles.toLocaleLowerCase()}</span>
-      {(fleet.loading || fleet.loadingMore) && <span className="text-xs text-slate-500">{t.loading}</span>}
-      {(fleet.error || cargo.error) && <button className="text-xs text-rose-600" onClick={() => { void fleet.refresh(); void cargo.refresh(); }}>{t.error} {t.retry}</button>}
-      {!fleet.loading && !fleet.error && vehicles.length === 0 && <span className="text-xs text-slate-500">{t.none}</span>}
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-[1000] space-y-1 p-3 sm:p-4">
+      <FilterPillRow
+        mapSwitch={mapSwitch}
+        items={[
+          { id: 'all', label: t.all, icon: <LayoutGrid />, count: vehicles.length, active: selected === null, onClick: showAll },
+          ...vehiclePills,
+        ]}
+      />
+      <div className="pointer-events-auto flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-white/60 bg-white/90 px-3 py-2 shadow-md backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/90">
+        <div className="flex h-9 min-w-0 flex-[1_1_20rem] items-center gap-2">
+          <Search className="size-4 shrink-0 text-sky-500" />
+          <input
+            aria-label={t.search}
+            value={query}
+            onChange={event => setQuery(event.target.value)}
+            placeholder={t.search}
+            className="h-full min-w-0 flex-1 bg-transparent text-ellipsis text-sm outline-none dark:text-white"
+          />
+          <span className="shrink-0 text-xs font-bold text-sky-600 dark:text-sky-400">
+            {vehicles.length} {t.vehicles.toLocaleLowerCase()}
+          </span>
+        </div>
+        {layoutControls}
+        {(fleet.loading || fleet.loadingMore) && <span className="basis-full text-xs text-slate-500">{t.loading}</span>}
+        {(fleet.error || cargo.error) && (
+          <button type="button" className="basis-full text-left text-xs text-rose-600" onClick={() => { void fleet.refresh(); void cargo.refresh(); }}>
+            {t.error} {t.retry}
+          </button>
+        )}
+        {!fleet.loading && !fleet.error && vehicles.length === 0 && <span className="basis-full text-xs text-slate-500">{t.none}</span>}
+      </div>
     </div>
     <div className="absolute bottom-6 left-4 z-[1000] min-w-40 rounded-xl border border-white/60 bg-white/90 px-3 py-2 text-[11px] font-bold text-slate-700 shadow-lg backdrop-blur-md dark:border-white/10 dark:bg-slate-900/90 dark:text-slate-200">
       <div className="mb-1 text-[9px] uppercase tracking-wider text-slate-400">{t.legend}</div>

@@ -1,3 +1,4 @@
+import { HeaderButton } from '../ui/HeaderButton';
 import { lenaText, lenaLoadWelcome } from '../../lib/lenaCatalog';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -202,14 +203,14 @@ function PublicTrackingLenaAI({ open, onClose, lang, trackingNumber }: LenaAIPro
               inputLocked
               inputLockedPlaceholder={u('landing.tracking.readOnly', '')}
               headerActions={(
-                <button type="button" onClick={() => {
+                <HeaderButton onClick={() => {
                   setResult(null);
                   setThinking(true);
                   setLookupVersion((current) => current + 1);
-                }} className="flex h-10 cursor-pointer items-center gap-2 rounded-full border border-slate-200 bg-slate-100 px-3 text-xs font-bold text-slate-600 transition-all hover:border-primary hover:text-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+                }} variant="secondary">
                   <Plus className="h-4 w-4" />
                   {u('New chat', '')}
-                </button>
+                </HeaderButton>
               )}
             />
           </motion.div>
@@ -499,45 +500,42 @@ function LenaAIConversation({ open, onClose, lang, userId, companyIds, loadId, l
                 uploadingMessageLabel={u('Uploading...', '')}
                 attachmentOpenFailedLabel={u('The file could not be opened', '')}
                 headerActions={(
-                  <div className="flex shrink-0 items-center gap-2">
-                  {callAvailable && <button
-                    type="button"
+                  <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
+                  {callAvailable && <HeaderButton
                     onClick={() => { setVoiceMode(false); startLenaCall(); }}
                     aria-label={u('Call Lena', 'Call Lena')}
                     title={showCanvas || sideBarMode ? u('Call Lena', 'Call Lena') : undefined}
-                    className={`flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-slate-100 text-xs font-bold text-slate-600 transition-all hover:border-primary hover:text-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer ${showCanvas || sideBarMode ? 'w-10 justify-center px-0' : 'px-3'}`}
+                    variant="secondary" iconOnly={showCanvas || sideBarMode}
                   >
                     <Phone className="h-4 w-4" />
                     {!showCanvas && !sideBarMode && u('Call Lena', 'Call Lena')}
-                  </button>}
-                  <button
-                    type="button"
+                  </HeaderButton>}
+                  <HeaderButton
                     onClick={() => void handleNewChat()}
                     aria-label={u('New chat', '')}
                     title={showCanvas || sideBarMode ? u('New chat', '') : undefined}
-                    className={`flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-slate-100 text-xs font-bold text-slate-600 transition-all hover:border-primary hover:text-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer ${showCanvas || sideBarMode ? 'w-10 justify-center px-0' : 'px-3'}`}
+                    variant="secondary" iconOnly={showCanvas || sideBarMode}
                   >
                     <Plus className="h-4 w-4" />
                     {!showCanvas && !sideBarMode && u('New chat', '')}
-                  </button>
-                  {onPin && canPinConversation && <button type="button" onClick={() => onPin(conversation.id)} aria-label={u('Pin conversation', 'Pin conversation')} title={showCanvas ? u('Pin conversation', 'Pin conversation') : undefined} className={`flex h-10 items-center gap-2 rounded-full border border-slate-200 bg-slate-100 text-xs font-bold text-slate-600 transition-all hover:border-primary hover:text-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer ${showCanvas ? 'w-10 justify-center px-0' : 'px-3'}`}>
+                  </HeaderButton>
+                  {onPin && canPinConversation && <HeaderButton onClick={() => onPin(conversation.id)} aria-label={u('Pin conversation', 'Pin conversation')} title={showCanvas ? u('Pin conversation', 'Pin conversation') : undefined} variant="secondary" iconOnly={showCanvas}>
                     <Pin className="h-4 w-4" />
                     {!showCanvas && u('Pin conversation', 'Pin conversation')}
-                  </button>}
-                  {(!loadId || pinnedMode) && !sideBarMode && <button
-                    type="button"
+                  </HeaderButton>}
+                  {(!loadId || pinnedMode) && !sideBarMode && <HeaderButton
                     onClick={() => {
                       if (canvasEnabled) setCanvasPanelOpen((current) => !current);
                       else { setVoiceMode(false); void sendQuickAction('add'); }
                     }}
                     aria-label={showCanvas ? u('Hide draft panel', '') : u('Draft panel', '')}
                     title={showCanvas ? u('Hide draft panel', '') : undefined}
-                    className={`relative flex h-10 cursor-pointer items-center gap-2 rounded-full border text-xs font-bold transition-all ${showCanvas ? 'w-10 justify-center px-0 border-primary bg-primary text-white' : 'px-3 border-slate-200 bg-slate-100 text-slate-600 hover:border-primary hover:text-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'}`}
+                    variant={showCanvas ? "primary" : "secondary"} iconOnly={showCanvas} className="relative"
                   >
                     {showCanvas ? <X className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
                     {!showCanvas && u('Draft panel', '')}
                     {collectedFieldCount > 0 && <span className="absolute -top-2 -right-2 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-primary px-1 text-[10px] font-black text-white dark:border-slate-950">{collectedFieldCount}</span>}
-                  </button>}
+                  </HeaderButton>}
                   </div>
                 )}
               />

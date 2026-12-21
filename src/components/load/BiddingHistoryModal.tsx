@@ -40,7 +40,7 @@ export const BiddingHistoryModal = ({ open, lang, load, offerId, offers, onClose
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2, ease: 'easeOut' }}
         >
-          <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-5 dark:border-slate-800 md:px-7">
+          <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-3 dark:border-slate-800">
             <div className="flex min-w-0 items-center gap-3">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-primary text-white shadow-lg shadow-primary/20">
                 <History className="h-4 w-4" />
@@ -59,12 +59,12 @@ export const BiddingHistoryModal = ({ open, lang, load, offerId, offers, onClose
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-5 md:p-7">
+          <div className="flex-1 overflow-y-auto p-3">
             <div className="mx-auto max-w-2xl">
               {thread.length === 0 ? (
                 <p className="py-16 text-center text-sm font-semibold text-slate-500">{u('No bidding history yet.', 'No bidding history yet.')}</p>
               ) : (
-                <ol className="relative space-y-5 border-l-2 border-slate-100 pl-6 dark:border-slate-800">
+                <ol className="relative space-y-3 border-l-2 border-slate-100 pl-6 dark:border-slate-800">
                   {thread.map((offer, index) => {
                     const isCounter = Boolean(offer.is_counter);
                     const creator = offer.creator as { name?: string; email?: string } | undefined;

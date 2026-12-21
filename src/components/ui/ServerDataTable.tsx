@@ -12,7 +12,7 @@ import {
 
 import { ApiEnvelope } from "../../services/api";
 import { cn } from "../../lib/cn";
-import { DataTable } from "./DataTable";
+import { DataTable, TableText } from "./DataTable";
 
 export type ServerDataTableColumn<T> = {
   key: string;
@@ -208,6 +208,7 @@ export const ServerDataTable = <T extends Record<string, unknown>>({
     window.setTimeout(() => popup.print(), 250);
   };
 
+  const toolbarButton = "inline-flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-1 sm:px-2.5 text-xs font-bold hover:border-primary hover:text-primary dark:border-slate-700";
   const start = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const end = Math.min(page * pageSize, total);
 
@@ -215,17 +216,17 @@ export const ServerDataTable = <T extends Record<string, unknown>>({
     <div>
       <div
         className={cn(
-          "flex flex-col gap-3 border-b border-slate-200 dark:border-slate-800 xl:flex-row xl:items-center xl:justify-between",
-          edgeToEdge ? "px-6 py-5" : "pb-4",
+          "flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800",
+          edgeToEdge ? "px-3 py-2.5" : "pb-2.5",
         )}
       >
-        <div className="relative w-full max-w-md">
+        <div className="relative min-w-0 flex-[1_1_14rem] sm:max-w-sm">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search..."
-            className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-10 text-sm outline-none focus:ring-2 focus:ring-primary dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-9 text-[13px] outline-none focus:ring-2 focus:ring-primary dark:border-slate-700 dark:bg-slate-950 dark:text-white"
           />
           {query && (
             <button
@@ -237,47 +238,50 @@ export const ServerDataTable = <T extends Record<string, unknown>>({
             </button>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={exportCsv}
-            className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 px-3 text-xs font-bold dark:border-slate-700"
+            className={toolbarButton}
           >
-            <FileDown className="h-4 w-4" />
+            <FileDown className="hidden size-4 sm:block" />
             CSV
           </button>
           <button
             type="button"
             onClick={exportExcel}
-            className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 px-3 text-xs font-bold dark:border-slate-700"
+            className={toolbarButton}
           >
-            <FileSpreadsheet className="h-4 w-4" />
+            <FileSpreadsheet className="hidden size-4 sm:block" />
             Excel
           </button>
           <button
             type="button"
             onClick={() => printTable(true)}
-            className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 px-3 text-xs font-bold dark:border-slate-700"
+            className={toolbarButton}
           >
-            <FileDown className="h-4 w-4" />
+            <FileDown className="hidden size-4 sm:block" />
             PDF
           </button>
           <button
             type="button"
+            title="Print"
             onClick={() => printTable()}
-            className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 px-3 text-xs font-bold dark:border-slate-700"
+            className={toolbarButton}
           >
             <Printer className="h-4 w-4" />
-            Print
+            <span className="max-sm:sr-only">Print</span>
           </button>
           <div className="relative">
             <button
               type="button"
+              title="Columns"
+              aria-expanded={showColumns}
               onClick={() => setShowColumns((current) => !current)}
-              className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 px-3 text-xs font-bold dark:border-slate-700"
+              className={toolbarButton}
             >
               <Columns3 className="h-4 w-4" />
-              Columns
+              <span className="max-sm:sr-only">Columns</span>
             </button>
             {showColumns && (
               <div className="absolute right-0 z-20 mt-2 min-w-48 rounded-xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-slate-900">
@@ -311,7 +315,7 @@ export const ServerDataTable = <T extends Record<string, unknown>>({
               setPageSize(Number(event.target.value));
               setPage(1);
             }}
-            className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold dark:border-slate-700 dark:bg-slate-950 dark:text-white"
           >
             {pageSizes.map((size) => (
               <option key={size} value={size}>
@@ -323,11 +327,11 @@ export const ServerDataTable = <T extends Record<string, unknown>>({
       </div>
 
       {error && (
-        <div className={cn("mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-600 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-400", edgeToEdge && "mx-6")}>
+        <div className={cn("mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-600 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-400", edgeToEdge && "mx-3")}>
           {error}
         </div>
       )}
-      <div className={cn("relative overflow-x-auto", !edgeToEdge && "mt-4")}>
+      <div className={cn("relative overflow-x-auto", !edgeToEdge && "mt-2")}>
         {loading && (
           <div className="absolute inset-0 z-10 flex min-h-40 items-center justify-center bg-white/75 text-sm font-bold text-slate-500 backdrop-blur-sm dark:bg-slate-900/75">
             Loading...
@@ -337,7 +341,7 @@ export const ServerDataTable = <T extends Record<string, unknown>>({
           <thead>
             <tr className="border-b border-slate-200 text-xs uppercase text-slate-500 dark:border-slate-800">
               {visibleColumns.map((column) => (
-                <th key={column.key} className={cn("p-3", column.className)}>
+                <th key={column.key} className={column.className}>
                   {column.header}
                 </th>
               ))}
@@ -353,17 +357,20 @@ export const ServerDataTable = <T extends Record<string, unknown>>({
                   onRowClick && "cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/60"
                 )}
               >
-                {visibleColumns.map((column) => (
-                  <td key={column.key} className={cn("p-3", column.className)}>
-                    {column.render(row, (page - 1) * pageSize + rowIndex)}
-                  </td>
-                ))}
+                {visibleColumns.map((column) => {
+                  const value = column.render(row, (page - 1) * pageSize + rowIndex);
+                  return (
+                    <td key={column.key} className={column.className}>
+                      {typeof value === 'string' ? <TableText>{value}</TableText> : value}
+                    </td>
+                  );
+                })}
               </tr>
             ))}
           </tbody>
         </DataTable>
         {!loading && rows.length === 0 && !error && (
-          <div className="py-12 text-center text-sm text-slate-500">
+          <div className="py-6 text-center text-sm text-slate-500">
             {emptyMessage}
           </div>
         )}
@@ -371,8 +378,8 @@ export const ServerDataTable = <T extends Record<string, unknown>>({
 
       <div
         className={cn(
-          "flex flex-col gap-3 border-t border-slate-200 text-sm text-slate-500 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between",
-          edgeToEdge ? "px-6 py-3" : "mt-4 pt-4",
+          "flex flex-col gap-2 border-t border-slate-200 text-xs text-slate-500 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between",
+          edgeToEdge ? "px-3 py-2" : "mt-2 pt-2",
         )}
       >
         <p>

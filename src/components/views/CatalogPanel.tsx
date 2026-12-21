@@ -44,7 +44,7 @@ export function CatalogPanel({ company, t, canEdit, personal }: { company: numbe
       { key: 'sale_price', header: t('unit_price'), align: 'right', render: r => r.sale_price === null ? '—' : money(r.sale_price, r.currency) },
       { key: 'vat', header: t('crm_vat'), render: r => `${r.vat_percent === null ? '—' : `${Number(r.vat_percent)}%`}${r.vat_code ? ` · ${r.vat_code}` : ''}` },
       { key: 'stock', header: t('catalog_stock'), align: 'right', render: r => r.stock === null ? '—' : Number(r.stock) },
-      { key: 'source', header: t('status'), render: r => <span className="flex flex-wrap gap-1"><StatusBadge tone={r.source === 'pantheon' ? 'info' : 'muted'}>{r.source === 'pantheon' ? 'PANTHEON' : 'SmartFreight'}</StatusBadge>{!r.active && <StatusBadge tone="muted">{t('ops_inactive')}</StatusBadge>}</span> },
+      { key: 'source', header: t('status'), render: r => <span className="flex items-center gap-1"><StatusBadge tone={r.source === 'pantheon' ? 'info' : 'muted'}>{r.source === 'pantheon' ? 'PANTHEON' : 'SmartFreight'}</StatusBadge>{!r.active && <StatusBadge tone="muted">{t('ops_inactive')}</StatusBadge>}</span> },
     ]} /></Card>
 
     {edit && <Dialog title={t(edit.id ? 'catalog_edit' : 'catalog_new')} icon={Package} onClose={() => setEdit(null)} closeLabel={t('close')} closeDisabled={busy}

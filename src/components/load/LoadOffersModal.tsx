@@ -41,7 +41,7 @@ export const LoadOffersModal = ({ open, lang, load, onClose, ...panelProps }: Lo
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2, ease: 'easeOut' }}
         >
-          <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-5 dark:border-slate-800 md:px-7">
+          <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-3 dark:border-slate-800">
             <div className="flex min-w-0 items-center gap-3">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-primary text-white shadow-lg shadow-primary/20">
                 <UsersRound className="h-4 w-4" />
@@ -65,7 +65,7 @@ export const LoadOffersModal = ({ open, lang, load, onClose, ...panelProps }: Lo
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 md:p-6">
+          <div className="flex-1 overflow-y-auto p-3">
             <div className="mx-auto max-w-[1440px]">
               <LoadOffersPanel lang={lang} load={load} {...panelProps} />
             </div>

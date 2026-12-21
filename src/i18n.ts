@@ -109,6 +109,9 @@ const UI_EN: Record<string, string> = {
   'tracking.moreFilters': 'More filters',
   'tracking.urgentOnly': 'Urgent',
   'tracking.activeFilters': 'Active filters',
+  'tracking.showFilters': 'Show filters',
+  'tracking.hideFilters': 'Hide filters',
+  'tracking.clearFilters': 'Clear filters',
 
   'tracking.noActiveFilters': 'No active filters',
   'tracking.weightRange': 'Weight (kg)',
@@ -441,6 +444,7 @@ const UI_EN: Record<string, string> = {
   'home.loadsTitle.transport': 'Cargo Transport Exchange',
   'home.loadsTitle.storage': 'Cargo Storage Exchange',
   'home.table.priceTerms': 'Price terms',
+  'home.table.unknownPickup': 'Unknown',
   'feed.exchange.transport': 'Transport',
   'feed.exchange.storage': 'Warehouse',
   'feed.storage.location': 'Warehouse location',
@@ -542,6 +546,8 @@ const UI_EN: Record<string, string> = {
   'fleet.scheduleNow': 'Schedule Now',
   'fleet.allOtherVehiclesSafe': 'All other vehicles safe',
   'fleet.table.vehicle': 'Vehicle',
+  'fleet.table.company': 'Company',
+  'fleet.noCompany': 'No company',
   'fleet.table.licensePlate': 'License Plate',
   'fleet.table.fuelType': 'Fuel Type',
   'fleet.table.trailer': 'Trailer',
@@ -1101,8 +1107,10 @@ const UI: Record<Locale, Record<string, string>> = {
     'tracking.moreFilters': 'Više filtera',
     'tracking.urgentOnly': 'Hitno',
     'tracking.activeFilters': 'Aktivni filteri',
-
-    'tracking.noActiveFilters': 'Nema aktivni filtera',
+    'tracking.showFilters': 'Prikaži filtere',
+    'tracking.hideFilters': 'Sakrij filtere',
+    'tracking.clearFilters': 'Očisti filtere',
+    'tracking.noActiveFilters': 'Nema aktivnih filtera',
     'tracking.weightRange': 'Težina (kg)',
     'tracking.volumeRange': 'Zapremina (m³)',
     'tracking.palletsRange': 'Palete',
@@ -1428,6 +1436,7 @@ const UI: Record<Locale, Record<string, string>> = {
     'home.feedMode.global': 'Globalno',
     'home.loadsTitle.transport': 'Berza prevoza tereta',
     'home.table.priceTerms': 'Uslovi cijene',
+    'home.table.unknownPickup': 'Nepoznato',
     'home.loadsTitle.storage': 'Berza skladištenja tereta',
     'feed.exchange.transport': 'Prevoz',
     'feed.exchange.storage': 'Skladište',
@@ -1530,6 +1539,8 @@ const UI: Record<Locale, Record<string, string>> = {
     'fleet.scheduleNow': 'Zakaži sada',
     'fleet.allOtherVehiclesSafe': 'Sva ostala vozila su sigurna',
     'fleet.table.vehicle': 'Vozilo',
+    'fleet.table.company': 'Kompanija',
+    'fleet.noCompany': 'Bez kompanije',
     'fleet.table.licensePlate': 'Registarska oznaka',
     'fleet.table.fuelType': 'Tip goriva',
     'fleet.table.trailer': 'Prikolica',
@@ -1868,6 +1879,9 @@ const UI: Record<Locale, Record<string, string>> = {
     'tracking.moreFilters': 'Weitere Filter',
     'tracking.urgentOnly': 'Dringend',
     'tracking.activeFilters': 'Aktive Filter',
+    'tracking.showFilters': 'Filter anzeigen',
+    'tracking.hideFilters': 'Filter ausblenden',
+    'tracking.clearFilters': 'Filter zurücksetzen',
 
     'tracking.noActiveFilters': 'Keine aktiven Filter',
 
@@ -2147,6 +2161,7 @@ const UI: Record<Locale, Record<string, string>> = {
     'home.feedMode.global': 'Global',
     'home.loadsTitle.transport': 'Frachttransportbörse',
     'home.table.priceTerms': 'Preisbedingungen',
+    'home.table.unknownPickup': 'Unbekannt',
     'home.loadsTitle.storage': 'Frachtlagerbörse',
     'feed.exchange.transport': 'Transport',
     'feed.exchange.storage': 'Lager',
@@ -2249,6 +2264,8 @@ const UI: Record<Locale, Record<string, string>> = {
     'fleet.scheduleNow': 'Jetzt planen',
     'fleet.allOtherVehiclesSafe': 'Alle anderen Fahrzeuge sicher',
     'fleet.table.vehicle': 'Fahrzeug',
+    'fleet.table.company': 'Unternehmen',
+    'fleet.noCompany': 'Kein Unternehmen',
     'fleet.table.licensePlate': 'Kennzeichen',
     'fleet.table.fuelType': 'Kraftstoffart',
     'fleet.table.trailer': 'Anhänger',
@@ -10107,3 +10124,4 @@ Object.assign(UI.bs, {
 });
 Object.assign(UI.hr, Object.fromEntries(Object.entries(UI.bs).map(([key, value]) => [key, toCroatian(value)])));
 Object.assign(UI.sr, Object.fromEntries(Object.entries(UI.bs).map(([key, value]) => [key, toSerbianEkavian(value)])));
+UI.sr['fleet.noCompany'] = 'Bez kompanije';

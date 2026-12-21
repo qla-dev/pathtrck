@@ -1,3 +1,4 @@
+import { HeaderButton } from '../ui/HeaderButton';
 import { DataTable } from '../ui/DataTable';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { BookOpen, Braces, BrainCircuit, ArrowRight, ChevronDown, CornerDownRight, Database, ExternalLink, FileJson, FileText, Globe, Layers3, Network, RefreshCw, Search, Sparkles } from 'lucide-react';
@@ -95,29 +96,29 @@ export const LenaSkillsView = ({ lang, onOpenView }: { lang: Language; onOpenVie
     const { nested = false, group, open = false } = options;
     const isSkill = row.kind === 'instructions';
     return <tr key={row.id} onClick={() => setSelectedId(row.id)} className={cn('cursor-pointer transition-colors hover:bg-violet-50/50 dark:hover:bg-violet-950/20', nested && 'bg-slate-50/60 dark:bg-slate-950/40', selectedId === row.id && 'bg-violet-50 dark:bg-violet-950/30')}>
-      <td className="min-w-60 p-4 align-top">
+      <td className="min-w-60">
         <div className={cn('flex items-start gap-2', nested && 'pl-8')}>
           {group && (group.subskills.length
             ? <button type="button" onClick={(event) => { event.stopPropagation(); toggle(group.folder); }} aria-expanded={open} aria-label={open ? t.collapse : t.expand} title={open ? t.collapse : t.expand} className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:border-violet-300 hover:bg-violet-100 hover:text-violet-600 dark:border-slate-700 dark:hover:border-violet-700 dark:hover:bg-violet-950"><ChevronDown className={cn('h-4 w-4 transition-transform', !open && '-rotate-90')} /></button>
             : <span className="h-6 w-6 shrink-0" />)}
           {nested && <CornerDownRight className="mt-0.5 h-4 w-4 shrink-0 text-slate-300 dark:text-slate-600" />}
           <div className="min-w-0">
-            <button type="button" aria-label={`${t.open}: ${nameOf(row)}`} className="cursor-pointer text-left font-bold text-slate-800 hover:text-primary dark:text-slate-100">{nameOf(row)}</button>
-            <p className="mt-1 line-clamp-2 max-w-md leading-5 text-slate-500">{row.description}</p>
-            <div className="mt-2 flex flex-wrap gap-1">
-              <span className={cn('inline-block rounded-md px-2 py-1 text-[9px] font-bold', isSkill ? 'bg-violet-100 text-violet-600 dark:bg-violet-950 dark:text-violet-300' : 'bg-sky-100 text-sky-600 dark:bg-sky-950 dark:text-sky-300')}>{isSkill ? t.skill : t.subskill}</span>
-              {group && group.subskills.length > 0 && <span className="inline-block rounded-md bg-slate-100 px-2 py-1 text-[9px] font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-300">{t.subskills} {group.subskills.length}</span>}
+            <div className="flex items-center gap-1.5">
+              <button type="button" title={nameOf(row)} aria-label={`${t.open}: ${nameOf(row)}`} className="max-w-xs cursor-pointer truncate text-left font-bold text-slate-800 hover:text-primary dark:text-slate-100">{nameOf(row)}</button>
+              <span className={cn('inline-block rounded-md px-2 py-0.5 text-[9px] font-bold', isSkill ? 'bg-violet-100 text-violet-600 dark:bg-violet-950 dark:text-violet-300' : 'bg-sky-100 text-sky-600 dark:bg-sky-950 dark:text-sky-300')}>{isSkill ? t.skill : t.subskill}</span>
+              {group && group.subskills.length > 0 && <span className="inline-block rounded-md bg-slate-100 px-2 py-0.5 text-[9px] font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-300">{t.subskills} {group.subskills.length}</span>}
             </div>
+            <p title={row.description} className="max-w-md truncate leading-4 text-slate-500">{row.description}</p>
           </div>
         </div>
       </td>
-      <td className="p-4 align-top"><div className="flex max-w-60 flex-wrap gap-1">{row.shared ? <span className="rounded-md bg-emerald-100 px-2 py-1 font-semibold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">{t.shared}</span> : row.modes.map(mode => <span key={mode} className="rounded-md bg-slate-100 px-2 py-1 text-slate-600 dark:bg-slate-800 dark:text-slate-300">{mode}</span>)}</div></td>
-      <td className="p-4 align-top"><span className="block max-w-48 break-all font-mono text-[10px] text-primary">{row.id}</span></td>
+      <td><div className="flex gap-1">{row.shared ? <span className="rounded-md bg-emerald-100 px-2 py-1 font-semibold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">{t.shared}</span> : row.modes.map(mode => <span key={mode} className="rounded-md bg-slate-100 px-2 py-1 text-slate-600 dark:bg-slate-800 dark:text-slate-300">{mode}</span>)}</div></td>
+      <td><span title={row.id} className="block max-w-48 truncate font-mono text-[10px] text-primary">{row.id}</span></td>
     </tr>;
   };
-  return <div className="w-full min-w-0 space-y-5">
+  return <div className="w-full min-w-0 space-y-3">
     <PageHeader icon={BrainCircuit} title="LenaAI skills" subtitle={t.subtitle} tone="violet"
-      actions={<button type="button" onClick={() => setRefresh(v => v + 1)} disabled={loading} className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl border border-violet-200 px-3 text-xs font-bold text-violet-600 disabled:cursor-default dark:border-violet-800 dark:text-violet-300"><RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />{t.refresh}</button>}
+      actions={<HeaderButton variant="outline" onClick={() => setRefresh(v => v + 1)} disabled={loading} className="border-violet-200 text-violet-600 dark:border-violet-800 dark:text-violet-300"><RefreshCw className={cn(loading && 'animate-spin')} />{t.refresh}</HeaderButton>}
       stats={[
         { label: t.skills, value: String(skillCount), icon: Sparkles, tone: 'bg-violet-500/10 text-violet-500' },
         { label: t.subskills, value: String(subskillCount), icon: BookOpen, tone: 'bg-sky-500/10 text-sky-500' },

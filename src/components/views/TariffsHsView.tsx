@@ -1,3 +1,4 @@
+import { HeaderButton } from '../ui/HeaderButton';
 import { useEffect, useState } from 'react';
 import { CheckCircle2, Database, Hash, Layers3, RefreshCw, Tags } from 'lucide-react';
 
@@ -70,17 +71,17 @@ export const TariffsHsView = ({ lang }: { lang: Language }) => {
   }, [lang, refreshToken, selectedSection]);
 
   return (
-    <div className="w-full min-w-0 space-y-6">
+    <div className="w-full min-w-0 space-y-3">
       <PageHeader
         icon={Tags}
         title={u('tariffs.title', 'Tariffs & HS')}
         subtitle={u('tariffs.subtitle', 'Search the complete multilingual customs tariff hierarchy.')}
         tone="violet"
         actions={(
-          <button type="button" onClick={() => setRefreshToken((current) => current + 1)} className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl border border-violet-200 bg-white/70 px-3 text-xs font-bold text-violet-600 dark:border-violet-500/20 dark:bg-white/5 dark:text-violet-300">
-            <RefreshCw className={cn('h-3.5 w-3.5', categoriesLoading && 'animate-spin')} />
+          <HeaderButton variant="outline" onClick={() => setRefreshToken((current) => current + 1)} className="border-violet-200 text-violet-600 dark:border-violet-800 dark:text-violet-300">
+            <RefreshCw className={cn(categoriesLoading && 'animate-spin')} />
             {u('tariffs.refresh', 'Refresh')}
-          </button>
+          </HeaderButton>
         )}
         stats={[
           { label: u('tariffs.records', 'Records'), value: categoryMeta.total.toLocaleString(), icon: Database, tone: 'bg-sky-500/10 text-sky-500' },

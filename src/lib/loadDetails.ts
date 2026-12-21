@@ -53,8 +53,13 @@ export const mapLoadToPackage = (load: Record<string, unknown>, lang: Language):
   const warehouse = (acceptedOffer.warehouse || {}) as Record<string, unknown>;
   const mappedStatus = mapLoadStatus(load.status);
   const estimatedDeliveryAt = String(shipment.estimated_delivery_at || stops[stops.length - 1]?.window_ends_at || Date.now());
-  const origin = String(stops[0]?.city || '—');
-  const destination = String(stops[stops.length - 1]?.city || '—');
+  // Use stop order only for older records without types. One stop must not fill both columns.
+  const first = stops[0];
+  const last = stops.at(-1);
+  const pickup = stops.find(stop => stop.type === 'pickup') ?? (!first?.type ? first : undefined);
+  const delivery = [...stops].reverse().find(stop => stop.type === 'delivery') ?? (!last?.type && last !== pickup ? last : undefined);
+  const origin = String(pickup?.city || '—');
+  const destination = String(delivery?.city || '—');
   const sourcePrice = String(load.price_insurance || '').trim();
   const latestVehicleLocation = (vehicle.latest_location || {}) as Record<string, unknown>;
   const validPosition = (lat: unknown, lon: unknown) => lat != null && lon != null
@@ -98,8 +103,8 @@ export const mapLoadToPackage = (load: Record<string, unknown>, lang: Language):
       : {},
     warehousePosition: isStorage && warehouse.latitude != null && warehouse.longitude != null && Number.isFinite(Number(warehouse.latitude)) && Number.isFinite(Number(warehouse.longitude)) ? [Number(warehouse.latitude), Number(warehouse.longitude)] : undefined,
     origin, destination: isStorage ? String(warehouse.name || load.warehouse_city || destination) : destination,
-    originCountryCode: String(stops[0]?.country_code || '').toUpperCase(),
-    destinationCountryCode: String((isStorage ? warehouse.country_code || load.warehouse_country_code : null) || stops[stops.length - 1]?.country_code || '').toUpperCase(),
+    originCountryCode: String(pickup?.country_code || '').toUpperCase(),
+    destinationCountryCode: String((isStorage ? warehouse.country_code || load.warehouse_country_code : null) || delivery?.country_code || '').toUpperCase(),
     addedDate: String(load.published_at || load.created_at || ''), transitDays: Math.max(0, Math.ceil((new Date(estimatedDeliveryAt).getTime() - Date.now()) / 86400000)),
     description: String(load.title || load.cargo_type || ''),
     currentLocation: hasCurrentLocation

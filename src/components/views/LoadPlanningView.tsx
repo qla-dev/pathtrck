@@ -1,3 +1,5 @@
+import { SegmentedControl } from '../ui/SegmentedControl';
+import { HeaderButton } from '../ui/HeaderButton';
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { fleetCopy } from '../fleet/fleetCopy';
 import { DataTable } from '../ui/DataTable';
@@ -404,23 +406,18 @@ export default function LoadPlanningView({ lang, userId, role, onOpenCrm }: { la
             className="-mx-1 w-[22rem] max-w-full cursor-text truncate rounded-md bg-transparent px-1 text-base font-black leading-tight tracking-tight text-slate-900 outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-primary/40 md:text-lg dark:text-white" />
         )}
         subtitle={`3D · ${e.registration || e.code} · ${t.subtitle}`}
-        actions={(
-          <div className="flex w-full min-w-0 items-center justify-end gap-2 lg:w-auto">
-            <button type="button" disabled={!cargo.length} onClick={organize}
-              className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-full border border-primary bg-primary px-4 text-sm font-medium text-white transition-all hover:bg-primary-dark active:scale-95 disabled:cursor-not-allowed disabled:opacity-50">
-              <Sparkles className="h-4 w-4" />{t.organize}
-            </button>
-            <div role="group" aria-label="3D views" className="flex flex-wrap items-center justify-end gap-2">
-              {SCREENS.map(({ value, icon: Icon }) => {
-                const label=value==='overview'?'Overview':t[value];
-                return <button key={value} type="button" aria-pressed={activeView===value} onClick={()=>{setView(value);setActiveView(value);setReset(n=>n+1);}}
-                  title={label} aria-label={label} className={cn('inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border transition-all active:scale-95',activeView===value?'border-primary bg-primary text-white shadow-md shadow-primary/20':'border-sky-200 bg-white/80 text-slate-600 hover:border-primary hover:bg-primary/10 hover:text-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300')}>
-                  <Icon className="h-4 w-4" />
-                </button>;
-              })}
-            </div>
-          </div>
-        )}
+        actions={<>
+          <HeaderButton disabled={!cargo.length} onClick={organize}>
+            <Sparkles />{t.organize}
+          </HeaderButton>
+          <SegmentedControl<SceneView>
+            label="3D views"
+            iconOnly
+            value={activeView}
+            onChange={value => { setView(value); setActiveView(value); setReset(n => n + 1); }}
+            options={SCREENS.map(({ value, icon }) => ({ value, icon, label: value === 'overview' ? 'Overview' : t[value] }))}
+          />
+        </>}
       />
 
       {/* Under the header: scene toggles and equipment name on the left, view tools on the right. */}

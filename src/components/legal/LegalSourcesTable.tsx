@@ -46,13 +46,15 @@ export const LegalSourcesTable = ({ lang, jurisdiction, status, refreshKey }: Le
     {
       key: 'title',
       header: u('legal.table.document', 'Document'),
-      className: 'min-w-[360px] align-top',
+      className: 'min-w-[360px]',
       render: (row) => (
-        <div className="min-w-0">
-          <p className="text-xs font-bold leading-5 text-slate-700 dark:text-slate-200">{row.title}</p>
-          <p className="mt-0.5 font-mono text-[10px] text-slate-400">{row.id}</p>
-          <p className="mt-0.5 break-all text-[10px] text-slate-400">{row.folder}/documents/{row.file}</p>
-          {row.note && <p className="mt-1 text-[10px] leading-4 text-amber-600 dark:text-amber-400">{row.note}</p>}
+        <div className="max-w-lg">
+          <p title={row.title} className="truncate text-xs font-bold text-slate-700 dark:text-slate-200">{row.title}</p>
+          <div className="flex items-center gap-2 text-[10px] text-slate-500">
+            <span className="max-w-32 truncate font-mono" title={row.id}>{row.id}</span>
+            <span className="min-w-0 flex-1 truncate" title={`${row.folder}/documents/${row.file}`}>{row.folder}/documents/{row.file}</span>
+            {row.note && <span className="max-w-48 truncate text-amber-600 dark:text-amber-400" title={row.note}>{row.note}</span>}
+          </div>
         </div>
       ),
       exportValue: (row) => row.title,
@@ -60,7 +62,7 @@ export const LegalSourcesTable = ({ lang, jurisdiction, status, refreshKey }: Le
     {
       key: 'jurisdiction',
       header: u('legal.table.jurisdiction', 'Jurisdiction'),
-      className: 'whitespace-nowrap align-top',
+      className: 'whitespace-nowrap',
       render: (row) => (
         <span title={u(`legal.jurisdiction.${row.jurisdiction}`, row.jurisdictionName)} className={cn('inline-flex rounded-full border px-2 py-1 text-[10px] font-black uppercase tracking-wider', JURISDICTION_TONES[row.jurisdiction])}>
           {row.jurisdiction}
@@ -71,16 +73,16 @@ export const LegalSourcesTable = ({ lang, jurisdiction, status, refreshKey }: Le
     {
       key: 'publisher',
       header: u('legal.table.publisher', 'Publisher'),
-      className: 'max-w-[220px] align-top text-xs leading-5 text-slate-500',
-      render: (row) => <span className="line-clamp-2">{row.publisher || '—'}</span>,
+      className: 'max-w-[220px] text-xs leading-5 text-slate-500',
+      render: (row) => <span title={row.publisher || undefined} className="block max-w-48 truncate">{row.publisher || '—'}</span>,
       exportValue: (row) => row.publisher,
     },
     {
       key: 'status',
       header: u('legal.table.status', 'Status'),
-      className: 'whitespace-nowrap align-top',
+      className: 'whitespace-nowrap',
       render: (row) => (
-        <div className="flex flex-col items-start gap-1">
+        <div className="flex items-center gap-1.5">
           <span className={cn('inline-flex rounded-full border px-2 py-1 text-[10px] font-black uppercase tracking-wider', STATUS_TONES[row.status])}>
             {statusLabel(row.status)}
           </span>
@@ -96,7 +98,7 @@ export const LegalSourcesTable = ({ lang, jurisdiction, status, refreshKey }: Le
     {
       key: 'retrieved',
       header: u('legal.table.retrieved', 'Retrieved'),
-      className: 'whitespace-nowrap align-top text-xs text-slate-500',
+      className: 'whitespace-nowrap text-xs text-slate-500',
       render: (row) => (
         <div>
           <p>{row.retrieved || '—'}</p>
@@ -108,7 +110,7 @@ export const LegalSourcesTable = ({ lang, jurisdiction, status, refreshKey }: Le
     {
       key: 'links',
       header: u('legal.table.links', 'Links'),
-      className: 'whitespace-nowrap align-top',
+      className: 'whitespace-nowrap',
       exportable: false,
       render: (row) => (
         <div className="flex items-center gap-1.5">

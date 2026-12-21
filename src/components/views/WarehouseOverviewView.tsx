@@ -1,3 +1,4 @@
+import { HeaderButton } from '../ui/HeaderButton';
 import { SegmentedControl } from "../ui/SegmentedControl";
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -116,7 +117,7 @@ export const WarehouseOverviewView = ({
   // When navigation carries a create signal, mount with the modal already open; do not paint an
   // intermediate warehouse frame before the effect processes the signal.
   const [createOpen, setCreateOpen] = useState(createSignal > 0);
-  const [editMode, setEditMode] = useState(false);
+  const [editMode, setEditMode] = useState(true);
   const [editingWarehouse, setEditingWarehouse] = useState<Record<string, unknown> | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [statusSavingId, setStatusSavingId] = useState<number | null>(null);
@@ -357,7 +358,7 @@ export const WarehouseOverviewView = ({
         title={networkView ? u('nav.allWarehouseCompanies', 'Warehouse Companies') : u('warehouseView.title', 'Moj Warehouse')}
         subtitle={loading ? <span className="inline-block h-3 w-28 animate-pulse rounded bg-slate-200 dark:bg-slate-700" /> : scopeLabel}
         subtitleIcon={MapPin}
-        actions={<div className="flex flex-wrap items-center justify-end gap-2">
+        actions={<>
           <SegmentedControl
             value={editMode ? 'overview' : 'statistics'}
             onChange={(value) => setEditMode(value === 'overview')}
@@ -367,8 +368,8 @@ export const WarehouseOverviewView = ({
               { value: 'statistics', label: u('warehouses.statistics', 'Statistics'), icon: BarChart3 },
             ]}
           />
-          <Button className="rounded-full" onClick={() => setCreateOpen(true)}><Plus className="mr-2 h-4 w-4" />{u('warehouses.create', 'Create Warehouse')}</Button>
-        </div>}
+          <HeaderButton onClick={() => setCreateOpen(true)}><Plus />{u('warehouses.create', 'Create Warehouse')}</HeaderButton>
+        </>}
         filters={[{ id: 'all', label: u('warehouseView.allFacilities', 'Sva skladišta'), count: facilities.length }, ...facilities.map((facility) => ({ id: facility.id, label: facility.name || '—' }))]}
         filtersAside={(
           <div className="flex items-center gap-2 rounded-xl border border-orange-200 bg-white/70 px-3 py-1.5 dark:border-white/10 dark:bg-white/5">
@@ -479,7 +480,7 @@ export const WarehouseOverviewView = ({
       >
       <div className="grid gap-3 xl:grid-cols-12">
       {facilities.length > 1 && (
-        <Card className="shadow-none xl:col-span-3" contentClassName="p-4">
+        <Card className="shadow-none xl:col-span-3">
           {panelTitle(WarehouseIcon, u('warehouseView.capacityByFacility', 'Kapacitet po skladištu'))}
           <div className="mt-2 space-y-2.5">
             {facilities.map((facility) => (
@@ -503,7 +504,7 @@ export const WarehouseOverviewView = ({
       )}
 
       <div className={cn('grid gap-3', facilities.length > 1 ? 'xl:col-span-9 xl:grid-cols-9' : 'xl:col-span-12 xl:grid-cols-12')}>
-        <Card className="shadow-none xl:col-span-3" contentClassName="p-4">
+        <Card className="shadow-none xl:col-span-3">
           {panelTitle(Gauge, u('warehouseView.capacityTitle', 'Kapacitet skladišta'))}
           <div className="mt-1 h-[140px]">
             {loading ? (
@@ -532,7 +533,7 @@ export const WarehouseOverviewView = ({
           </div>
         </Card>
 
-        <Card className={cn('shadow-none', facilities.length > 1 ? 'xl:col-span-6' : 'xl:col-span-9')} contentClassName="p-4">
+        <Card className={cn('shadow-none', facilities.length > 1 ? 'xl:col-span-6' : 'xl:col-span-9')}>
           <div className="flex items-center justify-between gap-3">
             {panelTitle(ArrowDownToLine, u('warehouseView.latestDockMovements', 'Latest dock movements'))}
             {onOpenDocks && (
@@ -546,7 +547,7 @@ export const WarehouseOverviewView = ({
             )}
           </div>
           <div className="mt-2 overflow-x-auto">
-            <DataTable className="min-w-[480px] text-xs">
+            <DataTable dense className="min-w-[480px]">
               <thead>
                 <tr className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                   <th className="pb-1.5 pr-3">{u('warehouseView.colTime', 'Vrijeme')}</th>
@@ -596,7 +597,7 @@ export const WarehouseOverviewView = ({
       </div>
 
       <div className="grid gap-3 xl:grid-cols-12">
-        <Card className="shadow-none xl:col-span-6" contentClassName="p-4">
+        <Card className="shadow-none xl:col-span-6">
           {panelTitle(Boxes, u('warehouseView.inventorySummary', 'Pregled zaliha po vrsti'))}
           <div className="mt-2 space-y-1.5">
             {inventorySummary.length === 0 && <p className="text-xs text-slate-500">{u('warehouseView.noInventory', 'Nema trenutno uskladištene robe.')}</p>}
@@ -609,7 +610,7 @@ export const WarehouseOverviewView = ({
           </div>
         </Card>
 
-        <Card className="shadow-none xl:col-span-6" contentClassName="p-4">
+        <Card className="shadow-none xl:col-span-6">
           {panelTitle(Users, u('warehouseView.topCustomers', 'Najveći klijenti po skladištenju'))}
           <div className="mt-2 space-y-1.5">
             {topCustomers.length === 0 && <p className="text-xs text-slate-500">{u('warehouseView.noCustomers', 'Nema podataka o klijentima.')}</p>}
@@ -623,10 +624,10 @@ export const WarehouseOverviewView = ({
         </Card>
       </div>
 
-      <Card className="shadow-none" contentClassName="p-4">
+      <Card className="shadow-none">
         {panelTitle(PackageCheck, u('warehouseView.recentArrivals', 'Nedavno primljene pošiljke'))}
         <div className="mt-2 overflow-x-auto">
-          <DataTable className="min-w-[480px] text-xs">
+          <DataTable dense className="min-w-[480px]">
             <thead>
               <tr className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 <th className="pb-1.5 pr-3">{u('warehouseView.colDate', 'Datum')}</th>

@@ -131,13 +131,13 @@ export function OpsLanding({ orders, queue, user, members, filters, onFilters, o
             const section = task ? taskSection(task) : inquiry ? 'operations' : 'overview';
             return <tr key={row.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/60">
               <td><button type="button" className="font-bold text-sky-700 hover:underline dark:text-sky-300" onClick={() => onOpen(row.id, 'operations')}>{row.reference}</button>
-                <p className="mt-1 max-w-72 text-xs text-slate-600 dark:text-slate-300">{routeLabel(row) || row.title}</p>
-                <p className="mt-1 text-xs text-slate-500">{[t(transportModes[row.intake?.department || row.transport_type] || row.transport_type || '—'), t(sources[(row.intake?.source || 'manual') as keyof typeof sources] || '—')].join(' · ')}</p>
+                <span className="ml-2 text-xs text-slate-500">{[t(transportModes[row.intake?.department || row.transport_type] || row.transport_type || '—'), t(sources[(row.intake?.source || 'manual') as keyof typeof sources] || '—')].join(' · ')}</span>
+                <p title={routeLabel(row) || row.title} className="max-w-72 truncate text-xs text-slate-600 dark:text-slate-300">{routeLabel(row) || row.title}</p>
               </td>
               <td>{row.customer_name || '—'}</td>
               <td><OpsStatus status={inquiry ? 'Upit' : row.settlement?.transport === 'delivered' && row.status !== 'closed' && row.status !== 'cancelled' ? 'delivered' : row.status} />
-                {row.settlement?.order === 'awaiting_finance' && <p className="mt-1 text-xs text-slate-500">{t('Otvoren · čeka finansije')}</p>}
-                {row.settlement?.order === 'review_required' && <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">{t('Potreban ponovni pregled')}</p>}
+                {row.settlement?.order === 'awaiting_finance' && <p className="text-xs text-slate-500">{t('Otvoren · čeka finansije')}</p>}
+                {row.settlement?.order === 'review_required' && <p className="text-xs text-amber-700 dark:text-amber-300">{t('Potreban ponovni pregled')}</p>}
               </td>
               <td><button type="button" onClick={() => onOpen(row.id, section)} className="inline-flex items-center gap-1 text-left font-semibold text-sky-700 hover:underline dark:text-sky-300">{task ? taskTitle(task) : t(inquiry ? 'Otvori upit' : 'Status pošiljke')}<ArrowUpRight aria-hidden className="h-3.5 w-3.5 shrink-0" /></button></td>
               <td>{task && waiting(task) ? t('Čeka drugu stranu') : owner(task?.item.responsible_user_id ?? row.responsible_user_id)}</td>

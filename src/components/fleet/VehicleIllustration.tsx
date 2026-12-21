@@ -47,7 +47,7 @@ export function VehicleIllustration({ vehicle, label, compact = false, simplifie
     <circle cx={x} cy={y} r="11" fill="#94a9bd" stroke="#dbe7ee" strokeWidth="3" />
     <circle cx={x} cy={y} r="4" fill="#3e566e" />
   </g>;
-  return <svg viewBox="0 0 440 215" role="img" aria-label={label} data-body={body} data-cab-profile={p.id} className={compact ? 'h-12 w-24 shrink-0' : 'h-auto w-full'}>
+  return <svg viewBox="0 0 440 215" role="img" aria-label={label} data-body={body} data-cab-profile={p.id} className={compact ? 'h-9 w-18 shrink-0' : 'h-auto w-full'}>
     <defs>
       <linearGradient id={`${id}-body`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#fff" /><stop offset="1" stopColor="#d7e8f0" /></linearGradient>
       <linearGradient id={`${id}-glass`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#24405e" /><stop offset="1" stopColor="#5b8ea9" /></linearGradient>

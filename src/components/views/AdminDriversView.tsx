@@ -1,3 +1,4 @@
+import { HeaderButton } from '../ui/HeaderButton';
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -17,7 +18,6 @@ import { Language, Role, type UserSubscription } from "../../types";
 import { ui } from "../../i18n";
 import { AdminField, AdminFormModal, adminFieldClass } from "./AdminFormModal";
 import { useApiList } from "../../hooks/useApiList";
-import { Button } from "../ui/Button";
 import { PageHeader } from "../ui/PageHeader";
 import { Card } from "../ui/Card";
 import { confirmAction, showError, showSuccess } from "../../lib/swal";
@@ -147,7 +147,7 @@ export const AdminDriversView = ({ lang, role }: { lang: Language; role: Role })
           icon={UserRoundSearch}
           title={carriers}
           subtitle={`Track ${carriers.toLowerCase()}, companies, licenses, availability and completed trips.`}
-          actions={<Button onClick={() => setOpen(true)}>Add {carrier.toLowerCase()}</Button>}
+          actions={<HeaderButton onClick={() => setOpen(true)}>Add {carrier.toLowerCase()}</HeaderButton>}
           stats={[
             {
               label: `Verified ${carriers.toLowerCase()}`,

@@ -1,3 +1,4 @@
+import { HeaderButton } from '../ui/HeaderButton';
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BellRing, Building2, CalendarClock, CheckCheck, Handshake, Link2, Plus, RefreshCw, Target, TrendingUp, Trophy, Truck, UserRound } from 'lucide-react';
@@ -84,8 +85,8 @@ export function CrmView({ lang, onSendToTracking,initialDocumentId,initialCompan
   const actions = <>
     {companies.length > 1 && <div className="w-56"><IconSelect value={String(company)} onChange={v => setCompany(Number(v))} icon={Building2} ariaLabel={t('company')} placeholder={t('company')} disabled={busy}
       options={companies.map(c => ({ value: String(c.id), label: c.personal ? t('personalWorkspace') : c.name, icon: Building2 }))} /></div>}
-    {allowed && data?.pantheon && <Button size="sm" variant="outline" disabled={busy} className="gap-1.5" onClick={() => void run(async () => setSyncResult((await send('crm/sync', {})).data))}><RefreshCw className={`h-4 w-4 ${busy ? 'animate-spin' : ''}`} />{t('crm_sync')}</Button>}
-    {allowed && <Button size="sm" className="gap-1.5" onClick={() => setLead({ stage: 'lead', currency: 'BAM', issued_on: today() })}><Plus className="h-4 w-4" />{t('crm_new_lead')}</Button>}
+    {allowed && data?.pantheon && <HeaderButton variant="outline" disabled={busy} onClick={() => void run(async () => setSyncResult((await send('crm/sync', {})).data))}><RefreshCw className={busy ? "animate-spin" : undefined} />{t('crm_sync')}</HeaderButton>}
+    {allowed && <HeaderButton onClick={() => setLead({ stage: 'lead', currency: 'BAM', issued_on: today() })}><Plus />{t('crm_new_lead')}</HeaderButton>}
   </>;
 
   return <div className="space-y-3">

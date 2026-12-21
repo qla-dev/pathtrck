@@ -1,3 +1,4 @@
+import { HeaderButton } from '../ui/HeaderButton';
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { SegmentedControl } from "../ui/SegmentedControl";
 import { useMemo, useState } from "react";
@@ -15,7 +16,6 @@ import { Language, Role, type UserSubscription } from "../../types";
 import { ui } from "../../i18n";
 import { AdminField, AdminFormModal, adminFieldClass } from "./AdminFormModal";
 import { useApiList } from "../../hooks/useApiList";
-import { Button } from "../ui/Button";
 import { PageHeader } from "../ui/PageHeader";
 import { Card } from "../ui/Card";
 import { ServerDataTable, ServerDataTableColumn } from "../ui/ServerDataTable";
@@ -218,11 +218,11 @@ export const AdminCustomersView = ({
               />
               {canManage && (
             <>
-              <Button variant="outline" onClick={onOpenEmailStudio}>
-                <Mail className="mr-2 h-4 w-4" />
+              <HeaderButton variant="outline" onClick={onOpenEmailStudio}>
+                <Mail />
                 Email
-              </Button>
-              <Button onClick={() => setOpen(true)}>Add customer</Button>
+              </HeaderButton>
+              <HeaderButton onClick={() => setOpen(true)}>Add customer</HeaderButton>
             </>
               )}
             </>

@@ -1,3 +1,4 @@
+import { HeaderButton } from '../ui/HeaderButton';
 import { useEffect, useState } from 'react';
 import {
   Sparkles,
@@ -188,18 +189,18 @@ export const UsageView = ({
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-3">
       <PageHeader
         icon={Gauge}
         title={u('usage.title', 'Usage')}
         subtitle={u('usage.subtitle', 'Track how your LenaAI messages are being used this month.')}
         actions={<>
-          <Button variant="outline" size="sm" onClick={onTopUp}>
-            <Zap className="w-4 h-4 mr-2" />{u('payments.quickTopup', 'Quick Top-up')}
-          </Button>
-          <Button variant="outline" size="sm" onClick={onUpgrade}>
-            <ArrowUpCircle className="w-4 h-4 mr-2" />{u('usage.upgradePlan', 'Upgrade Plan')}
-          </Button>
+          <HeaderButton variant="outline" onClick={onTopUp}>
+            <Zap />{u('payments.quickTopup', 'Quick Top-up')}
+          </HeaderButton>
+          <HeaderButton variant="outline" onClick={onUpgrade}>
+            <ArrowUpCircle />{u('usage.upgradePlan', 'Upgrade Plan')}
+          </HeaderButton>
         </>}
       />
 
@@ -208,7 +209,7 @@ export const UsageView = ({
       ) : (
         <>
           {isUnlimited ? (
-            <Card contentClassName="p-5 flex items-center gap-4">
+            <Card contentClassName="flex items-center gap-4">
               <div className="p-3 rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400">
                 <Crown className="w-6 h-6" />
               </div>
@@ -218,7 +219,7 @@ export const UsageView = ({
               </div>
             </Card>
           ) : percentRemaining <= 15 && totalTokens > 0 ? (
-            <Card contentClassName="p-5 flex items-center justify-between flex-wrap gap-4">
+            <Card contentClassName="flex items-center justify-between flex-wrap gap-4">
               <div className="flex items-center gap-4">
                 <div className="p-3 rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400">
                   <Gauge className="w-6 h-6" />
@@ -234,8 +235,8 @@ export const UsageView = ({
 
           {!isUnlimited && (
             <div>
-              <div className="grid md:grid-cols-3 gap-6">
-                <Card contentClassName="p-5">
+              <div className="grid md:grid-cols-3 gap-3">
+                <Card className="shadow-none">
                   <p className="text-xs font-bold uppercase tracking-wider text-slate-500">{u('usage.tokensRemaining', 'Messages Remaining')}</p>
                   <p className="mt-2 text-2xl font-black dark:text-white">
                     {percentRemaining}% <span className="text-sm font-medium text-slate-500">{u('usage.remaining', 'remaining')}</span>
@@ -247,7 +248,7 @@ export const UsageView = ({
                     {remainingTokens.toLocaleString()} / {totalTokens.toLocaleString()} · {u('usage.resets', 'Resets')} {formatDate(subscription?.expires_at)}
                   </p>
                 </Card>
-                <Card contentClassName="p-5">
+                <Card className="shadow-none">
                   <p className="text-xs font-bold uppercase tracking-wider text-slate-500">{u('usage.currentPlan', 'Current Plan')}</p>
                   <div className="mt-2 flex items-center gap-2">
                     <Sparkles className="w-5 h-5 text-primary" />
@@ -255,7 +256,7 @@ export const UsageView = ({
                   </div>
                   <p className="mt-2 text-xs text-slate-500">{totalTokens.toLocaleString()} {u('pricing.lenaTokens', 'LenaAI messages / mo')}</p>
                 </Card>
-                <Card contentClassName="p-5">
+                <Card className="shadow-none">
                   <p className="text-xs font-bold uppercase tracking-wider text-slate-500">{u('usage.renewsIn', 'Renews In')}</p>
                   <div className="mt-2 flex items-center gap-2">
                     <Calendar className="w-5 h-5 text-primary" />
@@ -283,9 +284,9 @@ export const UsageView = ({
             </div>
           </div>
 
-          <div className="grid lg:grid-cols-2 gap-6">
-            <Card title={u('usage.byFeature', 'Usage by Feature')} contentClassName="p-6">
-              <p className="text-xs text-slate-500 -mt-4 mb-4">{u('usage.byFeatureSubtitle', 'Which LenaAI features are using your messages.')}</p>
+          <div className="grid lg:grid-cols-2 gap-3">
+            <Card title={u('usage.byFeature', 'Usage by Feature')}>
+              <p className="text-xs text-slate-500 mb-3">{u('usage.byFeatureSubtitle', 'Which LenaAI features are using your messages.')}</p>
               {(usage?.by_service || []).length === 0 ? (
                 <p className="text-sm text-slate-500">{u('usage.noActivity', 'No LenaAI activity in the last 30 days yet.')}</p>
               ) : (
@@ -320,7 +321,7 @@ export const UsageView = ({
               )}
             </Card>
 
-            <Card title={u('usage.whatUsesTokens', 'What uses LenaAI messages?')} contentClassName="p-6">
+            <Card title={u('usage.whatUsesTokens', 'What uses LenaAI messages?')}>
               <div className="space-y-4">
                 {tips.map((tip, index) => (
                   <div key={index} className="flex items-start gap-3">

@@ -1,3 +1,4 @@
+import { HeaderButton } from '../ui/HeaderButton';
 import {
   Activity,
   AlertTriangle,
@@ -24,7 +25,6 @@ import { Language } from '../../types';
 import { cn } from '../../lib/cn';
 import { formatClockTime } from '../../lib/dates';
 import { trLoadStatus, ui } from '../../i18n';
-import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { PageHeader } from '../ui/PageHeader';
 import { getCompanyOverviewCopy } from './companyOverviewCopy';
@@ -153,7 +153,7 @@ export const CompanyWorkspaceView = ({ lang, onPostLoad }: { lang: Language; onP
   }, [activeLoads, companyInvoices, featureCopy.maintenance, featureCopy.overdue, featureCopy.unassigned, maintenanceVehicles]);
 
   return (
-  <div className="space-y-6" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+  <div className="space-y-3" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
     <PageHeader
       icon={Building2}
       title={copy.title}
@@ -163,9 +163,9 @@ export const CompanyWorkspaceView = ({ lang, onPostLoad }: { lang: Language; onP
         <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">{companyVehicles.length} assets · {activeLoads.length} active loads</span>
       </>}
       actions={onPostLoad && (
-        <Button size="sm" className="rounded-full" onClick={onPostLoad}>
-          <Plus className="mr-1.5 h-4 w-4" />{u('common.postLoad', 'Post Load')}
-        </Button>
+        <HeaderButton onClick={onPostLoad}>
+          <Plus />{u('common.postLoad', 'Post Load')}
+        </HeaderButton>
       )}
       stats={[
         ...copy.stats.map((label, index) => ({ label, value: heroStats[index], icon: Gauge, tone: "bg-primary/10 text-primary" })),
@@ -174,7 +174,7 @@ export const CompanyWorkspaceView = ({ lang, onPostLoad }: { lang: Language; onP
     />
 
     <section className="grid gap-3 xl:grid-cols-12">
-      <Card className="shadow-none xl:col-span-8" contentClassName="p-4" aria-busy={coverageLoading}>
+      <Card className="shadow-none xl:col-span-8" aria-busy={coverageLoading}>
         <div className="flex items-center gap-2"><Globe2 className="h-4 w-4 text-primary" /><div><p className="text-sm font-black dark:text-white">{featureCopy.coverage}</p><p className="text-[11px] text-slate-500">{featureCopy.coverageSub}</p></div>{coverageLoading ? <span aria-hidden="true" className="ml-auto h-6 w-32 shrink-0 rounded-full bg-slate-200 motion-safe:animate-pulse dark:bg-slate-800" /> : <span className="ml-auto rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold text-primary">{destinationCountries.size} {featureCopy.countries}</span>}</div>
         <div className="mt-2 grid min-h-[210px] items-center gap-4 md:grid-cols-[1fr_220px]">
           {coverageLoading ? <>
@@ -194,14 +194,14 @@ export const CompanyWorkspaceView = ({ lang, onPostLoad }: { lang: Language; onP
           </>}
         </div>
       </Card>
-      <Card className="shadow-none xl:col-span-4" contentClassName="p-4">
+      <Card className="shadow-none xl:col-span-4">
         <div className="flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-500" /><p className="text-sm font-black dark:text-white">{featureCopy.alerts}</p>{operationalAlerts.length > 0 && <span className="ml-auto flex h-6 min-w-6 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-black text-white">{operationalAlerts.length}</span>}</div>
         <div className="mt-4 space-y-3">{operationalAlerts.length ? operationalAlerts.map((alert) => <div key={alert.label} className={`flex items-center justify-between rounded-xl p-3 ${alert.tone}`}><span className="flex items-center gap-2 text-sm font-semibold"><CircleAlert className="h-4 w-4" />{alert.label}</span><strong>{alert.value}</strong></div>) : <div className="flex min-h-[150px] flex-col items-center justify-center text-center text-emerald-600"><CheckCircle2 className="mb-2 h-8 w-8"/><p className="text-sm font-bold">{featureCopy.noAlerts}</p></div>}</div>
       </Card>
     </section>
 
     <section className="grid gap-3 xl:grid-cols-12">
-      <Card className="shadow-none xl:col-span-6" contentClassName="p-4">
+      <Card className="shadow-none xl:col-span-6">
         <div className="flex items-center gap-2"><Activity className="h-4 w-4 text-primary" /><div><p className="text-sm font-black dark:text-white">{u('companyDashboard.activityTrend', 'Operations trend')}</p><p className="text-[11px] text-slate-500">{u('companyDashboard.activityTrendSub', 'Loads, tracking events and invoices during the last 7 days')}</p></div></div>
         <div className="mt-3 h-56">
           <ResponsiveContainer width="100%" height="100%">
@@ -219,12 +219,12 @@ export const CompanyWorkspaceView = ({ lang, onPostLoad }: { lang: Language; onP
         </div>
       </Card>
 
-      <Card className="shadow-none xl:col-span-3" contentClassName="p-4">
+      <Card className="shadow-none xl:col-span-3">
         <div className="flex items-center gap-2"><PackageCheck className="h-4 w-4 text-violet-500" /><div><p className="text-sm font-black dark:text-white">{u('companyDashboard.loadPipeline', 'Load pipeline')}</p><p className="text-[11px] text-slate-500">{u('companyDashboard.loadPipelineSub', 'Current loads grouped by status')}</p></div></div>
         <div className="mt-2 h-56"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={loadStatusData} dataKey="value" nameKey="name" innerRadius={48} outerRadius={76} paddingAngle={3}>{loadStatusData.map((item, index) => <Cell key={item.name} fill={chartColors[index % chartColors.length]} />)}</Pie><Tooltip contentStyle={tooltipStyle} itemStyle={{ color: '#e2e8f0' }} labelStyle={{ color: '#e2e8f0' }} /><Legend iconType="circle" wrapperStyle={{ fontSize: '10px', textTransform: 'capitalize' }} /></PieChart></ResponsiveContainer></div>
       </Card>
 
-      <Card className="shadow-none xl:col-span-3" contentClassName="p-4">
+      <Card className="shadow-none xl:col-span-3">
         <div className="flex items-center gap-2"><Truck className="h-4 w-4 text-sky-500" /><div><p className="text-sm font-black dark:text-white">{u('companyDashboard.fleetReadiness', 'Fleet readiness')}</p><p className="text-[11px] text-slate-500">{u('companyDashboard.fleetReadinessSub', 'Vehicles grouped by operational status')}</p></div></div>
         <div className="mt-2 h-56"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={fleetStatusData} dataKey="value" nameKey="name" innerRadius={48} outerRadius={76} paddingAngle={3}>{fleetStatusData.map((item, index) => <Cell key={item.name} fill={['#10b981', '#f59e0b', '#f43f5e', '#64748b'][index % 4]} />)}</Pie><Tooltip contentStyle={tooltipStyle} itemStyle={{ color: '#e2e8f0' }} labelStyle={{ color: '#e2e8f0' }} /><Legend iconType="circle" wrapperStyle={{ fontSize: '10px', textTransform: 'capitalize' }} /></PieChart></ResponsiveContainer></div>
       </Card>
@@ -239,9 +239,9 @@ export const CompanyWorkspaceView = ({ lang, onPostLoad }: { lang: Language; onP
           </div>
           <span className="rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary">{copy.dispatch[2]}</span>
         </div>
-        <div className="mt-5 space-y-3">
+        <div className="mt-3 space-y-3">
           {dispatchRows.map((row) => (
-            <div key={row.id} className="rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
+            <div key={row.id} className="rounded-2xl border border-slate-200 p-3 dark:border-slate-800">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div><p className="font-black text-slate-900 dark:text-white">{row.route}</p><p className="mt-1 text-xs text-slate-500">{row.id} · {row.driver} · {row.vehicle}</p></div>
                 <div className={cn('text-right', lang === 'ar' && 'text-left')}><p className="text-sm font-bold text-primary">ETA {row.eta || copy.statuses[0]}</p><p className="text-xs text-slate-500">{copy.statuses[row.status]}</p></div>
@@ -252,7 +252,7 @@ export const CompanyWorkspaceView = ({ lang, onPostLoad }: { lang: Language; onP
         </div>
       </Card>
 
-      <div className="space-y-6 xl:col-span-4">
+      <div className="space-y-3 xl:col-span-4">
         <Card>
           <div className="flex items-center gap-2"><Gauge className="h-5 w-5 text-primary" /><p className="text-lg font-black dark:text-white">{copy.health[0]}</p></div>
           <div className="mt-4 space-y-3">
@@ -273,11 +273,11 @@ export const CompanyWorkspaceView = ({ lang, onPostLoad }: { lang: Language; onP
     </div>
 
     <section className="grid gap-3 xl:grid-cols-12">
-      <Card className="shadow-none xl:col-span-6" contentClassName="p-4">
+      <Card className="shadow-none xl:col-span-6">
         <div className="flex items-center gap-2"><BarChart3 className="h-4 w-4 text-primary" /><div><p className="text-sm font-black dark:text-white">{u('companyDashboard.transportMix', 'Transport mix')}</p><p className="text-[11px] text-slate-500">{u('companyDashboard.transportMixSub', 'Company loads by transport mode')}</p></div></div>
         <div className="mt-3 h-56"><ResponsiveContainer width="100%" height="100%"><BarChart data={transportData} margin={{ top: 5, right: 10, left: -25, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" opacity={0.35} vertical={false} /><XAxis dataKey="name" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} /><YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} /><Tooltip cursor={false} contentStyle={tooltipStyle} /><Bar dataKey="value" name="Loads" fill="#0ea5e9" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></div>
       </Card>
-      <Card className="shadow-none xl:col-span-6" contentClassName="p-4">
+      <Card className="shadow-none xl:col-span-6">
         <div className="flex items-center gap-2"><CircleDollarSign className="h-4 w-4 text-emerald-500" /><div><p className="text-sm font-black dark:text-white">{u('companyDashboard.valueByStatus', 'Load value by status')}</p><p className="text-[11px] text-slate-500">{u('companyDashboard.valueByStatusSub', 'Combined listed budget across the current pipeline')}</p></div></div>
         <div className="mt-3 h-56"><ResponsiveContainer width="100%" height="100%"><BarChart data={budgetByStatus} layout="vertical" margin={{ top: 0, right: 15, left: 15, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" opacity={0.35} horizontal={false} /><XAxis type="number" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} /><YAxis type="category" dataKey="name" width={90} tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} /><Tooltip cursor={false} contentStyle={tooltipStyle} formatter={(value) => [`EUR ${Number(value).toLocaleString()}`, 'Budget']} /><Bar dataKey="value" name="Budget" fill="#10b981" radius={[0, 6, 6, 0]} /></BarChart></ResponsiveContainer></div>
       </Card>

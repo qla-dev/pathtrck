@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowRight, BadgeDollarSign, Boxes, CalendarDays, ChevronRight, CreditCard, Handshake, Layers3, MapPin, Plane, Scale, Ship, Star, Timer, Train, Truck, Warehouse, Zap } from 'lucide-react';
+import { ArrowRight, BadgeDollarSign, Boxes, CalendarDays, ChevronRight, CreditCard, Handshake, MapPin, Plane, Scale, Ship, Star, Timer, Train, Truck, Warehouse, Zap } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 import { cn } from '../../lib/cn';
@@ -10,108 +10,21 @@ import { getBidState, getOfferLabel } from '../../lib/offerBid';
 import { trGoodsType, trPaymentTerms, ui } from '../../i18n';
 import type { TariffCategory } from '../../services/api';
 import { Language, Load } from '../../types';
-import { hsSectionIconByIndex, hsSectionIndex, hsSectionToneByIndex } from '../modals/scanFieldRows';
+import { LoadCategoryBadges } from './LoadCategoryBadges';
+import { getPickupDisplay, LoadLocationFlag } from './LoadLocationFlag';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 
 export type LoadItemLayout = 'list' | 'grid' | 'map';
-
-type MainCategoryBadgeProps = {
-  label: string;
-  sectionIndex: number;
-  codes: string[];
-  lang: Language;
-};
-
-export const MainCategoryBadge = ({ label, sectionIndex, codes, lang }: MainCategoryBadgeProps) => {
-  const badgeRef = useRef<HTMLSpanElement>(null);
-  const tooltipId = useId();
-  const [tooltip, setTooltip] = useState<{ left: number; top: number; placement: 'above' | 'below' } | null>(null);
-  const CategoryIcon = hsSectionIconByIndex(sectionIndex);
-  const u = (key: string, fallback: string) => ui(lang, key, fallback);
-
-  const showTooltip = () => {
-    const rect = badgeRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const halfWidth = 144;
-    const viewportPadding = 12;
-    const placement = rect.top >= 165 ? 'above' : 'below';
-    setTooltip({
-      left: Math.min(window.innerWidth - halfWidth - viewportPadding, Math.max(halfWidth + viewportPadding, rect.left + rect.width / 2)),
-      top: placement === 'above' ? rect.top - 8 : rect.bottom + 8,
-      placement,
-    });
-  };
-
-  return (
-    <>
-      <span
-        ref={badgeRef}
-        role="button"
-        tabIndex={0}
-        aria-describedby={tooltipId}
-        onMouseEnter={showTooltip}
-        onMouseLeave={() => setTooltip(null)}
-        onFocus={showTooltip}
-        onBlur={() => setTooltip(null)}
-        onClick={(event) => { event.stopPropagation(); setTooltip((current) => current ? null : current); if (!tooltip) showTooltip(); }}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            event.stopPropagation();
-            if (tooltip) setTooltip(null); else showTooltip();
-          }
-        }}
-        className={cn(
-          'flex min-w-0 max-w-full cursor-pointer items-center gap-1 rounded-full border px-2 py-1 text-[10px] font-bold outline-none transition-all hover:-translate-y-px hover:shadow-sm focus-visible:ring-2 focus-visible:ring-primary/40',
-          hsSectionToneByIndex(sectionIndex)
-        )}
-      >
-        <CategoryIcon className="h-3 w-3 shrink-0" />
-        <span className="min-w-0 truncate">{label}</span>
-      </span>
-
-      {tooltip && createPortal(
-        <span
-          id={tooltipId}
-          role="tooltip"
-          className="pointer-events-none fixed z-[500] w-72 rounded-xl bg-slate-950 px-3 py-2.5 text-left text-white shadow-xl dark:border dark:border-slate-700 dark:bg-slate-800"
-          style={{ left: tooltip.left, top: tooltip.top, transform: tooltip.placement === 'above' ? 'translate(-50%, -100%)' : 'translateX(-50%)' }}
-        >
-          {tooltip.placement === 'above'
-            ? <span className="absolute left-1/2 top-full -translate-x-1/2 border-4 border-transparent border-t-slate-950 dark:border-t-slate-800" />
-            : <span className="absolute bottom-full left-1/2 -translate-x-1/2 border-4 border-transparent border-b-slate-950 dark:border-b-slate-800" />}
-          <span className="flex items-center gap-2">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sky-400/15 text-sky-300"><CategoryIcon className="h-4 w-4" /></span>
-            <span className="min-w-0">
-              <span className="block text-[10px] font-black uppercase tracking-wider text-sky-300">{u('tariffs.categories', 'Main category')}</span>
-              <span className="mt-0.5 block text-xs font-semibold leading-4 text-slate-100">{label}</span>
-            </span>
-          </span>
-          <span className="my-2.5 block h-px bg-white/10" />
-          <span className="flex items-start gap-2">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-violet-400/15 text-violet-300"><Layers3 className="h-3.5 w-3.5" /></span>
-            <span className="min-w-0">
-              <span className="block text-[9px] font-black uppercase tracking-wider text-slate-500">{u('HS codes', 'HS codes')}</span>
-              <span className="mt-1 flex flex-wrap gap-1">{codes.map((code) => <span key={code} className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-200">{code}</span>)}</span>
-            </span>
-          </span>
-        </span>,
-        document.body
-      )}
-    </>
-  );
-};
 
 type DetailBadgeProps = {
   label: string;
   tooltipLabel: string;
   icon: LucideIcon;
   tone: string;
-  stretch?: boolean;
 };
 
-const DetailBadge = ({ label, tooltipLabel, icon: Icon, tone, stretch = false }: DetailBadgeProps) => {
+const DetailBadge = ({ label, tooltipLabel, icon: Icon, tone }: DetailBadgeProps) => {
   const badgeRef = useRef<HTMLSpanElement>(null);
   const tooltipId = useId();
   const [tooltip, setTooltip] = useState<{ left: number; top: number; placement: 'above' | 'below' } | null>(null);
@@ -152,8 +65,8 @@ const DetailBadge = ({ label, tooltipLabel, icon: Icon, tone, stretch = false }:
           }
         }}
         className={cn(
-          'flex cursor-pointer items-center gap-1.5 rounded-full border px-2 py-1 text-[10px] font-bold uppercase tracking-wider outline-none transition-all hover:-translate-y-px hover:shadow-sm focus-visible:ring-2 focus-visible:ring-primary/40',
-          stretch ? 'w-full min-w-0' : 'w-auto max-w-full shrink-0',
+          'flex cursor-pointer items-center gap-1 rounded-full border px-1.5 py-1 text-[10px] font-bold uppercase tracking-wide outline-none transition-all hover:-translate-y-px hover:shadow-sm focus-visible:ring-2 focus-visible:ring-primary/40',
+          'max-w-full shrink-0',
           tone
         )}
       >
@@ -249,32 +162,11 @@ export const LoadItem = ({
   const showChevron = load.isNegotiable === false || !bidState.myOffer;
   const isStorage = Boolean(load.forStorage || load.transportType === 'warehouse');
   const TransportIcon = isStorage ? Warehouse : load.transportType === 'air' ? Plane : load.transportType === 'sea' ? Ship : load.transportType === 'rail' ? Train : Truck;
-  const pickupLabel = load.pickup || 'Nije definisano';
+  const pickup = getPickupDisplay(load.pickup, lang);
   const storageRadiusLabel = isStorage && load.storageRadiusKm ? `+${load.storageRadiusKm} km` : '';
   const deliveryLabel = load.delivery || 'Nije definisano';
-  const pickupCountryCode = getCountryCode(load.pickup);
   const deliveryCountryCode = getCountryCode(load.delivery);
   const hasHsCodes = !isStorage && Boolean(load.hsCodes?.length);
-  const mainCategories = Array.from(
-    (load.hsCodes || []).reduce((categories, item) => {
-      const sectionIndex = hsSectionIndex(item.chapterCode || item.code);
-      if (sectionIndex < 0) return categories;
-      const existingCategory = categories.get(sectionIndex);
-      if (existingCategory) {
-        if (!existingCategory.codes.includes(item.code)) existingCategory.codes.push(item.code);
-        return categories;
-      }
-      const catalogCategory = tariffCategories[sectionIndex];
-      if (catalogCategory || item.section) {
-        categories.set(sectionIndex, {
-          id: catalogCategory?.id || String(sectionIndex),
-          label: catalogCategory?.label || item.section || '',
-          codes: [item.code],
-        });
-      }
-      return categories;
-    }, new Map<number, { id: string; label: string; codes: string[] }>()).entries()
-  ).slice(0, 3).map(([sectionIndex, category]) => ({ ...category, sectionIndex }));
   const PriceTermsIcon = load.isNegotiable === false ? BadgeDollarSign : Handshake;
   const priceTermsLabel = load.isNegotiable === false
     ? u('postLoadModal.termsFixed', 'Fixed price')
@@ -310,14 +202,14 @@ export const LoadItem = ({
         hideSource && '[&>div:last-child]:p-4'
       )}
     >
-      <div className="flex min-w-0 items-start justify-between gap-2 sm:gap-4">
-        <div className="flex min-w-0 gap-2 sm:gap-4">
-          <div className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 bg-slate-100 dark:bg-slate-800 rounded-xl flex items-center justify-center group-hover:bg-primary/10 transition-colors">
-            <TransportIcon className="text-slate-500 group-hover:text-primary transition-colors" />
+      <div className="flex min-w-0 items-start justify-between gap-2 sm:gap-3">
+        <div className="flex min-w-0 gap-2 sm:gap-3">
+          <div className="size-9 shrink-0 bg-slate-100 dark:bg-slate-800 rounded-xl flex items-center justify-center group-hover:bg-primary/10 transition-colors">
+            <TransportIcon className="size-5 text-slate-500 group-hover:text-primary transition-colors" />
           </div>
           <div className="min-w-0">
-            <h3 className="truncate font-bold text-sm min-[400px]:text-base sm:text-lg dark:text-white">{load.title}</h3>
-            <p className="text-sm text-slate-500 truncate">
+            <h3 title={load.title} className="truncate font-bold text-sm sm:text-base dark:text-white">{load.title}</h3>
+            <p title={sourceLine} className="text-xs text-slate-500 truncate">
               {sourceLine}
             </p>
           </div>
@@ -354,15 +246,9 @@ export const LoadItem = ({
       </div>
 
       <div className="mt-3 min-w-0 border-y border-slate-100 dark:border-slate-800">
-        <div className="flex min-h-14 items-center py-3">
+        <div className="flex min-h-10 items-center py-1.5">
           {hasHsCodes ? (
-            <div className={cn('w-full gap-2', isGrid ? 'grid grid-cols-2' : 'flex flex-nowrap items-center')}>
-              {mainCategories.length > 0
-                ? mainCategories.slice(0, isGrid ? 2 : 3).map((category) => <MainCategoryBadge key={category.id} label={category.label} sectionIndex={category.sectionIndex} codes={category.codes} lang={lang} />)
-                : Array.from({ length: Math.min(isGrid ? 2 : 3, load.hsCodes?.length || 1) }, (_, index) => (
-                  <span key={index} className="h-6 animate-pulse rounded-full bg-slate-100 dark:bg-slate-800" />
-                ))}
-            </div>
+            <LoadCategoryBadges items={load.hsCodes} catalog={tariffCategories} lang={lang} />
           ) : (
             <span
               className={cn(
@@ -375,16 +261,12 @@ export const LoadItem = ({
           )}
         </div>
         <div className="h-px w-full bg-slate-100 dark:bg-slate-800" />
-        <div className={cn(
-          'min-h-14 min-w-0 items-center gap-2 py-3',
-          isGrid ? cn('grid', isStorage ? 'grid-cols-1' : 'grid-cols-3') : 'flex flex-wrap'
-        )}>
+        <div className="flex min-h-10 min-w-0 flex-wrap items-center gap-1.5 py-1.5">
           <DetailBadge
             icon={isStorage ? CalendarDays : PriceTermsIcon}
             label={isStorage ? (load.isStorageOngoing ? u('feed.storage.ongoing', 'Ongoing') : u('feed.storage.fixedTerm', 'Fixed term')) : priceTermsLabel}
             tooltipLabel={u('home.table.priceTerms', 'Price terms')}
             tone={priceTermsTone}
-            stretch={isGrid}
           />
           {!isStorage && <>
             <DetailBadge
@@ -392,14 +274,12 @@ export const LoadItem = ({
               label={`${load.weight} kg`}
               tooltipLabel={u('home.table.weight', 'Weight')}
               tone="border-slate-300 bg-slate-500/10 text-slate-600 dark:border-slate-600 dark:text-slate-300"
-              stretch={isGrid}
             />
             <DetailBadge
               icon={CreditCard}
               label={paymentTermsLabel}
               tooltipLabel={u('legacy.sidebarFilter.paymentTerms', 'Payment terms')}
               tone={paymentTermsTone}
-              stretch={isGrid}
             />
             {!isGrid && (
               <DetailBadge
@@ -415,13 +295,13 @@ export const LoadItem = ({
 
       {!hideSource && (
         <>
-          <div className={cn('pt-6', isGrid ? 'space-y-6' : 'flex items-center gap-8')}>
-            <div className={cn('flex min-w-0 items-center', isGrid ? 'w-full gap-2' : 'gap-8')}>
+          <div className={cn('pt-2.5', isGrid ? 'space-y-2.5' : 'flex flex-wrap items-center gap-3')}>
+            <div className={cn('flex min-w-0 items-center', isGrid ? 'w-full gap-2' : 'gap-3')}>
               {isStorage ? (
                 <>
                   <div className="flex min-w-0 flex-1 items-center gap-2">
                     <MapPin className="h-4 w-4 shrink-0 text-primary" />
-                    <span className="truncate text-sm font-medium dark:text-slate-300">{load.delivery || pickupLabel}</span>
+                    <span className="truncate text-sm font-medium dark:text-slate-300">{load.delivery || pickup.label}</span>
                     {storageRadiusLabel && (
                       <span className="shrink-0 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-black text-primary">{storageRadiusLabel}</span>
                     )}
@@ -432,8 +312,8 @@ export const LoadItem = ({
               <>
               <div className={cn('flex min-w-0 items-center gap-2', isGrid && 'flex-1')}>
                 <div className="w-2 h-2 min-w-2 min-h-2 rounded-full bg-emerald-500" />
-                {pickupCountryCode && <img src={countryFlagUrl(pickupCountryCode)} alt="" className="h-3 w-[18px] shrink-0 rounded-sm object-cover" />}
-                <span className="truncate text-sm font-medium dark:text-slate-300">{pickupLabel}</span>
+                <LoadLocationFlag countryCode={pickup.countryCode} />
+                <span className="truncate text-sm font-medium dark:text-slate-300">{pickup.label}</span>
               </div>
               <ArrowRight className="w-4 h-4 shrink-0 text-slate-300" />
               <div className={cn('flex min-w-0 items-center gap-2', isGrid && 'flex-1 justify-end text-right')}>
@@ -445,14 +325,14 @@ export const LoadItem = ({
               )}
             </div>
             {isGrid && (
-              <div className="-mx-6 w-[calc(100%+3rem)] border-t border-slate-100 dark:border-slate-800" />
+              <div className="-mx-3 border-t border-slate-100 dark:border-slate-800" />
             )}
-            <div className={cn(isGrid ? 'w-full' : 'ml-auto')}>
+            <div className={cn(isGrid ? 'w-full' : 'ml-auto max-w-full')}>
               <Button
                 size="md"
                 variant="primary"
                 className={cn(
-                  'h-11 min-w-[128px] px-5 font-semibold whitespace-nowrap flex-nowrap',
+                  'min-h-9 min-w-28 max-w-full gap-1 px-3 text-[13px] font-semibold leading-4',
                   isGrid && 'w-full'
                 )}
                 onClick={(event) => {

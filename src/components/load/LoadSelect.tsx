@@ -65,14 +65,14 @@ export function LoadSelect({ value, onChange, options, allLabel, archiveLabel, s
   const choose = (id: string) => { onChange(id); setOpen(false); setQuery('') };
 
   return <div ref={rootRef} className="relative">
-    <button type="button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((current) => !current)} className={cn('flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl border bg-slate-50 px-3 py-1.5 text-left text-sm outline-none transition dark:bg-slate-950 dark:text-white', open ? 'border-primary ring-2 ring-primary/20' : 'border-slate-200 dark:border-slate-800')}>
+    <button type="button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((current) => !current)} className={cn('flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-xl border bg-slate-50 px-3 py-1.5 text-left text-sm outline-none transition dark:bg-slate-950 dark:text-white', open ? 'border-primary ring-2 ring-primary/20' : 'border-slate-200 dark:border-slate-800')}>
       {value === 'archive' ? <Archive className="h-4 w-4 shrink-0 text-amber-500" /> : <Truck className="h-4 w-4 shrink-0 text-primary" />}
       <span className="min-w-0 flex-1 truncate font-bold">{selectedLabel || allLabel || archiveLabel}</span>
       <ChevronDown className={cn('h-4 w-4 shrink-0 text-slate-400 transition', open && 'rotate-180')} />
     </button>
 
     {open && createPortal(<div ref={menuRef} className="fixed z-[300] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900" style={{ left: position.left, top: position.top, width: position.width }}>
-      <div className="border-b border-slate-100 p-3 dark:border-slate-800"><div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 dark:border-slate-700 dark:bg-slate-950"><Search className="h-4 w-4 text-slate-400" /><input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder={searchPlaceholder} className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none dark:text-white" /></div></div>
+      <div className="border-b border-slate-100 p-3 dark:border-slate-800"><div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 dark:border-slate-700 dark:bg-slate-950"><Search className="h-4 w-4 text-slate-400" /><input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder={searchPlaceholder} className="h-9 min-w-0 flex-1 bg-transparent text-sm outline-none dark:text-white" /></div></div>
       <div role="listbox" className="overflow-y-auto p-2" style={{ maxHeight: position.maxHeight }}>
         {!query && allLabel && <Option id="all" label={allLabel} selected={value === 'all'} icon="all" onChoose={choose} />}
         {!query && archiveLabel && <Option id="archive" label={archiveLabel} selected={value === 'archive'} icon="archive" onChoose={choose} />}
@@ -86,5 +86,5 @@ export function LoadSelect({ value, onChange, options, allLabel, archiveLabel, s
 function Option({ id, label, selected, icon, onChoose }: { id: string; label: string; selected: boolean; icon: 'all' | 'archive' | 'load'; onChoose: (id: string) => void }) {
   const [title, ...meta] = label.split(' · ');
   const Icon = icon === 'archive' ? Archive : Truck;
-  return <button type="button" role="option" aria-selected={selected} onClick={() => onChoose(id)} className={cn('flex w-full cursor-pointer items-start gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-sky-50 dark:hover:bg-slate-800', selected && 'bg-sky-50 dark:bg-sky-950/40')}><Icon className={cn('mt-0.5 h-4 w-4 shrink-0', icon === 'archive' ? 'text-amber-500' : 'text-primary')} /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold dark:text-white">{title}</span>{meta.length > 0 && <span className="block truncate text-xs text-slate-500">{meta.join(' · ')}</span>}</span>{selected && <Check className="h-4 w-4 shrink-0 text-emerald-500" />}</button>;
+  return <button type="button" role="option" aria-selected={selected} onClick={() => onChoose(id)} className={cn('flex w-full cursor-pointer items-start gap-2 rounded-lg px-2.5 py-2 text-left transition hover:bg-sky-50 dark:hover:bg-slate-800', selected && 'bg-sky-50 dark:bg-sky-950/40')}><Icon className={cn('mt-0.5 h-4 w-4 shrink-0', icon === 'archive' ? 'text-amber-500' : 'text-primary')} /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold dark:text-white">{title}</span>{meta.length > 0 && <span className="block truncate text-xs text-slate-500">{meta.join(' · ')}</span>}</span>{selected && <Check className="h-4 w-4 shrink-0 text-emerald-500" />}</button>;
 }

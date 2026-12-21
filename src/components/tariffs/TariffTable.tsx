@@ -22,7 +22,7 @@ export const TariffTable = ({ lang, section, chapter, refreshKey }: TariffTableP
     {
       key: 'code',
       header: u('tariffs.table.code', 'Tariff code'),
-      className: 'whitespace-nowrap align-top',
+      className: 'whitespace-nowrap',
       render: (row) => row.code
         ? <span className={cn('font-mono text-xs font-black', row.selectable ? 'text-primary' : 'text-slate-500')}>{row.code}</span>
         : <span className="text-slate-300">—</span>,
@@ -31,14 +31,14 @@ export const TariffTable = ({ lang, section, chapter, refreshKey }: TariffTableP
     {
       key: 'name',
       header: u('tariffs.table.name', 'Description'),
-      className: 'min-w-[360px] align-top',
+      className: 'min-w-[360px]',
       render: (row) => (
         <div className="flex items-start gap-2" style={{ paddingLeft: `${Math.min(8, row.depth ?? 0) * 10}px` }}>
           <span className={cn('mt-0.5 shrink-0 text-sm font-black', row.selectable ? 'text-primary' : 'text-slate-400')}>
             {row.selectable ? '•' : '›'}
           </span>
           <div className="min-w-0">
-            <p className={cn('text-xs leading-5', row.selectable ? 'font-semibold text-slate-700 dark:text-slate-200' : 'font-bold text-slate-500')}>
+            <p title={row.name || row.description} className={cn('max-w-lg truncate text-xs', row.selectable ? 'font-semibold text-slate-700 dark:text-slate-200' : 'font-bold text-slate-500')}>
               {row.name || row.description}
             </p>
             {row.parentCode && (
@@ -54,21 +54,21 @@ export const TariffTable = ({ lang, section, chapter, refreshKey }: TariffTableP
     {
       key: 'section',
       header: u('tariffs.table.section', 'Section'),
-      className: 'max-w-[260px] align-top text-xs leading-5 text-slate-500',
-      render: (row) => <span className="line-clamp-2">{row.section || '—'}</span>,
+      className: 'max-w-[260px] text-xs leading-5 text-slate-500',
+      render: (row) => <span title={row.section || undefined} className="block max-w-56 truncate">{row.section || '—'}</span>,
       exportValue: (row) => row.section,
     },
     {
       key: 'chapter',
       header: u('tariffs.table.chapter', 'Chapter'),
-      className: 'max-w-[220px] align-top text-xs leading-5 text-slate-500',
-      render: (row) => <span className="line-clamp-2">{row.chapterName || '—'}</span>,
+      className: 'max-w-[220px] text-xs leading-5 text-slate-500',
+      render: (row) => <span title={row.chapterName || undefined} className="block max-w-48 truncate">{row.chapterName || '—'}</span>,
       exportValue: (row) => row.chapterName,
     },
     {
       key: 'type',
       header: u('tariffs.table.type', 'Type'),
-      className: 'whitespace-nowrap align-top',
+      className: 'whitespace-nowrap',
       render: (row) => (
         <span className={cn(
           'inline-flex rounded-full border px-2 py-1 text-[10px] font-black uppercase tracking-wider',

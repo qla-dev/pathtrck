@@ -1,3 +1,4 @@
+import { HeaderButton } from '../ui/HeaderButton';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import { MapContainer, Marker, Polyline, TileLayer, useMap, useMapEvents } from 'react-leaflet';
@@ -202,10 +203,10 @@ export const AircraftView = ({ lang }: { lang: Language }) => {
             </div>
             <div className="relative min-w-52 flex-1 sm:max-w-sm">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={u('aircraft.search', 'Callsign, registration, type or hex...')} className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-xs outline-none focus:border-primary dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
+              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={u('aircraft.search', 'Callsign, registration, type or hex...')} className="h-9 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-xs outline-none focus:border-primary dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
             </div>
-            <button type="button" onClick={() => void loadAircraft()} title={u('aircraft.refresh', 'Refresh')} className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:text-primary dark:border-slate-700 dark:text-slate-300"><RefreshCw className="h-4 w-4" /></button>
-            <button type="button" onClick={() => void toggleFullscreen()} title={isFullscreen ? u('map.exitFullscreen', 'Exit fullscreen') : u('map.fullscreen', 'Fullscreen')} aria-label={isFullscreen ? u('map.exitFullscreen', 'Exit fullscreen') : u('map.fullscreen', 'Fullscreen')} className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:text-primary dark:border-slate-700 dark:text-slate-300">{isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
+            <HeaderButton onClick={() => void loadAircraft()} title={u('aircraft.refresh', 'Refresh')} variant="outline" iconOnly aria-label={u('aircraft.refresh', 'Refresh')}><RefreshCw className="h-4 w-4" /></HeaderButton>
+            <HeaderButton onClick={() => void toggleFullscreen()} title={isFullscreen ? u('map.exitFullscreen', 'Exit fullscreen') : u('map.fullscreen', 'Fullscreen')} aria-label={isFullscreen ? u('map.exitFullscreen', 'Exit fullscreen') : u('map.fullscreen', 'Fullscreen')} variant="outline" iconOnly>{isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</HeaderButton>
           </div>
 
       {!query.trim() && <p role="status" className="px-4 py-2 text-xs text-slate-500">{lang === 'bs' ? 'Pretraži za prikaz na mapi.' : lang === 'de' ? 'Suchen, um ein Ergebnis auf der Karte anzuzeigen.' : 'Search to show one result on the map.'}</p>}

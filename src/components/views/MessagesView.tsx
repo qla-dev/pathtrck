@@ -1,3 +1,4 @@
+import { HeaderButton } from '../ui/HeaderButton';
 import { lenaText, getLenaCatalog } from '../../lib/lenaCatalog';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bot, LayoutGrid, MessageCircle, Phone, Pin, Plus, Sparkles, X } from 'lucide-react';
@@ -1046,39 +1047,36 @@ export const MessagesView = ({ lang, onOpenLoad, onBookLoad, onApplyLoadPrefill,
             }}
             headerActionsLeading={(
               <>
-                {callAvailable && <button
-                  type="button"
+                {callAvailable && <HeaderButton
                   onClick={() => { setVoiceMode(false); startLenaCall(); }}
                   aria-label={u('Call Lena', 'Call Lena')}
                   title={showCanvas ? u('Call Lena', 'Call Lena') : undefined}
-                  className={`flex h-9 cursor-pointer items-center gap-2 rounded-full border border-slate-200 bg-slate-100 text-xs font-bold text-slate-600 transition-all hover:border-primary hover:text-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 ${showCanvas ? 'w-9 justify-center px-0' : 'px-3'}`}
+                  variant="secondary" iconOnly={showCanvas}
                 >
                   <Phone className="h-4 w-4" />
                   {!showCanvas && u('Call Lena', 'Call Lena')}
-                </button>}
-                <button
-                  type="button"
+                </HeaderButton>}
+                <HeaderButton
                   onClick={() => void handleNewConversation()}
                   disabled={!user || creatingNewConversation}
                   aria-label={u('New chat', 'New chat')}
                   title={showCanvas ? u('New chat', 'New chat') : undefined}
-                  className={`flex h-9 cursor-pointer items-center gap-2 rounded-full border border-slate-200 bg-slate-100 text-xs font-bold text-slate-600 transition-all hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 ${showCanvas ? 'w-9 justify-center px-0' : 'px-3'}`}
+                  variant="secondary" iconOnly={showCanvas}
                 >
                   <Plus className="h-4 w-4" />
                   {!showCanvas && u('New chat', 'New chat')}
-                </button>
-                {onPinConversation && canPinConversation && <button type="button" onClick={() => void handlePinConversation()} aria-label={u('Pin conversation', 'Pin conversation')} title={showCanvas ? u('Pin conversation', 'Pin conversation') : undefined} className={`flex h-9 cursor-pointer items-center gap-2 rounded-full border border-slate-200 bg-slate-100 text-xs font-bold text-slate-600 transition-all hover:border-primary hover:text-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 ${showCanvas ? 'w-9 justify-center px-0' : 'px-3'}`}><Pin className="h-4 w-4" />{!showCanvas && u('Pin conversation', 'Pin conversation')}</button>}
+                </HeaderButton>
+                {onPinConversation && canPinConversation && <HeaderButton onClick={() => void handlePinConversation()} aria-label={u('Pin conversation', 'Pin conversation')} title={showCanvas ? u('Pin conversation', 'Pin conversation') : undefined} variant="secondary" iconOnly={showCanvas}><Pin className="h-4 w-4" />{!showCanvas && u('Pin conversation', 'Pin conversation')}</HeaderButton>}
                 {canEnterCanvas && (
-                  <button
-                    type="button"
+                  <HeaderButton
                     onClick={handlePrepareLoad}
                     aria-label={showCanvas ? u('Hide draft panel', 'Hide draft panel') : u('Draft panel', 'Draft panel')}
-                    className={`relative flex h-9 items-center gap-2 rounded-full border text-xs font-bold transition-all cursor-pointer ${showCanvas ? 'w-9 justify-center px-0 border-primary bg-primary text-white' : 'px-3 border-slate-200 bg-slate-100 text-slate-600 hover:border-primary hover:text-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'}`}
+                    variant={showCanvas ? "primary" : "secondary"} iconOnly={showCanvas} className="relative"
                   >
                     {showCanvas ? <X className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
                     {!showCanvas && u('Draft panel', 'Draft panel')}
                     {collectedFieldCount > 0 && <span className="absolute -top-2 -right-2 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-primary px-1 text-[10px] font-black text-white dark:border-slate-900">{collectedFieldCount}</span>}
-                  </button>
+                  </HeaderButton>
                 )}
               </>
             )}

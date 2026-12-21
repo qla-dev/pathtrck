@@ -1,17 +1,15 @@
+import { HeaderButton } from '../ui/HeaderButton';
 import { registryLabel } from '../fleet/vehicleRegistry';
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Plus,
   Truck,
-  Plane,
-  Ship,
   CheckCircle2,
   Settings,
   BarChart3,
   ShieldCheck,
   ChevronRight,
-  Map as MapIcon,
   Gauge,
   FileArchive,
   FileText,
@@ -25,12 +23,11 @@ import {
 import { ResponsiveContainer, AreaChart, BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, Area, Line, PieChart, Pie, Cell, Legend } from 'recharts';
 import { Language, Role } from '../../types';
 import { isCompanyOperationsRole } from '../../lib/roles';
-import { ui, trFuelType, trVehicleStatus } from '../../i18n';
+import { ui } from '../../i18n';
 import { cn } from '../../lib/cn';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { PageHeader } from '../ui/PageHeader';
-import { DataTable } from '../ui/DataTable';
 import { api } from '../../services/api';
 import { RegisterVehicleModal } from '../modals/RegisterVehicleModal';
 import { AddressMapModal } from '../maps/AddressMapModal';
@@ -40,44 +37,15 @@ import { IconSelect } from '../ui/IconSelect';
 import { FleetWorkspace, type FleetOperationSection } from '../fleet/FleetWorkspace';
 import { useFleetScope } from '../fleet/FleetOperationsPanel';
 import { useFleetDepotOptions } from '../fleet/useFleetDepotOptions';
-import { VehicleIllustration } from '../fleet/VehicleIllustration';
-import { capacityUsedPercent, FleetCapacitySlider, type FleetLoadTotals } from '../fleet/FleetCapacitySlider';
+import { FleetVehicleTable, vehicleTypeIcon, type FleetVehicle, type TransportType } from '../fleet/FleetVehicleTable';
+import { FleetCapacitySlider, type FleetLoadTotals } from '../fleet/FleetCapacitySlider';
 import { SegmentedControl } from '../ui/SegmentedControl';
-import { fleetCopy, statusKey } from '../fleet/fleetCopy';
+import { fleetCopy } from '../fleet/fleetCopy';
 
-type TransportType = 'truck' | 'aircraft' | 'ship';
 type FleetSection = 'vehicles' | 'documents' | 'statistics' | FleetOperationSection;
 const OPERATION_SECTIONS = ['handovers', 'obligations', 'damages', 'depots'] as const;
 const isOperationSection = (value: FleetSection): value is FleetOperationSection =>
   OPERATION_SECTIONS.some(section => section === value);
-
-type FleetVehicle = {
-  id: string;
-  transportType: TransportType;
-  systemName: string;
-  model: string;
-  plate: string;
-  status: 'Active' | 'Maintenance' | 'Idle';
-  fuel: string;
-  fuelType: string;
-  trailer: string;
-  tailLift: string;
-  nextService: string;
-  location: [number, number];
-  category: string;
-  bodyType: string;
-  capacity: string;
-  volume: string;
-  configuration: string;
-  capacityKg: number;
-  volumeM3: number;
-  ownershipType: string;
-  companyId?: string;
-  companyName?: string;
-  /** Someone else's truck, listed because it is carrying one of this company's loads right now. */
-  external?: boolean;
-  source?: Record<string, unknown>;
-};
 
 /** The superadmin's company picker value for vehicles that belong to no company. */
 const NO_COMPANY = 'none';
@@ -361,11 +329,6 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
   const capacityData = vehicles.slice(0, 8).map((vehicle) => ({ name: vehicle.plate || vehicle.systemName, capacity: vehicle.capacityKg, volume: vehicle.volumeM3 }));
   const chartTooltip = { borderRadius: '12px', border: '1px solid #334155', background: '#0f172a', color: '#e2e8f0', fontSize: '12px' };
 
-  const vehicleTypeIcon = {
-    truck: Truck,
-    aircraft: Plane,
-    ship: Ship,
-  };
   const selectedArchiveVehicle = vehicles.find((vehicle) => vehicle.id === archiveVehicleId);
   const ownershipLabel = (value: string) => ({
     owned: u('fleet.ownership.owned', 'Owned vehicle'),
@@ -429,22 +392,20 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
         title={isPlatformAdmin ? fleetCopy(lang)('Globalna flota') : u('fleet.title', 'My Fleet')}
         subtitle={u('fleet.subtitle', 'Manage and monitor your vehicle assets')}
         actions={
-          <div className="flex max-w-full min-w-0 flex-wrap items-center justify-end gap-2">
-            <div className="max-w-full min-w-0">
-              <SegmentedControl
-                label={u('fleet.title', 'My Fleet')}
-                wrap
-                value={fleetSection}
-                onChange={changeSection}
-                options={sectionOptions}
-              />
-            </div>
+          <>
+            <SegmentedControl
+              label={u('fleet.title', 'My Fleet')}
+              wrap
+              value={fleetSection}
+              onChange={changeSection}
+              options={sectionOptions}
+            />
             {(!fleetContext || can('create')) && !isWorkshop && (
-              <Button className="shrink-0 rounded-full" onClick={openAddVehicle}>
-                <Plus className="mr-2 h-4 w-4" />{u('fleet.addVehicle', 'Add Vehicle')}
-              </Button>
+              <HeaderButton onClick={openAddVehicle}>
+                <Plus />{u('fleet.addVehicle', 'Add Vehicle')}
+              </HeaderButton>
             )}
-          </div>
+          </>
         }
         filters={operationSection === 'depots' ? undefined : depotFilters}
         activeFilter={activeDepot}
@@ -511,8 +472,10 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
         </Card>
       </section>}
 
-      {fleetSection === 'vehicles' && (
-        <FleetCapacitySlider lang={lang} vehicles={vehicles} totals={vehicleLoads} />
+      {fleetSection === 'vehicles' && vehicles.length > 0 && (
+        <div className="px-1.5">
+          <FleetCapacitySlider lang={lang} vehicles={vehicles} totals={vehicleLoads} />
+        </div>
       )}
 
       {fleetSection === 'statistics' && <div className="grid gap-3 lg:grid-cols-3">
@@ -570,162 +533,20 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
         </Card>
       </div>}
 
-      {fleetSection === 'vehicles' && <Card contentClassName="p-0">
-        <div className="overflow-x-auto">
-          <DataTable>
-            <thead>
-              <tr className="border-b border-slate-200 text-left text-xs uppercase text-slate-500 dark:border-slate-800">
-                <th className="p-3">{u('fleet.table.vehicle', 'Vehicle')}</th>
-                <th className="p-3">{u('fleet.table.licensePlate', 'Registry / Plate')}</th>
-                <th className="p-3">{u('fleet.table.fuelType', 'Fuel Type')}</th>
-                <th className="p-3">{u('fleet.table.trailer', 'Trailer')}</th>
-                <th className="p-3">{u('fleet.table.tailLift', 'Tail Lift')}</th>
-                <th className="p-3">{u('fleet.table.status', 'Status')}</th>
-                <th className="p-3">{u('tracking.capacity', 'Capacity')}</th>
-                <th className="p-3">{u('tracking.utilisation', 'Utilisation')}</th>
-                <th className="p-3">{u('fleet.table.fuelLevel', 'Fuel Level')}</th>
-                <th className="p-3">{u('fleet.table.nextService', 'Next Service')}</th>
-                <th className="p-3">{u('Action', 'Action')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {vehicles.map((v) => {
-                const Icon = vehicleTypeIcon[v.transportType];
-                const company = Number(v.companyId);
-                const canOpenDetail = !v.external && fleetScope.companies.some(option => option.id === company);
-                const preview = v.transportType === 'truck' && v.source ? (
-                  <VehicleIllustration compact vehicle={v.source} label={t('Generički prikaz vozila')} />
-                ) : (
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-800">
-                    <Icon className="h-4 w-4 text-slate-500" />
-                  </div>
-                );
-                return (
-                  <tr key={v.id} className="border-b border-slate-100 transition-colors last:border-0 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900/50">
-                    <td className="p-3">
-                      <div className="flex items-center gap-3">
-                        {preview}
-                        <div className="min-w-0">
-                          {canOpenDetail ? (
-                            <button type="button" className="cursor-pointer whitespace-nowrap text-left font-bold text-primary hover:underline"
-                              onClick={() => openVehicle(company, Number(v.id))}>
-                              {v.systemName}
-                            </button>
-                          ) : (
-                            <p className="truncate font-bold dark:text-white">{v.systemName}</p>
-                          )}
-                          <p className="truncate text-xs text-slate-500">{v.model}</p>
-                          {isPlatformAdmin && (
-                            <p className="flex items-center gap-1 truncate text-[11px] font-bold text-primary">
-                              <Building2 className="h-3 w-3 shrink-0" />{v.companyName || u('fleet.noCompany', 'No company')}
-                            </p>
-                          )}
-                          {v.external && (
-                            <p className="mt-0.5 inline-flex max-w-full items-center gap-1 truncate rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-black uppercase text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
-                              <Handshake className="h-3 w-3 shrink-0" />
-                              {u('fleet.partnerVehicle', 'Partner vehicle')}
-                              {v.source?.owner && typeof v.source.owner === 'object' ? ` · ${String((v.source.owner as Record<string, unknown>).name || '')}` : ''}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    </td>
-                    <td className="p-3 text-sm text-slate-500 font-mono">{v.plate}</td>
-                    <td className="p-3 text-sm text-slate-500">{trFuelType(lang, v.fuelType)}</td>
-                    <td className="p-3 text-sm text-slate-500">{v.trailer}</td>
-                    <td className="p-3 text-sm text-slate-500">{v.tailLift}</td>
-                    <td className="p-3">
-                      <span
-                        className={cn(
-                          'px-2 py-1 rounded-full text-[10px] font-bold uppercase',
-                          v.status === 'Active'
-                            ? 'bg-emerald-100 text-emerald-600'
-                            : v.status === 'Maintenance'
-                              ? 'bg-amber-100 text-amber-600'
-                              : 'bg-slate-100 text-slate-600'
-                        )}
-                      >
-                        {fleetCopy(lang)(statusKey[String(v.source?.status||'')]||'')||trVehicleStatus(lang, v.status)}
-                      </span>
-                    </td>
-                    <td className="p-3 text-sm text-slate-500">
-                      <p className="font-bold text-slate-700 dark:text-slate-200">{v.capacity}</p>
-                      <p className="text-xs">{v.volume}</p>
-                    </td>
-                    <td className="p-3">
-                      {(() => {
-                        const carried = vehicleLoads ? vehicleLoads[v.id] ?? { weightKg: 0, loads: 0 } : null;
-                        const percentage = capacityUsedPercent(carried?.weightKg, v.capacityKg);
-                        const fill = percentage ?? 0;
-                        return (
-                          <div className="min-w-[120px]">
-                            <div className="flex items-center gap-2">
-                              <div className="h-1.5 max-w-[70px] flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                                <div
-                                  className={cn('h-full rounded-full', fill >= 90 ? 'bg-red-500' : fill >= 70 ? 'bg-amber-500' : 'bg-primary')}
-                                  style={{ width: `${fill}%` }}
-                                />
-                              </div>
-                              <span className="text-xs font-bold dark:text-white">{percentage === null ? '—' : `${percentage}%`}</span>
-                            </div>
-                            <p className="mt-1 text-xs text-slate-500">
-                              {carried ? `${carried.weightKg.toLocaleString()} kg · ${carried.loads} ${u('tracking.activeLoads', 'active loads')}` : '—'}
-                            </p>
-                          </div>
-                        );
-                      })()}
-                    </td>
-                    <td className="p-3">
-                      <div className="flex items-center gap-2">
-                        <div className="flex-1 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden max-w-[60px]">
-                          <div
-                            className={cn('h-full rounded-full', parseInt(v.fuel, 10) < 30 ? 'bg-red-500' : 'bg-primary')}
-                            style={{ width: v.fuel }}
-                          />
-                        </div>
-                        <span className="text-xs font-bold dark:text-white">{v.fuel}</span>
-                      </div>
-                    </td>
-                    <td className="p-3 text-sm text-slate-500">{v.nextService}</td>
-                    <td className="p-3">
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setMapVehicle(v)}
-                          title={u('fleet.openVehicleMap', 'Open vehicle map')}
-                          aria-label={u('fleet.openVehicleMap', 'Open vehicle map')}
-                          className="cursor-pointer rounded-lg bg-slate-100 p-2 transition hover:text-primary dark:bg-slate-800"
-                        >
-                          <MapIcon className="w-4 h-4" />
-                        </button>
-                        {canOpenDetail && !isWorkshop && (
-                          <button type="button" title={t('Primopredaje')} aria-label={t('Primopredaje')}
-                            onClick={() => openVehicleLog('handovers', company, Number(v.id))}
-                            className="cursor-pointer rounded-lg bg-slate-100 p-2 hover:text-primary dark:bg-slate-800">
-                            <Handshake className="h-4 w-4" />
-                          </button>
-                        )}
-                        {/* A partner's truck can be followed here, not edited. */}
-                        {!v.external && (
-                          <button
-                            type="button"
-                            onClick={() => openEditVehicle(v)}
-                            title={u('fleet.editVehicleTitle', 'Edit vehicle')}
-                            aria-label={u('fleet.editVehicleTitle', 'Edit vehicle')}
-                            className="cursor-pointer rounded-lg bg-slate-100 p-2 transition hover:text-primary dark:bg-slate-800"
-                          >
-                            <Settings className="w-4 h-4" />
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </DataTable>
-        </div>
-      </Card>}
+      {fleetSection === 'vehicles' && (
+        <FleetVehicleTable
+          lang={lang}
+          vehicles={vehicles}
+          vehicleLoads={vehicleLoads}
+          showCompany={isPlatformAdmin}
+          isWorkshop={isWorkshop}
+          companies={fleetScope.companies}
+          openVehicle={openVehicle}
+          openVehicleLog={openVehicleLog}
+          setMapVehicle={setMapVehicle}
+          openEditVehicle={openEditVehicle}
+        />
+      )}
 
       {fleetSection === 'documents' && (
         <div className="space-y-3">

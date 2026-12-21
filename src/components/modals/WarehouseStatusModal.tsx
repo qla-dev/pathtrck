@@ -513,7 +513,7 @@ export const WarehouseStatusModal = ({ open, lang, warehouseId, onClose }: Wareh
                                     <tr key={`${text(row.load_id, 'x')}-${index}`} className="border-b border-slate-100 last:border-b-0 dark:border-slate-800">
                                       <td className="p-3">
                                         <p className="font-bold text-slate-900 dark:text-white">{text(load?.title || row.description, u('warehouseStatus.unlinkedStock', 'Unlinked stock'))}</p>
-                                        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500">
+                                        <p className="mt-0.5 flex items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500">
                                           {load?.id ? <span>#{text(load.id)}</span> : null}
                                           {text(load?.goods_type, '') && <span>{text(load?.goods_type)}</span>}
                                           {text(load?.cargo_type, '') && <span>{text(load?.cargo_type)}</span>}

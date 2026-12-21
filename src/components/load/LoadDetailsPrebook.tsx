@@ -36,7 +36,7 @@ import {
 import { RouteMapModal } from '../maps/RouteMapModal';
 import { RoutePreviewMap } from '../maps/RoutePreviewMap';
 import { cn } from '../../lib/cn';
-import { estimateLoadDistanceKm, getPlaceCoord } from '../../lib/loadGeo';
+import { estimateLoadDistanceKm, getCountryCode, getPlaceCoord } from '../../lib/loadGeo';
 import {
   createEmptyOfferDraft,
   getBidState,
@@ -56,6 +56,9 @@ import { Role } from '../../types';
 import { isCompanyOperationsRole } from '../../lib/roles';
 import { api, ApiError } from '../../services/api';
 import { ui } from '../../i18n';
+import { getPickupDisplay, LoadLocationFlag } from './LoadLocationFlag';
+import { Card } from '../ui/Card';
+import { LoadInfoTile } from './LoadInfoTile';
 import { Button } from '../ui/Button';
 import { LoadStatusPicker } from './LoadStatusPicker';
 import { LoadOverview } from './LoadOverview';
@@ -143,13 +146,6 @@ const escapeHtml = (value: string) => value
   .replaceAll('"', '&quot;')
   .replaceAll("'", '&#039;');
 
-const getCountryCode = (location: string) => {
-  const countryCode = location.split(',').at(-1)?.trim().toUpperCase() || '';
-  return /^[A-Z]{2}$/.test(countryCode) ? countryCode : '';
-};
-
-const countryFlagUrl = (countryCode: string) => `https://flagcdn.com/w40/${countryCode.toLowerCase()}.png`;
-
 // One stop on the vertical route timeline, the same shape the post-load form uses for its route
 // column - icon rail on the left, dashed line running down to the next stop.
 const RouteStop = ({ icon: Icon, tone, label, value, address, countryCode, note, last = false }: {
@@ -172,33 +168,11 @@ const RouteStop = ({ icon: Icon, tone, label, value, address, countryCode, note,
     <div className={cn('min-w-0', !last && 'pb-3')}>
       <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">{label}</p>
       <p className="flex items-center gap-1.5 truncate text-sm font-bold text-slate-900 dark:text-white">
-        {countryCode && <img src={countryFlagUrl(countryCode)} alt="" className="h-3 w-[18px] shrink-0 rounded-sm object-cover" />}
+        {countryCode !== undefined && <LoadLocationFlag countryCode={countryCode} />}
         <span className="truncate">{value}</span>
       </p>
       {address && <p className="mt-0.5 truncate text-[10px] font-medium text-slate-500 dark:text-slate-400">{address}</p>}
       {note && <p className="mt-0.5 truncate text-[10px] text-slate-400">{note}</p>}
-    </div>
-  </div>
-);
-
-// Compact key/value tile shared by the snapshot, financial and cargo blocks - one padding scale
-// for the whole modal instead of every block picking its own.
-const InfoTile = ({ icon: Icon, label, value, tone = 'text-primary', surface = 'bg-primary/10' }: {
-  icon?: typeof MapPin;
-  label: string;
-  value: string;
-  tone?: string;
-  surface?: string;
-}) => (
-  <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-950">
-    {Icon && (
-      <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', surface, tone)}>
-        <Icon className="h-4 w-4" />
-      </span>
-    )}
-    <div className="min-w-0">
-      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{label}</p>
-      <p className="truncate text-sm font-bold text-slate-900 dark:text-white" title={value}>{value}</p>
     </div>
   </div>
 );
@@ -493,18 +467,17 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
   if (!load) return null;
 
   const goodsNote = getGoodsNote(load.goodsType, u);
-  const pickupLabel = load.pickup || 'Nije definisano';
+  const pickup = getPickupDisplay(load.pickup, lang);
   const deliveryLabel = load.delivery || 'Nije definisano';
   // A saved street pin is best, but city-only loads must still be routable. The city-centre
   // fallback is the same coordinate source used to calculate the displayed distance.
-  const pickupRoutePosition = load.pickupPosition ?? (load.pickup ? getPlaceCoord(load.pickup) : undefined);
+  const pickupRoutePosition = load.pickupPosition ?? (pickup.hasLocation ? getPlaceCoord(load.pickup) : undefined);
   const deliveryRoutePosition = load.deliveryPosition ?? (load.delivery ? getPlaceCoord(load.delivery) : undefined);
-  const routeDistanceKm = load.pickup && load.delivery ? estimateLoadDistanceKm(load.pickup, load.delivery) : 0;
+  const routeDistanceKm = pickup.hasLocation && load.delivery ? estimateLoadDistanceKm(load.pickup, load.delivery) : 0;
   const canShowRouteMap = Boolean(pickupRoutePosition && deliveryRoutePosition);
   const trackingLabel = load.trackingNumber || '—';
   const loadCurrency = load.price.split(' ')[0] || 'EUR';
   const cargoValueLabel = load.cargoValue ? `${loadCurrency} ${load.cargoValue.toLocaleString()}` : '—';
-  const pickupCountryCode = getCountryCode(load.pickup);
   const deliveryCountryCode = getCountryCode(load.delivery);
   const bookingStatusLabel = load.bookingStatus
     ? u(`booking.status.${load.bookingStatus}`, load.bookingStatus.replaceAll('_', ' ').replace(/^./, (letter) => letter.toUpperCase()))
@@ -568,13 +541,13 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
     : load.price;
   const bookingSummary = (
     <div className="grid grid-cols-2 gap-2">
-      <div className="rounded-xl border border-primary/15 bg-primary/5 p-3">
+      <div className="rounded-xl border border-primary/15 bg-primary/5 px-2.5 py-1.5">
         <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-slate-500"><Coins className="h-3.5 w-3.5 text-primary" />{actionPriceLabel}</div>
-        <p className="mt-1 truncate text-base font-black text-primary">{actionPriceValue}</p>
+        <p className="mt-0.5 break-words text-sm font-black text-primary">{actionPriceValue}</p>
       </div>
-      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-950/60">
+      <div className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 dark:border-slate-700 dark:bg-slate-950/60">
         <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-slate-500"><CalendarClock className="h-3.5 w-3.5 text-primary" />{u('reservation.payment', 'Payment')}</div>
-        <p className="mt-1 truncate text-sm font-bold text-slate-800 dark:text-white">{paymentTermsLabel}</p>
+        <p className="mt-0.5 break-words text-sm font-bold text-slate-800 dark:text-white">{paymentTermsLabel}</p>
       </div>
     </div>
   );
@@ -627,14 +600,18 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
           exit={{ opacity: 0, y: 16, scale: 0.996 }}
           transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
         >
-          <div className="h-[76px] shrink-0 border-b border-slate-200 bg-white px-5 md:px-8 dark:border-slate-800 dark:bg-slate-900 flex items-center justify-between gap-3">
-            <div className="min-w-0">
+          <div className="min-h-14 shrink-0 flex-wrap border-b border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900 flex items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
               <p className="text-[10px] font-black uppercase tracking-[0.16em] text-emerald-600 leading-none">
                 {u('legacy.loadDetails.loadDetails', 'Load Details')}
               </p>
-              <h2 className="mt-0.5 flex min-w-0 items-baseline gap-1.5 text-base font-black leading-tight dark:text-white md:text-lg">
-                <span className="truncate text-slate-950 dark:text-white">{pickupLabel}</span>
-                <span className="shrink-0 text-primary">→</span>
+              <h2 className="mt-0.5 flex min-w-0 items-baseline gap-1.5 text-sm font-black leading-tight dark:text-white sm:text-base">
+                {(!isStorage || pickup.hasLocation) && (
+                  <>
+                    <span className="truncate text-slate-950 dark:text-white">{pickup.label}</span>
+                    <span className="shrink-0 text-primary">→</span>
+                  </>
+                )}
                 <span className="truncate text-slate-950 dark:text-white">{deliveryLabel}</span>
                 <span className="hidden shrink-0 font-mono text-xs font-bold text-slate-400 sm:inline">#{trackingLabel}</span>
               </h2>
@@ -645,7 +622,7 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                   <button
                     type="button"
                     onClick={() => setOffersOpen(true)}
-                    className="relative hidden h-10 w-40 cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary/30 bg-primary/5 px-3 text-xs font-bold text-primary transition-all hover:bg-primary/10 sm:inline-flex"
+                    className="relative hidden h-9 cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary/30 bg-primary/5 px-3 text-xs font-bold text-primary transition-all hover:bg-primary/10 sm:inline-flex"
                   >
                     <UsersRound className="h-4 w-4 shrink-0" />
                     <span>{u('View offers', 'View offers')}</span>
@@ -655,7 +632,7 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                     type="button"
                     onClick={() => setOffersOpen(true)}
                     aria-label={u('View offers', 'View offers')}
-                    className="relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-primary/30 bg-primary/5 text-primary transition-all hover:bg-primary/10 sm:hidden"
+                    className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-primary/30 bg-primary/5 text-primary transition-all hover:bg-primary/10 sm:hidden"
                   >
                     <UsersRound className="h-5 w-5" />
                     <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-black text-white">{offers.length}</span>
@@ -667,7 +644,7 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                   <button
                     type="button"
                     onClick={() => onEdit?.(load)}
-                    className="hidden h-10 w-40 cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary/30 bg-primary/5 px-3 text-xs font-bold text-primary transition-all hover:bg-primary/10 lg:inline-flex"
+                    className="hidden h-9 cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary/30 bg-primary/5 px-3 text-xs font-bold text-primary transition-all hover:bg-primary/10 lg:inline-flex"
                   >
                     <Pencil className="h-4 w-4 shrink-0" />
                     <span>{u('Edit load', 'Edit load')}</span>
@@ -676,7 +653,7 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                     type="button"
                     onClick={() => onEdit?.(load)}
                     aria-label={u('Edit load', 'Edit load')}
-                    className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border border-primary/30 bg-primary/5 text-primary transition-all hover:bg-primary/10 lg:hidden"
+                    className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-primary/30 bg-primary/5 text-primary transition-all hover:bg-primary/10 lg:hidden"
                   >
                     <Pencil className="h-5 w-5" />
                   </button>
@@ -685,7 +662,7 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
               <button
                 type="button"
                 onClick={() => setLenaOpen(true)}
-                className="hidden sm:inline-flex h-10 items-center gap-2 rounded-xl border border-primary/30 bg-primary/5 px-3 text-xs font-bold text-primary transition-all hover:bg-primary/10 cursor-pointer"
+                className="hidden sm:inline-flex h-9 items-center gap-2 rounded-xl border border-primary/30 bg-primary/5 px-3 text-xs font-bold text-primary transition-all hover:bg-primary/10 cursor-pointer"
               >
                 <Sparkles className="w-4 h-4" />
                 {u('Ask LenaAI about this Load', 'Ask LenaAI about this Load')}
@@ -694,7 +671,7 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                 type="button"
                 onClick={() => setLenaOpen(true)}
                 aria-label={u('Ask LenaAI about this Load', 'Ask LenaAI about this Load')}
-                className="sm:hidden h-10 w-10 rounded-xl border border-primary/30 bg-primary/5 text-primary flex items-center justify-center hover:bg-primary/10 transition-all cursor-pointer"
+                className="sm:hidden h-9 w-9 rounded-xl border border-primary/30 bg-primary/5 text-primary flex items-center justify-center hover:bg-primary/10 transition-all cursor-pointer"
               >
                 <Sparkles className="w-5 h-5" />
               </button>
@@ -706,7 +683,7 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                     isChanging={statusChanging}
                     onChange={(status) => void changeStatus(status)}
                     availableStatuses={['Posted', 'Booked', 'In delivery', 'Pending', 'Cancelled']}
-                    className="hidden w-44 lg:block [&_button]:h-10"
+                    className="hidden w-40 lg:block [&_button]:h-9"
                   />
                   <LoadStatusPicker
                     compact
@@ -722,30 +699,30 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
               <button
                 type="button"
                 onClick={requestClose}
-                className="h-10 w-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 flex items-center justify-center hover:border-primary hover:text-primary transition-all cursor-pointer"
+                className="h-9 w-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 flex items-center justify-center hover:border-primary hover:text-primary transition-all cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-3 md:p-5">
-            <div className="mx-auto max-w-[1440px] space-y-3">
-              <div className="grid xl:grid-cols-12 gap-4">
-                <div className="xl:col-span-8">
-                  <div className="grid h-full content-between gap-2 sm:grid-cols-2 xl:grid-cols-4">
-                    <InfoTile icon={Building2} label={u('legacy.loadDetails.postedBy', 'Posted by')} value={load.author || '—'} />
-                    <InfoTile icon={CalendarDays} label={u('legacy.loadDetails.postedDate', 'Posted date')} value={formatLoadDate(load.date)} />
-                    <InfoTile icon={Box} label={u('legacy.loadDetails.goodsType', 'Goods type')} value={load.goodsType || 'General'} />
-                    <InfoTile icon={CalendarClock} label={u('legacy.loadDetails.latestEta', 'Latest ETA')} value={formatLoadDate(load.eta)} />
-                    <InfoTile icon={Weight} label={u('legacy.loadDetails.cargoWeight', 'Cargo Weight')} value={`${load.weight} kg`} />
-                    <InfoTile icon={Ruler} label={u('legacy.loadDetails.dimensions', 'Dimensions')} value={[load.length, load.width, load.height].every((value) => value != null) ? `${load.length} × ${load.width} × ${load.height} m` : u('legacy.loadDetails.notSpecified', 'Not specified')} />
-                    <InfoTile icon={Package} label={u('postLoadModal.unitCount', 'Quantity')} value={load.pallets ? String(load.pallets) : u('legacy.loadDetails.notSpecified', 'Not specified')} />
-                    <InfoTile icon={Box} label={u('postLoadModal.volume', 'Volume')} value={load.volume ? `${load.volume} m³` : u('legacy.loadDetails.notSpecified', 'Not specified')} />
-                    <InfoTile icon={Thermometer} label={u('legacy.loadDetails.temperature', 'Temperature')} value={load.temperatureMin != null || load.temperatureMax != null ? `${load.temperatureMin ?? '—'}° to ${load.temperatureMax ?? '—'}°C` : 'Ambient'} />
-                    <InfoTile icon={ShieldCheck} label={u('legacy.loadDetails.handling', 'Handling')} value={load.loadingMethods?.length ? load.loadingMethods.join(', ') : load.isFragile ? 'Fragile cargo' : 'Standard handling'} />
-                    <InfoTile icon={Zap} label={u('legacy.loadDetails.priority', 'Priority')} value={`${load.urgency || 'Standard'}${load.adrClass ? ` · ADR ${load.adrClass}` : ''}`} />
-                    <InfoTile
+          <div className="@container/details flex-1 overflow-y-auto p-3">
+            <div className="mx-auto max-w-[1600px] space-y-3">
+              <div className="grid gap-3 @5xl/details:grid-cols-12">
+                <div className="min-w-0 @5xl/details:col-span-8">
+                  <div className="grid grid-cols-2 gap-2 @lg/details:grid-cols-3 @3xl/details:grid-cols-4">
+                    <LoadInfoTile icon={Building2} label={u('legacy.loadDetails.postedBy', 'Posted by')} value={load.author || '—'} />
+                    <LoadInfoTile icon={CalendarDays} label={u('legacy.loadDetails.postedDate', 'Posted date')} value={formatLoadDate(load.date)} />
+                    <LoadInfoTile icon={Box} label={u('legacy.loadDetails.goodsType', 'Goods type')} value={load.goodsType || 'General'} />
+                    <LoadInfoTile icon={CalendarClock} label={u('legacy.loadDetails.latestEta', 'Latest ETA')} value={formatLoadDate(load.eta)} />
+                    <LoadInfoTile icon={Weight} label={u('legacy.loadDetails.cargoWeight', 'Cargo Weight')} value={`${load.weight} kg`} />
+                    <LoadInfoTile icon={Ruler} label={u('legacy.loadDetails.dimensions', 'Dimensions')} value={[load.length, load.width, load.height].every((value) => value != null) ? `${load.length} × ${load.width} × ${load.height} m` : u('legacy.loadDetails.notSpecified', 'Not specified')} />
+                    <LoadInfoTile icon={Package} label={u('postLoadModal.unitCount', 'Quantity')} value={load.pallets ? String(load.pallets) : u('legacy.loadDetails.notSpecified', 'Not specified')} />
+                    <LoadInfoTile icon={Box} label={u('postLoadModal.volume', 'Volume')} value={load.volume ? `${load.volume} m³` : u('legacy.loadDetails.notSpecified', 'Not specified')} />
+                    <LoadInfoTile icon={Thermometer} label={u('legacy.loadDetails.temperature', 'Temperature')} value={load.temperatureMin != null || load.temperatureMax != null ? `${load.temperatureMin ?? '—'}° to ${load.temperatureMax ?? '—'}°C` : 'Ambient'} />
+                    <LoadInfoTile icon={ShieldCheck} label={u('legacy.loadDetails.handling', 'Handling')} value={load.loadingMethods?.length ? load.loadingMethods.join(', ') : load.isFragile ? 'Fragile cargo' : 'Standard handling'} />
+                    <LoadInfoTile icon={Zap} label={u('legacy.loadDetails.priority', 'Priority')} value={`${load.urgency || 'Standard'}${load.adrClass ? ` · ADR ${load.adrClass}` : ''}`} />
+                    <LoadInfoTile
                       icon={Handshake}
                       label={u('home.table.priceTerms', 'Price terms')}
                       value={load.isNegotiable === false
@@ -755,7 +732,7 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                   </div>
                 </div>
 
-                <div className="flex h-full flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 xl:col-span-4">
+                <Card className="min-w-0 shadow-none @5xl/details:col-span-4" contentClassName="flex h-full flex-col justify-between gap-2 p-3">
                   <div className="flex flex-1 items-center gap-2 text-primary">
                     <CheckCircle2 className="w-4 h-4" />
                     <p className="text-[11px] font-black uppercase tracking-wider">
@@ -765,13 +742,13 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                   <WarehouseReceiveButton
                     movementId={warehouseMovementId || null}
                     lang={lang}
-                    className="h-11 w-full rounded-xl shadow-lg shadow-primary/20"
+                    className="min-h-10 w-full rounded-xl shadow-sm"
                     onReceived={() => onWarehouseMovementChanged?.()}
                   />
                   {load.shipmentOperationsId && (
-                    <div className="border-t border-slate-100 pt-3 dark:border-slate-800">
+                    <div className="border-t border-slate-100 pt-2 dark:border-slate-800">
                       <Button
-                        className="h-11 w-full rounded-xl shadow-lg shadow-primary/20"
+                        className="min-h-10 w-full rounded-xl shadow-sm"
                         onClick={() => {
                           onClose();
                           onOperationsOpen?.(load.shipmentOperationsId!, load.id);
@@ -789,10 +766,10 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                   )}
                   {role === 'superadmin' && load.customerUserId !== userId ? <>
                     {currentStatus === 'Posted' && load.isNegotiable !== true && (
-                      <div className="space-y-3 border-t border-slate-100 pt-3 dark:border-slate-800">
+                      <div className="space-y-2 border-t border-slate-100 pt-2 dark:border-slate-800">
                         {bookingSummary}
                         <Button
-                          className="h-11 w-full rounded-xl shadow-lg shadow-primary/20"
+                          className="min-h-10 w-full rounded-xl shadow-sm"
                           disabled={isBooking || reservationPending}
                           onClick={() => setAssignmentOpen(true)}
                         >
@@ -805,11 +782,11 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                       </div>
                     )}
                     {currentStatus === 'Posted' && load.isNegotiable === true && (
-                      <div className="space-y-3 border-t border-slate-100 pt-3 dark:border-slate-800">
+                      <div className="space-y-2 border-t border-slate-100 pt-2 dark:border-slate-800">
                         {bookingSummary}
                         <div className="flex items-center gap-2">
                           <Button
-                            className="h-11 flex-1 rounded-xl shadow-lg shadow-primary/20"
+                            className="min-h-10 flex-1 rounded-xl shadow-sm"
                             disabled={isSubmittingOffer}
                             onClick={openBidModal}
                           >
@@ -819,7 +796,7 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                           {latestCounter && (
                             <Button
                               variant="outline"
-                              className="h-11 flex-1 rounded-xl border-primary/20 bg-primary/10 text-primary hover:bg-primary/15 dark:border-primary/30 dark:bg-primary/15"
+                              className="min-h-10 flex-1 rounded-xl border-primary/20 bg-primary/10 text-primary hover:bg-primary/15 dark:border-primary/30 dark:bg-primary/15"
                               onClick={() => setViewingCounter(latestCounter)}
                             >
                               <Repeat className="mr-2 h-4 w-4" />{u('Vidi povratnu ponudu', 'Vidi povratnu ponudu')}
@@ -829,17 +806,17 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                       </div>
                     )}
                   </> : userId != null && load.customerUserId === userId ? (
-                    <div className="grid gap-2 border-t border-slate-100 pt-3 dark:border-slate-800 sm:grid-cols-2 xl:grid-cols-1">
+                    <div className="grid gap-2 border-t border-slate-100 pt-2 dark:border-slate-800 sm:grid-cols-2 xl:grid-cols-1">
                       <Button
                         variant="outline"
-                        className="h-11 w-full rounded-xl"
+                        className="min-h-10 w-full rounded-xl"
                         onClick={() => onEdit?.(load)}
                       >
                         <Pencil className="mr-2 h-4 w-4" />
                         {u('Edit load', 'Edit load')}
                       </Button>
                       <Button
-                        className="h-11 w-full rounded-xl shadow-lg shadow-primary/20"
+                        className="min-h-10 w-full rounded-xl shadow-sm"
                         onClick={() => setOffersOpen(true)}
                       >
                         <UsersRound className="mr-2 h-4 w-4" />
@@ -849,11 +826,11 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                     </div>
                   ) : isCompanyOperationsRole(role) ? (
                     currentStatus === 'Posted' ? (
-                      <div className="space-y-3">
+                      <div className="space-y-2">
                         {bookingSummary}
                         <div className="flex items-center gap-2">
                           <Button
-                            className="h-11 flex-1 rounded-xl shadow-lg shadow-primary/20"
+                            className="min-h-10 flex-1 rounded-xl shadow-sm"
                             disabled={isBooking || isSubmittingOffer || (load.isNegotiable !== true && reservationPending)}
                             onClick={isStorage || load.isNegotiable === true ? openBidModal : () => setAssignmentOpen(true)}
                           >
@@ -863,7 +840,7 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                           {load.isNegotiable === true && latestCounter && (
                             <Button
                               variant="outline"
-                              className="h-11 flex-1 rounded-xl border-primary/20 bg-primary/10 text-primary hover:bg-primary/15 dark:border-primary/30 dark:bg-primary/15"
+                              className="min-h-10 flex-1 rounded-xl border-primary/20 bg-primary/10 text-primary hover:bg-primary/15 dark:border-primary/30 dark:bg-primary/15"
                               onClick={() => setViewingCounter(latestCounter)}
                             >
                               <Repeat className="mr-2 h-4 w-4" />{u('Vidi povratnu ponudu', 'Vidi povratnu ponudu')}
@@ -875,11 +852,11 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                       <p className="text-sm text-slate-500">{u('legacy.loadDetails.alreadyBooked', 'Already booked')}</p>
                     )
                   ) : role === 'driver' ? (
-                    <div className="space-y-3">
+                    <div className="space-y-2">
                     {bookingSummary}
                     {load.isNegotiable !== true ? (
                       <Button
-                        className="h-11 w-full rounded-xl shadow-lg shadow-primary/20"
+                        className="min-h-10 w-full rounded-xl shadow-sm"
                         disabled={isBooking || currentStatus !== 'Posted' || reservationPending}
                         onClick={() => void bookLoad()}
                       >
@@ -892,7 +869,7 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                     ) : (
                       <div className="flex items-center gap-2">
                         <Button
-                          className="h-11 flex-1 rounded-xl shadow-lg shadow-primary/20"
+                          className="min-h-10 flex-1 rounded-xl shadow-sm"
                           disabled={currentStatus !== 'Posted'}
                           onClick={openBidModal}
                         >
@@ -902,7 +879,7 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                         {latestCounter && (
                           <Button
                             variant="outline"
-                            className="h-11 flex-1 rounded-xl border-primary/20 bg-primary/10 text-primary hover:bg-primary/15 dark:border-primary/30 dark:bg-primary/15"
+                            className="min-h-10 flex-1 rounded-xl border-primary/20 bg-primary/10 text-primary hover:bg-primary/15 dark:border-primary/30 dark:bg-primary/15"
                             onClick={() => setViewingCounter(latestCounter)}
                           >
                             <Repeat className="mr-2 h-4 w-4" />{u('Vidi povratnu ponudu', 'Vidi povratnu ponudu')}
@@ -914,11 +891,11 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                   ) : role === 'warehouse' && isStorage ? (
                     // A storage request is answered by the warehouses it was posted to, so this is
                     // the one role that bids on it - and only ever with the warehousing form.
-                    <div className="space-y-3">
+                    <div className="space-y-2">
                       {bookingSummary}
                       <div className="flex items-center gap-2">
                         <Button
-                          className="h-11 flex-1 rounded-xl shadow-lg shadow-primary/20"
+                          className="min-h-10 flex-1 rounded-xl shadow-sm"
                           disabled={isSubmittingOffer || currentStatus !== 'Posted'}
                           onClick={openBidModal}
                         >
@@ -928,7 +905,7 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                         {latestCounter && (
                           <Button
                             variant="outline"
-                            className="h-11 flex-1 rounded-xl border-primary/20 bg-primary/10 text-primary hover:bg-primary/15 dark:border-primary/30 dark:bg-primary/15"
+                            className="min-h-10 flex-1 rounded-xl border-primary/20 bg-primary/10 text-primary hover:bg-primary/15 dark:border-primary/30 dark:bg-primary/15"
                             onClick={() => setViewingCounter(latestCounter)}
                           >
                             <Repeat className="mr-2 h-4 w-4" />{u('Vidi povratnu ponudu', 'Vidi povratnu ponudu')}
@@ -937,68 +914,75 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                       </div>
                     </div>
                   ) : null}
-                </div>
+                </Card>
               </div>
 
-              <div className="grid gap-3 xl:grid-cols-12">
+              <div className="grid gap-3 @5xl/details:grid-cols-12">
                 {/* Route column, same shape as the post-load form's - the two stops on a timeline,
                     the distance between them, and the map that draws the actual driving route. */}
-                <div className="flex min-h-[330px] flex-col rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900 xl:col-span-7">
+                <Card
+                  className={cn('@container/route min-w-0 shadow-none', isStorage ? '@5xl/details:col-span-4' : '@5xl/details:col-span-7')}
+                  contentClassName="flex h-full flex-col p-3"
+                >
                   <div className="mb-2 flex items-center gap-2 text-primary">
                     <RouteIcon className="h-4 w-4" />
                     <p className="text-[10px] font-black uppercase tracking-wider">{u('postLoadModal.routeSummaryTitle', 'Route')}</p>
                     <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-1 text-[10px] font-black uppercase tracking-wider"><TransportTypeIcon className="h-3.5 w-3.5" />{transportTypeLabel}</span>
                   </div>
-                  {pickupRoutePosition && deliveryRoutePosition && (
-                    <RoutePreviewMap
-                      stops={[
-                        { label: pickupLabel, position: pickupRoutePosition, kind: 'pickup', icon: MapPin },
-                        { label: deliveryLabel, position: deliveryRoutePosition, kind: 'delivery', icon: MapPin },
-                      ]}
-                      legs={[]}
-                      className="mb-3 h-44 rounded-lg dark:border-slate-700"
-                      interactive={false}
-                    />
-                  )}
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    {/* A storage request has no pickup - it names the warehouse the goods are held
-                        in, and the trip that brings them there is a road load of its own. */}
-                    {!isStorage && (
-                      <RouteStop
-                        icon={MapPin}
-                        tone="bg-emerald-500 shadow-emerald-500/20"
-                        label={u('legacy.loadDetails.pickup', 'Pickup')}
-                        value={pickupLabel}
-                        address={load.pickupAddress}
-                        countryCode={pickupCountryCode}
-                        note={load.pickupAt ? formatLoadDate(load.pickupAt) : undefined}
+                  <div className="flex flex-1 flex-col gap-3 @lg/route:flex-row">
+                    {pickupRoutePosition && deliveryRoutePosition && (
+                      <RoutePreviewMap
+                        stops={[
+                          { label: pickup.label, position: pickupRoutePosition, kind: 'pickup', icon: MapPin },
+                          { label: deliveryLabel, position: deliveryRoutePosition, kind: 'delivery', icon: MapPin },
+                        ]}
+                        legs={[]}
+                        className="h-36 rounded-lg @lg/route:h-auto @lg/route:min-h-36 @lg/route:w-1/2 dark:border-slate-700"
+                        interactive={false}
                       />
                     )}
-                    <RouteStop
-                      last
-                      icon={isStorage ? Warehouse : MapPin}
-                      tone="bg-blue-500 shadow-blue-500/20"
-                      label={isStorage ? u('postLoadModal.warehousePreferredLocation', 'Preferred warehouse location') : u('legacy.loadDetails.delivery', 'Delivery')}
-                      address={load.deliveryAddress}
-                      value={isStorage && load.storageRadiusKm ? `${deliveryLabel} · +${load.storageRadiusKm} km` : deliveryLabel}
-                      countryCode={deliveryCountryCode}
-                      note={isStorage ? (load.storageStartDate || undefined) : (load.eta ? formatLoadDate(load.eta) : undefined)}
-                    />
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      {/* A storage request has no pickup - it names the warehouse the goods are held
+                          in, and the trip that brings them there is a road load of its own. */}
+                      {!isStorage && (
+                        <RouteStop
+                          icon={MapPin}
+                          tone="bg-emerald-500 shadow-emerald-500/20"
+                          label={u('legacy.loadDetails.pickup', 'Pickup')}
+                          value={pickup.label}
+                          address={load.pickupAddress}
+                          countryCode={pickup.countryCode}
+                          note={load.pickupAt ? formatLoadDate(load.pickupAt) : undefined}
+                        />
+                      )}
+                      <RouteStop
+                        last
+                        icon={isStorage ? Warehouse : MapPin}
+                        tone="bg-blue-500 shadow-blue-500/20"
+                        label={isStorage ? u('postLoadModal.warehousePreferredLocation', 'Preferred warehouse location') : u('legacy.loadDetails.delivery', 'Delivery')}
+                        address={load.deliveryAddress}
+                        value={isStorage && load.storageRadiusKm ? `${deliveryLabel} · +${load.storageRadiusKm} km` : deliveryLabel}
+                        countryCode={deliveryCountryCode || undefined}
+                        note={isStorage ? (load.storageStartDate || undefined) : (load.eta ? formatLoadDate(load.eta) : undefined)}
+                      />
+                    </div>
                   </div>
-                  <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-sky-200 bg-sky-50/60 px-3 py-2 dark:border-sky-900/60 dark:bg-slate-950">
-                    <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">{u('landing.distance', 'Distance')}</p>
-                    <p className="text-sm font-black text-slate-900 dark:text-white">{isStorage || !routeDistanceKm ? '—' : `${routeDistanceKm.toLocaleString()} km`}</p>
-                  </div>
-                  <Button
-                    type="button"
-                    disabled={!canShowRouteMap}
-                    onClick={() => setRouteMapOpen(true)}
-                    className="mt-2 h-9 w-fit gap-2 rounded-lg px-3 text-xs disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    <MapIcon className="h-4 w-4" />
-                    {u('postLoadModal.showRouteMap', 'Show route')}
-                  </Button>
-                </div>
+                  {(!isStorage || canShowRouteMap) && (
+                    <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2 dark:border-slate-800">
+                      <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">{u('landing.distance', 'Distance')}</p>
+                      <p className="text-sm font-black text-slate-900 dark:text-white">{isStorage || !routeDistanceKm ? '—' : `${routeDistanceKm.toLocaleString()} km`}</p>
+                      <Button
+                        type="button"
+                        disabled={!canShowRouteMap}
+                        onClick={() => setRouteMapOpen(true)}
+                        className="ml-auto h-9 gap-2 rounded-lg px-3 text-xs disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        <MapIcon className="h-4 w-4" />
+                        {u('postLoadModal.showRouteMap', 'Show route')}
+                      </Button>
+                    </div>
+                  )}
+                </Card>
 
                 <LoadOverview
                   key={load.id}
@@ -1012,29 +996,29 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                 />
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid gap-3 @2xl/details:grid-cols-2 @6xl/details:grid-cols-4">
                 <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                   <div className="space-y-2.5">
                     <p className="text-[10px] font-black uppercase tracking-wider text-primary">
                       {u('legacy.loadDetails.financialTerms', 'Financial Terms')}
                     </p>
                     <div className="grid grid-cols-2 gap-2">
-                      <div className="rounded-xl border border-primary/20 bg-primary/5 px-3 py-2.5">
+                      <div className="rounded-xl border border-primary/20 bg-primary/5 px-2.5 py-2">
                         <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{u('legacy.loadDetails.price', 'Price')}</p>
-                        <p className="truncate text-xl font-black leading-tight text-primary">{load.price}</p>
+                        <p className="break-words text-base font-black leading-tight text-primary">{load.price}</p>
                       </div>
-                      <div className="rounded-xl border border-slate-200 px-3 py-2.5 dark:border-slate-800">
+                      <div className="rounded-xl border border-slate-200 px-2.5 py-2 dark:border-slate-800">
                         <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{u('legacy.loadDetails.cargoValueLabel', 'Cargo value')}</p>
-                        <p className="truncate text-xl font-black leading-tight text-slate-900 dark:text-white">{cargoValueLabel}</p>
+                        <p className="break-words text-base font-black leading-tight text-slate-900 dark:text-white">{cargoValueLabel}</p>
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
-                      <InfoTile label={u('legacy.loadDetails.terms', 'Terms')} value={paymentTermsLabel} />
-                      <InfoTile label={u('legacy.loadDetails.incoterms', 'Incoterms')} value={load.incoterms || '—'} />
-                      <InfoTile label={u('legacy.loadDetails.insurance', 'Insurance')} value={load.insurance || '—'} />
-                      <InfoTile label={u('legacy.loadDetails.shipper', 'Shipper')} value={load.shipperName || '—'} />
-                      <InfoTile label={u('legacy.loadDetails.mediator', 'Mediator')} value={load.mediator || '—'} />
-                      <InfoTile label={u('legacy.loadDetails.bookingReference', 'Booking Reference')} value={load.bookingReference || '—'} />
+                      <LoadInfoTile label={u('legacy.loadDetails.terms', 'Terms')} value={paymentTermsLabel} />
+                      <LoadInfoTile label={u('legacy.loadDetails.incoterms', 'Incoterms')} value={load.incoterms || '—'} />
+                      <LoadInfoTile label={u('legacy.loadDetails.insurance', 'Insurance')} value={load.insurance || '—'} />
+                      <LoadInfoTile label={u('legacy.loadDetails.shipper', 'Shipper')} value={load.shipperName || '—'} />
+                      <LoadInfoTile label={u('legacy.loadDetails.mediator', 'Mediator')} value={load.mediator || '—'} />
+                      <LoadInfoTile label={u('legacy.loadDetails.bookingReference', 'Booking Reference')} value={load.bookingReference || '—'} />
                     </div>
                     <div className="flex items-start gap-2 rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-800">
                       <Coins className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
@@ -1047,41 +1031,41 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                     </div>
                   </div>
                 </div>
-                <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
                   <p className="mb-2.5 text-[10px] font-black uppercase tracking-wider text-primary">
                     {u('legacy.loadDetails.handlingCompliance', 'Load requirements & compliance')}
                   </p>
-                  <div className="grid gap-2 2xl:grid-cols-2">
-                    <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 px-3 py-2.5 dark:border-slate-800">
+                  <div className="grid gap-2 @7xl/details:grid-cols-2">
+                    <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 px-2.5 py-2 dark:border-slate-800">
                       <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                       <p className="text-[13px] leading-snug text-slate-700 dark:text-slate-300">{goodsNote}</p>
                     </div>
-                    <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 px-3 py-2.5 dark:border-slate-800">
+                    <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 px-2.5 py-2 dark:border-slate-800">
                       <Box className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                       <div className="min-w-0"><p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{u('legacy.loadDetails.container', 'Containers')}</p><p className="truncate text-[13px] leading-snug text-slate-700 dark:text-slate-300">{containerLabel}</p></div>
                     </div>
                   </div>
-                  <div className="mt-2 rounded-xl border border-slate-200 px-3 py-2.5 dark:border-slate-800">
+                  <div className="mt-2 rounded-xl border border-slate-200 px-2.5 py-2 dark:border-slate-800">
                     <p className="mb-1.5 text-[10px] font-black uppercase tracking-wider text-slate-400">{u('legacy.loadDetails.requirements', 'Requested services')}</p>
                     {requirementLabels.length ? <div className="flex flex-wrap gap-1.5">{requirementLabels.map((item) => <span key={item} className="rounded-full bg-primary/10 px-2 py-1 text-[10px] font-bold text-primary">{item}</span>)}</div> : <p className="text-[13px] text-slate-500">{u('legacy.loadDetails.noSpecialRequirements', 'No special requirements')}</p>}
                   </div>
                 </div>
-                <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
                   <p className="mb-2.5 text-[10px] font-black uppercase tracking-wider text-primary">{u('legacy.loadDetails.postingDetails', 'Posting details')}</p>
                   <div className="grid grid-cols-2 gap-2">
-                    <InfoTile label={u('postLoadModal.transportMode', 'Transport type')} value={load.transportMode || transportTypeLabel} />
-                    <InfoTile label={u('postLoadModal.deliveryProof', 'Delivery proof')} value={load.deliveryProof || '—'} />
-                    <InfoTile label={u('postLoadModal.pickupDate', 'Pickup window')} value={[load.pickupWindowStart && formatLoadDate(load.pickupWindowStart), load.pickupWindowEnd && formatLoadDate(load.pickupWindowEnd)].filter(Boolean).join(' – ') || '—'} />
-                    <InfoTile label={u('postLoadModal.deliveryDate', 'Delivery window')} value={[load.deliveryWindowStart && formatLoadDate(load.deliveryWindowStart), load.deliveryWindowEnd && formatLoadDate(load.deliveryWindowEnd)].filter(Boolean).join(' – ') || '—'} />
-                    <InfoTile label={u('postLoadModal.temperature', 'Temperature')} value={load.temperatureControlled ? `${load.temperatureMin ?? '—'} to ${load.temperatureMax ?? '—'} °C` : 'Ambient'} />
-                    <InfoTile label={u('postLoadModal.characteristics', 'Characteristics')} value={(load.characteristics ?? []).join(', ') || '—'} />
-                    <InfoTile label={u('postLoadModal.loadingEquipment', 'Loading equipment')} value={loadingEquipmentLabel} />
-                    <InfoTile label={u('postLoadModal.packagingMethod', 'Packaging')} value={load.quantityMeasure || 'Not specified'} />
+                    <LoadInfoTile label={u('postLoadModal.transportMode', 'Transport type')} value={load.transportMode || transportTypeLabel} />
+                    <LoadInfoTile label={u('postLoadModal.deliveryProof', 'Delivery proof')} value={load.deliveryProof || '—'} />
+                    <LoadInfoTile label={u('postLoadModal.pickupDate', 'Pickup window')} value={[load.pickupWindowStart && formatLoadDate(load.pickupWindowStart), load.pickupWindowEnd && formatLoadDate(load.pickupWindowEnd)].filter(Boolean).join(' – ') || '—'} />
+                    <LoadInfoTile label={u('postLoadModal.deliveryDate', 'Delivery window')} value={[load.deliveryWindowStart && formatLoadDate(load.deliveryWindowStart), load.deliveryWindowEnd && formatLoadDate(load.deliveryWindowEnd)].filter(Boolean).join(' – ') || '—'} />
+                    <LoadInfoTile label={u('postLoadModal.temperature', 'Temperature')} value={load.temperatureControlled ? `${load.temperatureMin ?? '—'} to ${load.temperatureMax ?? '—'} °C` : 'Ambient'} />
+                    <LoadInfoTile label={u('postLoadModal.characteristics', 'Characteristics')} value={(load.characteristics ?? []).join(', ') || '—'} />
+                    <LoadInfoTile label={u('postLoadModal.loadingEquipment', 'Loading equipment')} value={loadingEquipmentLabel} />
+                    <LoadInfoTile label={u('postLoadModal.packagingMethod', 'Packaging')} value={load.quantityMeasure || 'Not specified'} />
                   </div>
-                  <div className="mt-2 rounded-xl border border-slate-200 px-3 py-2.5 dark:border-slate-800"><p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{u('postLoadModal.contact', 'Contact')}</p><p className="mt-1 text-[13px] font-semibold text-slate-700 dark:text-slate-200">{contactLabel}</p></div>
-                  {(load.notes || load.externalComments) && <div className="mt-2 rounded-xl border border-slate-200 px-3 py-2.5 dark:border-slate-800"><p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{u('postLoadModal.notes', 'Notes')}</p><p className="mt-1 whitespace-pre-wrap text-[13px] text-slate-700 dark:text-slate-200">{load.externalComments || load.notes}</p></div>}
+                  <div className="mt-2 rounded-xl border border-slate-200 px-2.5 py-2 dark:border-slate-800"><p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{u('postLoadModal.contact', 'Contact')}</p><p className="mt-1 text-[13px] font-semibold text-slate-700 dark:text-slate-200">{contactLabel}</p></div>
+                  {(load.notes || load.externalComments) && <div className="mt-2 rounded-xl border border-slate-200 px-2.5 py-2 dark:border-slate-800"><p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{u('postLoadModal.notes', 'Notes')}</p><p className="mt-1 whitespace-pre-wrap text-[13px] text-slate-700 dark:text-slate-200">{load.externalComments || load.notes}</p></div>}
                 </div>
-                <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
                   <p className="mb-2.5 text-[10px] font-black uppercase tracking-wider text-primary">
                     {u('tracking.attachedDocuments', 'Attached documents')}
                   </p>
@@ -1192,7 +1176,7 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
         <RouteMapModal
           open={routeMapOpen}
           lang={lang}
-          pickup={{ label: pickupLabel, position: pickupRoutePosition }}
+          pickup={{ label: pickup.label, position: pickupRoutePosition }}
           delivery={{ label: deliveryLabel, position: deliveryRoutePosition }}
           onClose={() => setRouteMapOpen(false)}
         />

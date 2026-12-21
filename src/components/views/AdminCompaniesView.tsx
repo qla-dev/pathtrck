@@ -1,3 +1,4 @@
+import { HeaderButton } from '../ui/HeaderButton';
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { useMemo, useState } from "react";
 import { BadgeCheck, Ban, Building2, Clock3, Crown, Eye, Loader2, Mail, Star } from "lucide-react";
@@ -6,7 +7,6 @@ import { Language, Role, type UserSubscription } from "../../types";
 import { ui } from "../../i18n";
 import { AdminField, AdminFormModal, adminFieldClass } from "./AdminFormModal";
 import { useApiList } from "../../hooks/useApiList";
-import { Button } from "../ui/Button";
 import { PageHeader } from "../ui/PageHeader";
 import { Card } from "../ui/Card";
 import { confirmAction, showError, showSuccess } from "../../lib/swal";
@@ -136,11 +136,11 @@ export const AdminCompaniesView = ({
           subtitle="Inspect every logistics company, owner, subscription, fleet and verification state."
           actions={
             <>
-              <Button variant="outline" onClick={onOpenEmailStudio}>
-                <Mail className="mr-2 h-4 w-4" />
+              <HeaderButton variant="outline" onClick={onOpenEmailStudio}>
+                <Mail />
                 Email
-              </Button>
-              <Button onClick={() => setOpen(true)}>Add company</Button>
+              </HeaderButton>
+              <HeaderButton onClick={() => setOpen(true)}>Add company</HeaderButton>
             </>
           }
           stats={[

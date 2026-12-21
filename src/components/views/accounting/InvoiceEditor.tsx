@@ -48,10 +48,53 @@ export function InvoiceEditor({ acc, draft, setDraft, onSave, onClose }: { acc: 
               </div>
               {incoming && <div className="mt-3 border-t border-slate-100 pt-3 dark:border-slate-800">
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-bold text-slate-600 dark:text-slate-300">{t('costAllocation')} <span className="font-normal text-slate-400">· {t('replacement')}</span></p><Button size="sm" variant="ghost" onClick={() => setLine(index, { ...line, allocations: [...(line.allocations || []), { workspace_id: '', amount: String(lineNet(line).toFixed(2)), estimate_id: '' }] })} className="gap-1"><Plus className="h-3.5 w-3.5" />{t('costs')}</Button></div>
-                {(line.allocations || []).length ? <DataTable className="text-xs"><tbody>{line.allocations.map((allocation: Row, n: number) => {
-                  const setAllocation = (next: Row) => { const list = [...line.allocations]; list[n] = next; setLine(index, { ...line, allocations: list }); };
-                  return <tr key={n}><td className="w-1/2"><KeyField acc={acc} name="workspace_id" value={allocation.workspace_id} onChange={v => setAllocation({ ...allocation, workspace_id: v, estimate_id: '' })} /></td><td><KeyField acc={acc} name="amount" value={allocation.amount} onChange={v => setAllocation({ ...allocation, amount: v })} /></td><td><KeyField acc={acc} name="estimate_id" value={allocation.estimate_id} onChange={v => setAllocation({ ...allocation, estimate_id: v })} options={data.estimates.filter(a => String(a.workspace_id) === String(allocation.workspace_id)).map(a => [String(a.id), `${a.description} · ${a.amount} ${a.currency}`])} /></td><td className="w-10 align-bottom"><Button size="sm" variant="ghost" aria-label={t('remove')} onClick={() => setLine(index, { ...line, allocations: line.allocations.filter((_: Row, i: number) => i !== n) })}><Trash2 className="h-4 w-4 text-slate-400" /></Button></td></tr>;
-                })}</tbody></DataTable> : <p className="text-xs text-slate-400">{t('overhead')}</p>}
+                {(line.allocations || []).length ? (
+                  <div className="overflow-x-auto">
+                    <DataTable dense className="min-w-[520px]">
+                      <thead>
+                        <tr>
+                          <th scope="col">{t('workspace_id')}</th>
+                          <th scope="col">{t('amount')}</th>
+                          <th scope="col">{t('estimate_id')}</th>
+                          <th scope="col"><span className="sr-only">{t('remove')}</span></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {line.allocations.map((allocation: Row, n: number) => {
+                          const setAllocation = (next: Row) => {
+                            const list = [...line.allocations];
+                            list[n] = next;
+                            setLine(index, { ...line, allocations: list });
+                          };
+                          return (
+                            <tr key={n}>
+                              <td className="w-1/2">
+                                <KeyField hideLabel acc={acc} name="workspace_id" value={allocation.workspace_id}
+                                  onChange={v => setAllocation({ ...allocation, workspace_id: v, estimate_id: '' })} />
+                              </td>
+                              <td>
+                                <KeyField hideLabel acc={acc} name="amount" value={allocation.amount}
+                                  onChange={v => setAllocation({ ...allocation, amount: v })} />
+                              </td>
+                              <td>
+                                <KeyField hideLabel acc={acc} name="estimate_id" value={allocation.estimate_id}
+                                  onChange={v => setAllocation({ ...allocation, estimate_id: v })}
+                                  options={data.estimates.filter(a => String(a.workspace_id) === String(allocation.workspace_id))
+                                    .map(a => [String(a.id), `${a.description} · ${a.amount} ${a.currency}`])} />
+                              </td>
+                              <td className="w-10">
+                                <Button size="sm" variant="ghost" aria-label={t('remove')}
+                                  onClick={() => setLine(index, { ...line, allocations: line.allocations.filter((_: Row, i: number) => i !== n) })}>
+                                  <Trash2 className="h-4 w-4 text-slate-400" />
+                                </Button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </DataTable>
+                  </div>
+                ) : <p className="text-xs text-slate-400">{t('overhead')}</p>}
               </div>}
             </div>
           ))}</div>}

@@ -25,10 +25,13 @@ import {
   seedAdditionalChargesFromExcluded,
 } from '../../lib/offerBid';
 import { ui } from '../../i18n';
+import { countryFlagUrl, getCountryCode } from '../../lib/loadGeo';
+import { getPickupDisplay, LoadLocationFlag } from './LoadLocationFlag';
 import { AdditionalChargeRow, Language, Load, Offer, Role } from '../../types';
 import { isCompanyOperationsRole } from '../../lib/roles';
 import { api } from '../../services/api';
 import { Button } from '../ui/Button';
+import { BidSummary } from './BidSummary';
 import { RegisterVehicleModal } from '../modals/RegisterVehicleModal';
 import {
   Checkbox,
@@ -57,13 +60,6 @@ type LoadBidModalProps = {
   onClose: () => void;
   onSubmit: () => void;
 };
-
-const getCountryCode = (location: string) => {
-  const countryCode = location.split(',').at(-1)?.trim().toUpperCase() || '';
-  return /^[A-Z]{2}$/.test(countryCode) ? countryCode : '';
-};
-
-const countryFlagUrl = (countryCode: string) => `https://flagcdn.com/w40/${countryCode.toLowerCase()}.png`;
 
 const vehicleLabel = (vehicle: Record<string, unknown>): string => {
   const plate = String(vehicle.registration_number || `#${vehicle.id}`);
@@ -116,7 +112,7 @@ const ChargesPickerModal = ({ mode, selected, onApply, onClose }: ChargesPickerM
         exit={{ opacity: 0, y: 12, scale: 0.98 }}
         transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
       >
-        <div className="flex items-start justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+        <div className="flex items-start justify-between border-b border-slate-100 px-3 py-2.5 dark:border-slate-800">
           <div>
             <p className="font-black text-slate-900 dark:text-white">{isIncluded ? 'Included Charges' : 'Excluded Charges'}</p>
             <p className="mt-0.5 text-xs text-slate-500">
@@ -146,7 +142,7 @@ const ChargesPickerModal = ({ mode, selected, onApply, onClose }: ChargesPickerM
           })}
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-5 py-4 dark:border-slate-800">
+        <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-3 py-2.5 dark:border-slate-800">
           <span className="text-xs font-bold text-slate-500">{pending.length} selected</span>
           <div className="flex items-center gap-2">
             <Button variant="secondary" size="sm" className="rounded-xl" onClick={() => setPending([])}>Clear</Button>
@@ -179,7 +175,7 @@ export const LoadBidModal = ({
   const [chargesPicker, setChargesPicker] = useState<'included' | 'excluded' | null>(null);
   const [vehicles, setVehicles] = useState<Array<Record<string, unknown>>>([]);
   const [addVehicleOpen, setAddVehicleOpen] = useState(false);
-  const pickupCountryCode = getCountryCode(load.pickup);
+  const pickup = getPickupDisplay(load.pickup, lang);
   const deliveryCountryCode = getCountryCode(load.delivery);
 
   useEffect(() => {
@@ -256,7 +252,7 @@ export const LoadBidModal = ({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2, ease: 'easeOut' }}
         >
-          <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-5 dark:border-slate-800 md:px-7">
+          <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-3 dark:border-slate-800">
             <div className="flex min-w-0 items-center gap-3">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-primary text-white shadow-lg shadow-primary/20">
                 <Gavel className="h-4 w-4" />
@@ -282,26 +278,21 @@ export const LoadBidModal = ({
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-5 md:p-7 lg:overflow-hidden lg:p-0">
-            <div className="grid gap-6 lg:h-full lg:grid-cols-[300px_1fr]">
-              <div className="lg:h-full lg:min-h-0 lg:pl-7 lg:py-7">
-                <div className="space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 lg:h-full lg:min-h-0">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">{u('Load summary', 'Load summary')}</p>
-                    <p className="truncate text-base font-black text-slate-900 dark:text-white">{load.publicId || `#${load.id}`}</p>
-                  </div>
-                  <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                    {load.status}
-                  </span>
-                </div>
+          <div className="flex-1 overflow-y-auto p-3 lg:overflow-hidden lg:p-0">
+            <div className="grid gap-3 lg:h-full lg:grid-cols-[17rem_minmax(0,1fr)]">
+              <BidSummary
+                title={u('Load summary', 'Load summary')}
+                reference={load.publicId || `#${load.id}`}
+                location={[pickup.label, load.delivery].filter(Boolean).join(' → ')}
+                status={load.status}
+              >
                 <p className="text-xs text-slate-500">{u('Posted', 'Posted')} {formatShortDate(load.date)}</p>
 
-                <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                <div className="space-y-2 border-t border-slate-100 pt-2 dark:border-slate-800">
                   <div className="flex items-center gap-2 text-sm">
                     <MapPin className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
-                    {pickupCountryCode && <img src={countryFlagUrl(pickupCountryCode)} alt="" className="h-3.5 w-5 rounded-sm object-cover" />}
-                    <span className="truncate font-bold text-slate-800 dark:text-white">{load.pickup || '—'}</span>
+                    <LoadLocationFlag countryCode={pickup.countryCode} />
+                    <span className="truncate font-bold text-slate-800 dark:text-white">{pickup.label}</span>
                   </div>
                   <div className="flex items-center gap-2 text-sm">
                     <MapPin className="h-3.5 w-3.5 shrink-0 text-blue-500" />
@@ -321,13 +312,13 @@ export const LoadBidModal = ({
                   <div className="flex items-center justify-between gap-2"><dt className="text-slate-500">{u('Temperature', 'Temperature')}</dt><dd className="font-bold text-slate-800 dark:text-white">{load.temperatureMin != null || load.temperatureMax != null ? `${load.temperatureMin ?? '—'}° / ${load.temperatureMax ?? '—'}°C` : '—'}</dd></div>
                 </dl>
 
-                <div className="space-y-1.5 border-t border-slate-100 pt-3 dark:border-slate-800">
+                <div className="space-y-1.5 border-t border-slate-100 pt-2 dark:border-slate-800">
                   <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">{u('Dates (requested)', 'Dates (requested)')}</p>
                   <div className="flex items-center justify-between gap-2 text-xs"><span className="text-slate-500">{u('Loading window', 'Loading window')}</span><span className="text-right font-bold text-slate-800 dark:text-white">{formatDateRange(load.pickupWindowStart, load.pickupWindowEnd)}</span></div>
                   <div className="flex items-center justify-between gap-2 text-xs"><span className="text-slate-500">{u('Delivery window', 'Delivery window')}</span><span className="text-right font-bold text-slate-800 dark:text-white">{formatDateRange(load.deliveryWindowStart, load.deliveryWindowEnd)}</span></div>
                 </div>
 
-                <div className="space-y-1.5 border-t border-slate-100 pt-3 dark:border-slate-800">
+                <div className="space-y-1.5 border-t border-slate-100 pt-2 dark:border-slate-800">
                   <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">{u('Requirements', 'Requirements')}</p>
                   {requirementRows.map((row) => (
                     <div key={row.label} className="flex items-center justify-between gap-2 text-xs">
@@ -347,10 +338,9 @@ export const LoadBidModal = ({
                 >
                   {u('View full load details', 'View full load details')}
                 </button>
-                </div>
-              </div>
+              </BidSummary>
 
-              <fieldset disabled={readOnly} className="m-0 min-w-0 border-0 p-0 space-y-6 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:px-2 lg:-mx-2 lg:mr-7 lg:py-7">
+              <fieldset disabled={readOnly} className="m-0 min-w-0 border-0 p-0 space-y-3 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:px-2 lg:-mx-2 lg:mr-3 lg:py-3">
                 <section className="space-y-3">
                   <p className="text-xs font-black uppercase tracking-wider text-primary">1. {u('Your commercial offer', 'Your commercial offer')}</p>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -490,7 +480,7 @@ export const LoadBidModal = ({
                   </div>
                 </section>
 
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 <section className="space-y-3">
                   <p className="text-xs font-black uppercase tracking-wider text-primary">3. {u('Included in your price', 'Included in your price')}</p>
                   <div className="grid grid-cols-2 gap-x-6 gap-y-2.5 sm:grid-cols-3 sm:grid-flow-col sm:grid-rows-4">
@@ -528,7 +518,7 @@ export const LoadBidModal = ({
                 </section>
                 </div>
 
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 <section className="flex flex-col space-y-3">
                   <p className="text-xs font-black uppercase tracking-wider text-primary">5. {u('Exceptions / Comments', 'Exceptions / Comments')}</p>
                   <div className="flex flex-wrap items-center gap-5 text-sm font-semibold text-slate-700 dark:text-slate-200">
@@ -572,22 +562,22 @@ export const LoadBidModal = ({
             </div>
           </div>
 
-          <div className="flex shrink-0 flex-col-reverse items-stretch gap-3 border-t border-slate-100 px-5 py-3 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between md:px-7">
+          <div className="flex shrink-0 flex-col-reverse items-stretch gap-3 border-t border-slate-100 px-3 py-2 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
             <span className="flex items-center gap-1.5 text-xs text-slate-500">
               <Lock className="h-3.5 w-3.5 shrink-0" />
               {u('Your bid is secure and visible only to the load poster.', 'Your bid is secure and visible only to the load poster.')}
             </span>
             <div className="flex items-center gap-3">
               {readOnly ? (
-                <Button className="h-11 rounded-xl px-6 text-sm shadow-lg shadow-primary/20" onClick={onClose}>
+                <Button className="min-h-10 rounded-xl px-6 text-sm shadow-lg shadow-primary/20" onClick={onClose}>
                   {u('common.close', 'Close')}
                 </Button>
               ) : (
                 <>
-                  <Button variant="secondary" className="h-11 rounded-xl px-5 text-sm" disabled={loading} onClick={onClose}>
+                  <Button variant="secondary" className="min-h-10 rounded-xl px-5 text-sm" disabled={loading} onClick={onClose}>
                     {u('common.cancel', 'Cancel')}
                   </Button>
-                  <Button className="h-11 rounded-xl px-6 text-sm shadow-lg shadow-primary/20" disabled={loading} onClick={onSubmit}>
+                  <Button className="min-h-10 rounded-xl px-6 text-sm shadow-lg shadow-primary/20" disabled={loading} onClick={onSubmit}>
                     {variant === 'counter'
                       ? (loading ? u('legacy.loadDetails.sendingOffer', 'Sending…') : u('Send counter bid', 'Send counter bid'))
                       : loading

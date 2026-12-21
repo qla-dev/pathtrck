@@ -212,7 +212,7 @@ const StorageDatePicker = ({
       options={{
         dateFormat: 'Y-m-d',
         altInput: true,
-        altInputClass: 'h-11 w-full cursor-pointer rounded-xl border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-700 outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white',
+        altInputClass: 'h-9 w-full cursor-pointer rounded-lg border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-700 outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white',
         altFormat: 'd.m.Y',
         allowInput: true,
         locale: flatpickrI18n(lang),
@@ -221,7 +221,7 @@ const StorageDatePicker = ({
       }}
       onChange={(_, dateStr) => onChange?.(dateStr)}
       placeholder="dd.mm.yyyy"
-      className="h-11 w-full cursor-pointer rounded-xl border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-700 outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+      className="h-9 w-full cursor-pointer rounded-lg border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-700 outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
     />
   </span>
 );
@@ -883,35 +883,35 @@ export const FilterLoads = (props: FilterLoadsProps) => {
     // One wrapper, not a fragment: as siblings the search row and the pill row each picked up the
     // parent's space-y gap, which stacked with the row's own margin and made the pills sit further
     // from the search fields than from the results.
-    <div className="w-full min-w-0 space-y-5">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
-        <label className="block flex-1">
-          <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">
+    <div className="w-full min-w-0 space-y-2">
+      <div className="grid grid-cols-2 items-end gap-2 lg:flex">
+        <label className="col-span-2 block min-w-0 flex-1">
+          <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
             {u('feed.filterBar.trackingNumber', 'Tracking number')}
           </span>
-          <div className="flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/30 dark:border-slate-700 dark:bg-slate-950">
+          <div className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/30 dark:border-slate-700 dark:bg-slate-950">
             <Hash className="h-4 w-4 shrink-0 text-slate-400" />
             <input
               value={trackingSearch}
               onChange={(event) => onTrackingSearchChange(event.target.value)}
               placeholder={u('feed.filterBar.searchTrackingNumber', 'Search FB tracking number...')}
-              className="w-full border-0 bg-transparent font-mono text-sm text-slate-700 outline-none placeholder:font-sans placeholder:text-slate-400 dark:text-slate-200"
+              className="min-w-0 w-full border-0 bg-transparent font-mono text-sm text-slate-700 outline-none placeholder:font-sans placeholder:text-slate-400 dark:text-slate-200"
             />
           </div>
         </label>
 
-        <label ref={startFieldRef} className="relative block flex-1">
-          <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">
+        <label ref={startFieldRef} className={cn("relative block min-w-0 flex-1", variant === "storage" && "col-span-2")}>
+          <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
             {variant === 'storage' ? u('feed.storage.location', 'Warehouse location') : u('feed.filterBar.pickup', 'Pickup')}
           </span>
-          <div className="flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/30 dark:border-slate-700 dark:bg-slate-950">
+          <div className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/30 dark:border-slate-700 dark:bg-slate-950">
             <Search className="h-4 w-4 shrink-0 text-slate-400" />
             <input
               value={startLocation}
               onChange={(event) => onStartLocationChange(event.target.value)}
               onFocus={startSearch.open}
               placeholder={variant === 'storage' ? u('feed.storage.searchLocation', 'Search warehouse location...') : u('feed.filterBar.searchCity', 'Search city...')}
-              className="w-full border-0 bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400 dark:text-slate-200"
+              className="min-w-0 w-full border-0 bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400 dark:text-slate-200"
             />
             {startSearch.loading && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />}
           </div>
@@ -936,18 +936,18 @@ export const FilterLoads = (props: FilterLoadsProps) => {
           )}
         </label>
 
-        {variant === 'transport' && <label ref={endFieldRef} className="relative block flex-1">
-          <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">
+        {variant === 'transport' && <label ref={endFieldRef} className="relative block min-w-0 flex-1">
+          <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
             {u('feed.filterBar.delivery', 'Delivery')}
           </span>
-          <div className="flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/30 dark:border-slate-700 dark:bg-slate-950">
+          <div className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/30 dark:border-slate-700 dark:bg-slate-950">
             <MapPin className="h-4 w-4 shrink-0 text-slate-400" />
             <input
               value={endLocation}
               onChange={(event) => onEndLocationChange(event.target.value)}
               onFocus={endSearch.open}
               placeholder={u('feed.filterBar.searchCity', 'Search city...')}
-              className="w-full border-0 bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400 dark:text-slate-200"
+              className="min-w-0 w-full border-0 bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400 dark:text-slate-200"
             />
             {endSearch.loading && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />}
           </div>
@@ -973,13 +973,13 @@ export const FilterLoads = (props: FilterLoadsProps) => {
         </label>}
 
         {variant === 'storage' && (
-          <div className="grid flex-[1.2] grid-cols-2 gap-3">
+          <div className="col-span-2 grid min-w-0 flex-[1.2] grid-cols-2 gap-2">
             <label>
-              <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">{u('feed.storage.availableFrom', 'Available from')}</span>
+              <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">{u('feed.storage.availableFrom', 'Available from')}</span>
               <StorageDatePicker value={storageStartFrom} onChange={onStorageStartFromChange} lang={lang} maxDate={storageStartTo || undefined} />
             </label>
             <label>
-              <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500">{u('feed.storage.availableTo', 'Available to')}</span>
+              <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">{u('feed.storage.availableTo', 'Available to')}</span>
               <StorageDatePicker value={storageStartTo} onChange={onStorageStartToChange} lang={lang} minDate={storageStartFrom || undefined} />
             </label>
           </div>
@@ -988,7 +988,7 @@ export const FilterLoads = (props: FilterLoadsProps) => {
         <button
           type="button"
           onClick={(event) => event.currentTarget.blur()}
-          className="h-11 shrink-0 cursor-pointer rounded-xl bg-primary px-6 text-sm font-bold text-white transition-all hover:scale-[1.02]"
+          className="h-9 shrink-0 cursor-pointer rounded-lg bg-primary px-4 text-xs font-bold text-white transition-all hover:scale-[1.02]"
         >
           {u('feed.filterBar.search', 'Search')}
         </button>
@@ -996,20 +996,20 @@ export const FilterLoads = (props: FilterLoadsProps) => {
         <button
           type="button"
           onClick={onClear}
-          className="inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-600 transition-all hover:border-primary/40 hover:text-primary dark:border-slate-700 dark:text-slate-200"
+          className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-600 transition-all hover:border-primary/40 hover:text-primary dark:border-slate-700 dark:text-slate-200"
         >
           <RotateCcw className="h-4 w-4" />
           {u('legacy.sidebarFilter.resetFilters', 'Reset filters')}
         </button>
       </div>
 
-      <div className="relative h-11 w-full min-w-0" ref={panelBoundsRef}>
+      <div className="relative h-10 w-full min-w-0" ref={panelBoundsRef}>
         <div
           ref={pillsScrollRef}
           onScroll={updatePillsScrollState}
           // Sits above the dropdown's outside-click backdrop so switching straight from one open
           // filter to another is a single click instead of close-then-open.
-          className="relative z-50 flex h-11 w-full min-w-0 items-center gap-2 overflow-x-scroll overflow-y-hidden py-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="relative z-50 flex h-10 w-full min-w-0 items-center gap-2 overflow-x-scroll overflow-y-hidden py-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {pills.map((pill) => (
             <button
@@ -1024,7 +1024,7 @@ export const FilterLoads = (props: FilterLoadsProps) => {
                 setOpenPanel((current) => (current === pill.id ? null : pill.id));
               }}
               className={cn(
-                'inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-xs font-bold transition-colors',
+                'inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-bold transition-colors',
                 pill.isActive
                   ? 'border-primary/40 bg-primary/10 text-primary'
                   : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-slate-600'

@@ -243,7 +243,7 @@ const AiCallLogDetail = ({
   if (!log) return null;
   return (
     <div className="fixed inset-0 z-[220] flex flex-col bg-white dark:bg-slate-900">
-      <div className="flex items-start justify-between border-b border-slate-200 p-5 dark:border-slate-800">
+      <div className="flex items-start justify-between border-b border-slate-200 p-3 dark:border-slate-800">
         <div>
           <h2 className="text-xl font-black dark:text-white">
             {serviceLabel(log.service)} · #{String(log.id)}
@@ -260,7 +260,7 @@ const AiCallLogDetail = ({
           <X className="h-5 w-5" />
         </button>
       </div>
-      <div className="flex flex-1 flex-col overflow-hidden p-5">
+      <div className="flex flex-1 flex-col overflow-hidden p-3">
           {!log.is_success && (
             <div className="mb-4 shrink-0 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-600 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-400">
               {String(log.error_message || "This call failed.")}
@@ -328,7 +328,7 @@ const AvgCostBreakdown = ({
         onClick={onClose}
       />
       <div className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-start justify-between border-b border-slate-200 p-5 dark:border-slate-800">
+        <div className="flex items-start justify-between border-b border-slate-200 p-3 dark:border-slate-800">
           <h2 className="text-lg font-black dark:text-white">Average cost per call</h2>
           <button
             type="button"
@@ -338,7 +338,7 @@ const AvgCostBreakdown = ({
             <X className="h-5 w-5" />
           </button>
         </div>
-        <div className="space-y-3 p-5">
+        <div className="space-y-3 p-3">
           <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-800 dark:bg-slate-950">
             <div>
               <p className="text-sm font-bold text-slate-600 dark:text-slate-300">Overall</p>
@@ -385,7 +385,7 @@ const ConversationCallsModal = ({
   if (!conversationId) return null;
   return (
     <div className="fixed inset-0 z-[210] flex flex-col bg-white dark:bg-slate-900">
-      <div className="flex items-start justify-between border-b border-slate-200 p-5 dark:border-slate-800">
+      <div className="flex items-start justify-between border-b border-slate-200 p-3 dark:border-slate-800">
         <h2 className="text-xl font-black dark:text-white">Conversation #{conversationId} · AI calls</h2>
         <button
           type="button"
@@ -395,7 +395,7 @@ const ConversationCallsModal = ({
           <X className="h-5 w-5" />
         </button>
       </div>
-      <div className="flex-1 overflow-y-auto p-5">
+      <div className="flex-1 overflow-y-auto p-3">
         <ServerDataTable
           title={`Conversation ${conversationId}`}
           request={api.aiCallLogs.list}
@@ -593,7 +593,7 @@ export const AiStatsView = ({ lang, role }: { lang: Language; role?: Role }) => 
         header: "Tokens",
         render: (row) =>
           role === "master" ? (
-            <div className="flex flex-col gap-0.5 text-xs text-slate-500">
+            <div className="flex items-center gap-2 text-xs text-slate-500">
               <span><span className="text-slate-400">Prompt</span> {String(row.prompt_tokens ?? "—")}</span>
               <span><span className="text-slate-400">Completion</span> {String(row.completion_tokens ?? "—")}</span>
               <span><span className="text-slate-400">Total</span> {String(row.total_tokens ?? "—")}</span>
@@ -693,7 +693,7 @@ export const AiStatsView = ({ lang, role }: { lang: Language; role?: Role }) => 
         header: "Calls",
         render: (row) =>
           role === "master" ? (
-            <div className="flex flex-col gap-0.5 text-xs">
+            <div className="flex items-center gap-2 text-xs">
               <span className="text-slate-500"><span className="text-slate-400">Paid</span> {String(row.paid_calls ?? "—")}</span>
               <span className="text-slate-500"><span className="text-slate-400">Free</span> {String(row.free_calls ?? "—")}</span>
               <span className="font-bold dark:text-white"><span className="text-slate-400">Total</span> {String(row.calls ?? "—")}</span>
@@ -774,7 +774,7 @@ export const AiStatsView = ({ lang, role }: { lang: Language; role?: Role }) => 
 
   return (
     <>
-      <div className="space-y-6">
+      <div className="space-y-3">
         <PageHeader
           icon={Gauge}
           title="AI Stats"

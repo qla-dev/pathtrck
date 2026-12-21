@@ -1,3 +1,4 @@
+import { HeaderButton } from '../../ui/HeaderButton';
 import {useFormRecovery,restoreFormValue} from '../../../hooks/useFormRecovery';
 import { useEffect, useMemo, useState } from 'react';
 import { Banknote, CheckCircle2, ChevronDown, Clock3, CreditCard, Delete, FileCheck2, History, Landmark, Layers, Minus, Package, PackagePlus, Plus, Printer, ReceiptText, Search, Ticket, Trash2, Truck, UserRound, X } from 'lucide-react';
@@ -149,7 +150,7 @@ export function PosTerminal({ acc, onClose }: { acc: Accounting; onClose: () => 
           <StatusBadge tone="muted" icon={Clock3}>{now.toLocaleString('bs-BA', { dateStyle: 'short', timeStyle: 'short' })}</StatusBadge>
           {!can('pos') && <StatusBadge tone="muted">{t('pos_device_unavailable')}</StatusBadge>}
           {device && <StatusBadge tone={device.online ? 'ok' : 'bad'}>{t('pos_device')}: {t(device.online ? 'pos_online' : device.installed === false ? 'pos_not_installed' : 'pos_offline')}</StatusBadge>}
-          <button type="button" onClick={onClose} disabled={busy} aria-label={t('close')} className="cursor-pointer rounded-xl bg-slate-100 p-2 text-slate-500 disabled:opacity-50 dark:bg-slate-800"><X className="h-4 w-4" /></button>
+          <HeaderButton onClick={onClose} disabled={busy} aria-label={t('close')} iconOnly variant="secondary"><X className="h-4 w-4" /></HeaderButton>
         </div>
       </header>
 

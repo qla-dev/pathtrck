@@ -9,7 +9,7 @@ export const AutomationsView = ({ lang }: { lang: Language }) => {
   const u = (key: string, fallback: string) => ui(lang, key, fallback);
 
   return (
-  <div className="space-y-6">
+  <div className="space-y-3">
     <PageHeader
       icon={Sparkles}
       title={u('legacy.automationsView.aiControlCenter', 'AI Control Center')}
@@ -26,7 +26,7 @@ export const AutomationsView = ({ lang }: { lang: Language }) => {
       ]}
     />
 
-    <div className="grid xl:grid-cols-12 gap-6">
+    <div className="grid xl:grid-cols-12 gap-3">
       <div className="xl:col-span-8">
         <AiRouteCalculatorCard lang={lang} className="h-full" />
       </div>
@@ -35,8 +35,8 @@ export const AutomationsView = ({ lang }: { lang: Language }) => {
       </div>
     </div>
 
-    <div className="grid lg:grid-cols-3 gap-6">
-      <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+    <div className="grid lg:grid-cols-3 gap-3">
+      <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
         <div className="flex items-center gap-2 text-primary text-xs font-black uppercase tracking-[0.2em] mb-4">
           <Cpu className="w-4 h-4" />
           {u('legacy.automationsView.workflowQueue', 'Workflow Queue')}
@@ -55,7 +55,7 @@ export const AutomationsView = ({ lang }: { lang: Language }) => {
         </div>
       </div>
 
-      <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+      <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
         <div className="flex items-center gap-2 text-primary text-xs font-black uppercase tracking-[0.2em] mb-4">
           <Gauge className="w-4 h-4" />
           {u('legacy.automationsView.triggerRules', 'Trigger Rules')}
@@ -79,7 +79,7 @@ export const AutomationsView = ({ lang }: { lang: Language }) => {
         </div>
       </div>
 
-      <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col">
+      <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 flex flex-col">
         <div className="flex items-center gap-2 text-primary text-xs font-black uppercase tracking-[0.2em] mb-4">
           <Rocket className="w-4 h-4" />
           {u('legacy.automationsView.executionLog', 'Execution Log')}

@@ -1,3 +1,4 @@
+import { HeaderButton } from '../ui/HeaderButton';
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { useMemo, useState } from 'react';
 import {
@@ -156,7 +157,7 @@ export const EmailStudioView = ({ lang: _lang }: { lang: Language }) => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <PageHeader
         icon={Sparkles}
         tone="violet"
@@ -168,14 +169,14 @@ export const EmailStudioView = ({ lang: _lang }: { lang: Language }) => {
           <span>{audienceData.count} recipients</span>
         </span>}
         actions={<>
-          <Button variant="outline" onClick={saveTemplate} className="gap-2"><Save className="h-4 w-4" /> Save template</Button>
-          <Button onClick={openAudienceSelection} className="gap-2"><Send className="h-4 w-4" /> Prepare send</Button>
+          <HeaderButton variant="outline" onClick={saveTemplate}><Save /> Save template</HeaderButton>
+          <HeaderButton onClick={openAudienceSelection}><Send /> Prepare send</HeaderButton>
         </>}
       />
 
-      <div className={cn('grid items-stretch gap-6', editorSidebarOpen && 'xl:grid-cols-[minmax(0,1fr)_360px]')}>
-        {editorSidebarOpen && <aside className="order-2 self-start space-y-5 xl:sticky xl:top-6">
-          <Card contentClassName="p-5">
+      <div className={cn('grid items-stretch gap-3', editorSidebarOpen && 'xl:grid-cols-[minmax(0,1fr)_360px]')}>
+        {editorSidebarOpen && <aside className="order-2 self-start space-y-3 xl:sticky xl:top-6">
+          <Card className="shadow-none">
             <div className="flex items-center gap-2"><MailCheck className="h-5 w-5 text-primary" /><p className="font-black dark:text-white">Campaign</p></div>
             <div className="mt-4 space-y-3">
               <label><span className={labelClass}>Campaign name</span><input className={fieldClass} value={campaignName} onChange={(event) => setCampaignName(event.target.value)} /></label>
@@ -185,7 +186,7 @@ export const EmailStudioView = ({ lang: _lang }: { lang: Language }) => {
             </div>
           </Card>
 
-          <Card contentClassName="p-5">
+          <Card className="shadow-none">
             <div className="flex items-center gap-2"><Type className="h-5 w-5 text-primary" /><p className="font-black dark:text-white">Content</p></div>
             <div className="mt-4 space-y-3">
               <label><span className={labelClass}>Headline</span><input className={fieldClass} value={heading} onChange={(event) => setHeading(event.target.value)} /></label>
@@ -195,7 +196,7 @@ export const EmailStudioView = ({ lang: _lang }: { lang: Language }) => {
             </div>
           </Card>
 
-          <Card contentClassName="p-5">
+          <Card className="shadow-none">
             <div className="flex items-center gap-2"><Palette className="h-5 w-5 text-primary" /><p className="font-black dark:text-white">Design system</p></div>
             <div className="mt-4 grid grid-cols-2 gap-3">
               {[['Brand', primaryColor, setPrimaryColor], ['Page', backgroundColor, setBackgroundColor], ['Card', contentColor, setContentColor], ['Text', textColor, setTextColor]].map(([label, value, setter]) => <label key={String(label)}><span className={labelClass}>{String(label)} color</span><div className="flex h-10 items-center gap-2 rounded-xl border border-slate-200 px-2 dark:border-slate-700"><input type="color" value={String(value)} onChange={(event) => (setter as (value: string) => void)(event.target.value)} className="h-7 w-8 cursor-pointer border-0 bg-transparent" /><span className="text-xs font-mono text-slate-500">{String(value)}</span></div></label>)}

@@ -6,6 +6,7 @@ import {
   ArrowUpDown,
   Building2,
   CalendarClock,
+  ChevronRight,
   CreditCard,
   DollarSign,
   Flag,
@@ -34,10 +35,10 @@ import { getBidState, getOfferLabel } from '../../lib/offerBid';
 import { cn } from '../../lib/cn';
 import type { TariffCategory } from '../../services/api';
 import { Language, Load } from '../../types';
-import { hsSectionIndex } from '../modals/scanFieldRows';
 import { Button } from '../ui/Button';
 import { DataTable } from '../ui/DataTable';
-import { MainCategoryBadge } from './LoadItem';
+import { LoadCategoryBadges } from './LoadCategoryBadges';
+import { getPickupDisplay, LoadLocationFlag } from './LoadLocationFlag';
 
 type TableSortKey =
   | 'tracking'
@@ -70,9 +71,9 @@ const getSortValue = (load: Load, key: TableSortKey): string | number => {
     case 'tracking':
       return (load.trackingNumber || '').toLowerCase();
     case 'pickup':
-      return load.pickup.toLowerCase();
+      return (load.pickup || '').toLowerCase();
     case 'miles':
-      return estimateLoadDistanceKm(load.pickup, load.delivery);
+      return load.pickup?.trim() ? estimateLoadDistanceKm(load.pickup, load.delivery) : -1;
     case 'delivery':
       return load.delivery.toLowerCase();
     case 'priceTerms':
@@ -182,14 +183,15 @@ export const LoadsTable = ({ lang, loads, userId, ownerMode = false, storageMode
   const thRefs = useRef<Array<HTMLTableCellElement | null>>([]);
   const cloneRowRef = useRef<HTMLDivElement>(null);
   const [isDocked, setIsDocked] = useState(false);
-  const [metrics, setMetrics] = useState<{ left: number; width: number; colWidths: number[] } | null>(null);
+  const [metrics, setMetrics] = useState<{ top: number; left: number; width: number; colWidths: number[] } | null>(null);
 
   const measure = () => {
     const wrapperEl = wrapperRef.current;
     if (!wrapperEl) return;
     const rect = wrapperEl.getBoundingClientRect();
-    const colWidths = thRefs.current.map((th) => th?.offsetWidth || 0);
-    setMetrics({ left: rect.left, width: rect.width, colWidths });
+    const top = wrapperEl.closest('[data-view-content]')?.getBoundingClientRect().top ?? 0;
+    const colWidths = thRefs.current.map((th) => th?.getBoundingClientRect().width || 0);
+    setMetrics({ top, left: rect.left, width: rect.width, colWidths });
   };
 
   useEffect(() => {
@@ -197,7 +199,11 @@ export const LoadsTable = ({ lang, loads, userId, ownerMode = false, storageMode
     window.addEventListener('resize', measure);
     const wrapperEl = wrapperRef.current;
     const resizeObserver = wrapperEl ? new ResizeObserver(measure) : null;
-    if (wrapperEl && resizeObserver) resizeObserver.observe(wrapperEl);
+    if (wrapperEl && resizeObserver) {
+      resizeObserver.observe(wrapperEl);
+      const viewport = wrapperEl.closest('[data-view-content]');
+      if (viewport) resizeObserver.observe(viewport);
+    }
     return () => {
       window.removeEventListener('resize', measure);
       resizeObserver?.disconnect();
@@ -210,11 +216,11 @@ export const LoadsTable = ({ lang, loads, userId, ownerMode = false, storageMode
     if (!el) return undefined;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        const nextIsDocked = !entry.isIntersecting && entry.boundingClientRect.top < 100;
+        const nextIsDocked = !entry.isIntersecting && entry.boundingClientRect.top < (entry.rootBounds?.top ?? 0);
         if (nextIsDocked) measure();
         setIsDocked(nextIsDocked);
       },
-      { threshold: 0, rootMargin: '-65px 0px 0px 0px' }
+      { root: el.closest('[data-view-content]'), threshold: 0 }
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -236,12 +242,12 @@ export const LoadsTable = ({ lang, loads, userId, ownerMode = false, storageMode
     <div className="relative w-full">
       {isDocked && metrics && (
         <div
-          className="fixed z-30 overflow-hidden border-b border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
-          style={{ top: 64, left: metrics.left, width: metrics.width }}
+          className="fixed z-30 overflow-hidden border-b border-slate-200 bg-white text-[11px] font-bold uppercase leading-4 tracking-wider text-slate-500 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+          style={{ top: metrics.top, left: metrics.left, width: metrics.width }}
         >
-          <div ref={cloneRowRef} className="flex text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <div ref={cloneRowRef} className="flex">
             {columns.map((column, index) => (
-              <div key={column.key} style={{ width: metrics.colWidths[index] }} className="shrink-0 px-4 py-3">
+              <div key={column.key} style={{ width: metrics.colWidths[index] }} className="shrink-0 px-2.5 py-2">
                 <button
                   type="button"
                   onClick={() => toggleSort(column.key)}
@@ -261,9 +267,9 @@ export const LoadsTable = ({ lang, loads, userId, ownerMode = false, storageMode
                 </button>
               </div>
             ))}
-            <div style={{ width: metrics.colWidths[columns.length] }} className="shrink-0 px-4 py-3 text-right">
-              {u('home.table.action', 'Action')}
-            </div>
+          </div>
+          <div style={{ width: metrics.colWidths[columns.length] }} className="absolute inset-y-0 right-0 bg-white px-2.5 py-2 text-right dark:bg-slate-900">
+            {u('home.table.action', 'Action')}
           </div>
         </div>
       )}
@@ -273,14 +279,14 @@ export const LoadsTable = ({ lang, loads, userId, ownerMode = false, storageMode
         onScroll={handleWrapperScroll}
         className="w-full overflow-x-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
       >
-      <DataTable className="min-w-[1080px] text-sm">
+      <DataTable className="min-w-[1080px] text-[13px] leading-4">
         <thead ref={theadRef}>
           <tr className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
             {columns.map((column, index) => (
               <th
                 key={column.key}
                 ref={(el) => { thRefs.current[index] = el; }}
-                className="border-b border-slate-100 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900"
+                className="border-b border-slate-100 bg-white dark:border-slate-800 dark:bg-slate-900"
               >
                 <button
                   type="button"
@@ -303,7 +309,7 @@ export const LoadsTable = ({ lang, loads, userId, ownerMode = false, storageMode
             ))}
             <th
               ref={(el) => { thRefs.current[columns.length] = el; }}
-              className="sticky right-0 z-20 border-b border-slate-100 bg-white px-4 py-3 text-right dark:border-slate-800 dark:bg-slate-900"
+              className="sticky right-0 z-20 border-b border-slate-100 bg-white text-right dark:border-slate-800 dark:bg-slate-900"
             >
               {u('home.table.action', 'Action')}
             </th>
@@ -328,30 +334,10 @@ export const LoadsTable = ({ lang, loads, userId, ownerMode = false, storageMode
               : load.isNegotiable === false
               ? (hasBudget ? `${u('reservation.requestShort', 'Request reservation')} · ${load.price}` : u('reservation.requestShort', 'Request reservation'))
               : getOfferLabel(u, bidState, offerCurrency);
-            const pickupCountryCode = getCountryCode(load.pickup);
+            const pickup = getPickupDisplay(load.pickup, lang);
             const deliveryCountryCode = getCountryCode(load.delivery);
             const isStorage = Boolean(load.forStorage || load.transportType === 'warehouse');
             const TransportIcon = load.transportType === 'air' ? Plane : load.transportType === 'sea' ? Ship : load.transportType === 'rail' ? Train : Truck;
-            const mainCategories = Array.from(
-              (load.hsCodes || []).reduce((categories, item) => {
-                const sectionIndex = hsSectionIndex(item.chapterCode || item.code);
-                if (sectionIndex < 0) return categories;
-                const existingCategory = categories.get(sectionIndex);
-                if (existingCategory) {
-                  if (!existingCategory.codes.includes(item.code)) existingCategory.codes.push(item.code);
-                  return categories;
-                }
-                const catalogCategory = tariffCategories[sectionIndex];
-                if (catalogCategory || item.section) {
-                  categories.set(sectionIndex, {
-                    id: catalogCategory?.id || String(sectionIndex),
-                    label: catalogCategory?.label || item.section || '',
-                    codes: [item.code],
-                  });
-                }
-                return categories;
-              }, new Map<number, { id: string; label: string; codes: string[] }>()).entries()
-            ).slice(0, 3).map(([sectionIndex, category]) => ({ ...category, sectionIndex }));
 
             return (
               <tr
@@ -359,29 +345,27 @@ export const LoadsTable = ({ lang, loads, userId, ownerMode = false, storageMode
                 onClick={() => onOpenDetails(load)}
                 className="group cursor-pointer border-b border-slate-100 transition-colors last:border-0 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/60"
               >
-                <td className="px-4 py-3">
+                <td>
                   <span className="font-mono text-xs font-bold text-primary">{load.trackingNumber || '—'}</span>
                 </td>
                 {!storageMode && <>
-                <td className="px-4 py-3">
+                <td>
                   <div className="flex items-center gap-2">
-                    {pickupCountryCode && (
-                      <img src={countryFlagUrl(pickupCountryCode)} alt="" className="h-3 w-[18px] shrink-0 rounded-sm object-cover" />
-                    )}
+                    <LoadLocationFlag countryCode={pickup.countryCode} />
                     <div className="min-w-0">
-                      <p className="truncate font-semibold text-slate-700 dark:text-slate-200">{load.pickup}</p>
-                      <p className="text-xs text-slate-400">{formatShortDate(load.date)}</p>
+                      <p className="truncate font-semibold text-slate-700 dark:text-slate-200">{pickup.label}</p>
+                      <p className="whitespace-nowrap text-xs text-slate-400">{formatShortDate(load.date)}</p>
                     </div>
                   </div>
                 </td>
-                <td className="px-4 py-3 text-slate-500 dark:text-slate-400">
-                  {!isStorage && <span title={load.transportType || 'road'} className="mr-2 inline-flex h-7 w-7 align-middle items-center justify-center rounded-lg bg-slate-50 dark:bg-slate-800">{load.transportType === 'air' ? <Plane className="h-3.5 w-3.5 text-sky-500" /> : load.transportType === 'sea' ? <Ship className="h-3.5 w-3.5 text-cyan-600" /> : load.transportType === 'rail' ? <Train className="h-3.5 w-3.5 text-amber-500" /> : <Truck className="h-3.5 w-3.5 text-primary" />}</span>}
+                <td className="whitespace-nowrap text-slate-500 dark:text-slate-400">
+                  {!isStorage && <span title={load.transportType || 'road'} className="mr-1.5 inline-flex h-6 w-6 align-middle items-center justify-center rounded-lg bg-slate-50 dark:bg-slate-800">{load.transportType === 'air' ? <Plane className="h-3.5 w-3.5 text-sky-500" /> : load.transportType === 'sea' ? <Ship className="h-3.5 w-3.5 text-cyan-600" /> : load.transportType === 'rail' ? <Train className="h-3.5 w-3.5 text-amber-500" /> : <Truck className="h-3.5 w-3.5 text-primary" />}</span>}
                   {/* A storage request is one location, not a route - a distance from it to itself
                       would just read as a misleading 0 km. */}
-                  {isStorage ? '—' : `${estimateLoadDistanceKm(load.pickup, load.delivery)} km`}
+                  {isStorage || !pickup.hasLocation ? '—' : `${estimateLoadDistanceKm(load.pickup, load.delivery)} km`}
                 </td>
                 </>}
-                <td className="px-4 py-3">
+                <td>
                   <div className="flex items-center gap-2">
                     {deliveryCountryCode && (
                       <img src={countryFlagUrl(deliveryCountryCode)} alt="" className="h-3 w-[18px] shrink-0 rounded-sm object-cover" />
@@ -391,56 +375,42 @@ export const LoadsTable = ({ lang, loads, userId, ownerMode = false, storageMode
                         {load.delivery}
                         {isStorage && load.storageRadiusKm ? ` · +${load.storageRadiusKm} km` : ''}
                       </p>
-                      <p className="text-xs text-slate-400">{isStorage ? formatShortDate(load.storageStartDate) : formatShortDate(load.eta)}</p>
+                      <p className="whitespace-nowrap text-xs text-slate-400">{isStorage ? formatShortDate(load.storageStartDate) : formatShortDate(load.eta)}</p>
                     </div>
                   </div>
                 </td>
-                <td className="px-4 py-3">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <td>
+                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     <Handshake className="h-3 w-3 shrink-0" />
                     {load.isNegotiable === false
                       ? u('postLoadModal.termsFixed', 'Fixed price')
                       : u('postLoadModal.termsNegotiable', 'Negotiable')}
                   </span>
                 </td>
-                <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">{load.price}</td>
-                <td className="px-4 py-3">
-                  <p className="font-medium text-slate-600 dark:text-slate-300">{load.shipperName || load.author}</p>
-                  <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-bold text-slate-500 dark:text-slate-400">
+                <td className="whitespace-nowrap font-bold text-slate-900 dark:text-white">{load.price}</td>
+                <td>
+                  <p className="max-w-48 truncate font-medium text-slate-600 dark:text-slate-300" title={load.shipperName || load.author}>{load.shipperName || load.author}</p>
+                  <p className="flex items-center gap-1 text-xs font-bold text-slate-500 dark:text-slate-400">
                     <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
                     {Number(load.providerRating || 0).toFixed(1)}
                   </p>
                 </td>
-                <td className="px-4 py-3">
-                  {mainCategories.length > 0 ? (
-                    <div className="flex w-52 flex-col gap-1.5">
-                      {mainCategories.map((category) => (
-                        <MainCategoryBadge
-                          key={category.id}
-                          label={category.label}
-                          sectionIndex={category.sectionIndex}
-                          codes={category.codes}
-                          lang={lang}
-                        />
-                      ))}
-                    </div>
-                  ) : (
-                    <span className="text-slate-400">—</span>
-                  )}
+                <td>
+                  <LoadCategoryBadges items={load.hsCodes} catalog={tariffCategories} lang={lang} inTable />
                 </td>
-                <td className="px-4 py-3 text-slate-500 dark:text-slate-400">
+                <td className="whitespace-nowrap text-slate-500 dark:text-slate-400">
                   <span className="inline-flex items-center gap-1.5">
                     <TransportIcon className="h-3.5 w-3.5 text-primary" />
                     {load.truckType || '—'}
                   </span>
                 </td>
-                <td className="px-4 py-3 text-slate-500 dark:text-slate-400">
+                <td className="whitespace-nowrap text-slate-500 dark:text-slate-400">
                   <span className="inline-flex items-center gap-1.5">
                     <Scale className="h-3.5 w-3.5 text-slate-400" />
                     {load.weight} kg
                   </span>
                 </td>
-                <td className="px-4 py-3">
+                <td>
                   {(() => {
                     const PaymentIcon = getPaymentIcon(load.paymentTerms);
                     const label = trPaymentTerms(lang, load.paymentTerms);
@@ -458,7 +428,7 @@ export const LoadsTable = ({ lang, loads, userId, ownerMode = false, storageMode
                     );
                   })()}
                 </td>
-                <td className="px-4 py-3">
+                <td>
                   {(() => {
                     const UrgencyIcon = getUrgencyIcon(load.urgency || 'Standard');
                     const label = load.urgency === 'Express' ? u('feed.urgency.express', 'Express') : u('feed.urgency.standard', 'Standard');
@@ -477,21 +447,24 @@ export const LoadsTable = ({ lang, loads, userId, ownerMode = false, storageMode
                 </td>
                 <td
                   className={cn(
-                    'sticky right-0 z-[1] bg-white px-4 py-3 text-right dark:bg-slate-900',
+                    'sticky right-0 z-[1] bg-white text-right dark:bg-slate-900',
                     'shadow-[-8px_0_12px_-8px_rgba(15,23,42,0.12)] dark:shadow-[-8px_0_12px_-8px_rgba(0,0,0,0.45)]',
-                    'group-hover:bg-slate-50 dark:group-hover:bg-slate-800/60'
+                    'group-hover:bg-slate-50 dark:group-hover:bg-slate-800'
                   )}
                 >
                   <Button
                     size="sm"
                     variant="primary"
-                    className="w-48 justify-center truncate rounded-[8px]"
+                    title={actionLabel}
+                    aria-label={actionLabel}
+                    className="size-9 rounded-lg px-1.5 sm:h-auto sm:w-full sm:min-w-max sm:px-2"
                     onClick={(event) => {
                       event.stopPropagation();
                       onOpenDetails(load);
                     }}
                   >
-                    {actionLabel}
+                    <ChevronRight className="size-4 sm:hidden" aria-hidden="true" />
+                    <span className="hidden whitespace-nowrap leading-4 tracking-tight sm:block">{actionLabel}</span>
                   </Button>
                 </td>
               </tr>

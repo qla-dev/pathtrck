@@ -317,10 +317,10 @@ export const LoadDocumentsPanel = ({
                       <FileText className="h-3.5 w-3.5 shrink-0 text-rose-500" />
                       <span className="min-w-0">
                         <span className="flex min-w-0 items-center gap-1.5">
-                          <span className="truncate font-semibold text-slate-800 dark:text-white">{document.name}</span>
+                          <span title={document.name} className="max-w-xs truncate font-semibold text-slate-800 dark:text-white">{document.name}</span>
                           <span className="shrink-0 text-[10px] text-slate-400">{formatDocumentSize(document.size)}</span>
                         </span>
-                        {document.comment && <span className="mt-0.5 block max-w-sm whitespace-pre-wrap text-[11px] text-slate-500 dark:text-slate-400">{document.comment}</span>}
+                        {document.comment && <span title={document.comment} className="mt-0.5 block max-w-sm truncate text-[11px] text-slate-500 dark:text-slate-400">{document.comment}</span>}
                       </span>
                     </span>
                   </td>

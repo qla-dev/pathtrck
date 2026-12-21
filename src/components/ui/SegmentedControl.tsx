@@ -2,27 +2,30 @@ import type { LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/cn';
 
 type Props<T extends string> = {
-  value: T;
+  value: T | null;
   onChange: (value: T) => void;
   label: string;
-  options: { value: T; label: string; icon: LucideIcon }[];
+  options: { value: T; label: string; icon?: LucideIcon }[];
   wrap?: boolean;
+  iconOnly?: boolean;
 };
 
-export function SegmentedControl<T extends string>({ value, onChange, label, options, wrap = false }: Props<T>) {
+export function SegmentedControl<T extends string>({ value, onChange, label, options, wrap = false, iconOnly }: Props<T>) {
   return (
     <div role="group" aria-label={label} className={cn(
-      'inline-flex items-center border border-sky-200/80 bg-sky-50/70 p-1 dark:border-slate-700 dark:bg-slate-900',
-      wrap ? 'max-w-full flex-wrap rounded-2xl md:rounded-3xl' : 'rounded-full',
+      'inline-flex min-w-0 max-w-full items-center gap-0.5 rounded-xl border border-slate-200 px-1 py-[3px] sm:gap-1 dark:border-slate-800',
+      wrap ? 'flex-wrap' : 'overflow-x-auto',
     )}>
       {options.map(({ value: option, label: text, icon: Icon }) => (
         <button key={option} type="button" aria-pressed={value === option} onClick={() => onChange(option)}
+          title={text} aria-label={text}
           className={cn(
-            'inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-all active:scale-95',
-            value === option ? 'bg-primary text-white shadow-md shadow-primary/20' : 'text-slate-500 hover:text-primary dark:text-slate-300',
+            'inline-flex h-7 shrink-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-lg text-xs font-bold transition-all active:scale-95 sm:gap-1.5',
+            iconOnly && Icon ? 'w-7' : 'px-1 sm:px-2',
+            value === option ? 'bg-primary text-white' : 'text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
           )}>
-          <Icon className="h-4 w-4" />
-          {text}
+          {Icon && <Icon className="h-4 w-4" />}
+          {(!iconOnly || !Icon) && text}
         </button>
       ))}
     </div>

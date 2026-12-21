@@ -158,7 +158,7 @@ export const LoadOffersPanel = ({
           <p className="mt-4 font-black text-slate-800 dark:text-white">{u('No offers for this load yet.', 'No offers for this load yet.')}</p>
         </div>
       ) : (
-        <div className="grid gap-4">
+        <div className="grid gap-3">
           {visibleOffers.map((offer) => {
             const company = offer.company as { name?: string } | undefined;
             const creator = offer.creator as { name?: string; email?: string } | undefined;
@@ -181,7 +181,7 @@ export const LoadOffersPanel = ({
               : u(`reservation.status.${status}`, status);
 
             return (
-              <article key={offerId} className="grid gap-4 rounded-2xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-950/40 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-stretch">
+              <article key={offerId} className="grid gap-3 rounded-2xl border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-950/40 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-stretch">
                 <div className="flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -207,7 +207,7 @@ export const LoadOffersPanel = ({
                     <p className="shrink-0 text-2xl font-black text-primary">{String(offer.currency || 'EUR')} {Number(offer.amount || 0).toLocaleString()}</p>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 dark:border-slate-800 sm:grid-cols-3 xl:grid-cols-7">
+                  <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 dark:border-slate-800 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-7">
                     <StatChip icon={CalendarDays} label={u('offer.submittedAt', 'Submitted')} value={formatOfferDateTime(offer.created_at, lang)} />
                     <StatChip icon={CreditCard} label={u('Payment', 'Payment')} value={optionLabel(PAYMENT_TERMS_OPTIONS, offer.payment_terms)} />
                     <StatChip icon={Clock} label={u('Valid until', 'Valid until')} value={formatShortDate(offer.valid_until)} />
@@ -244,7 +244,7 @@ export const LoadOffersPanel = ({
                     <button
                       type="button"
                       onClick={() => setProviderOffer(offer)}
-                      className="flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 text-sm font-bold text-slate-700 transition hover:border-primary hover:text-primary dark:border-slate-700 dark:text-slate-200"
+                      className="flex min-h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 text-sm font-bold text-slate-700 transition hover:border-primary hover:text-primary dark:border-slate-700 dark:text-slate-200"
                     >
                       <Eye className="h-4 w-4" />{u('reservation.viewProvider', 'View provider details')}
                     </button>
@@ -261,14 +261,14 @@ export const LoadOffersPanel = ({
                       <button
                         type="button"
                         onClick={() => setViewingOffer(offer)}
-                        className="flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary/20 bg-primary/10 text-sm font-bold text-primary transition-colors hover:bg-primary/15 dark:border-primary/30 dark:bg-primary/15"
+                        className="flex min-h-9 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary/20 bg-primary/10 text-sm font-bold text-primary transition-colors hover:bg-primary/15 dark:border-primary/30 dark:bg-primary/15"
                       >
                         <Eye className="h-4 w-4" /> {u('See full bid', 'See full bid')}
                       </button>
                       <button
                         type="button"
                         onClick={() => setHistoryOfferId(offerId)}
-                        className="flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary/20 bg-primary/10 text-sm font-bold text-primary transition-colors hover:bg-primary/15 dark:border-primary/30 dark:bg-primary/15"
+                        className="flex min-h-9 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary/20 bg-primary/10 text-sm font-bold text-primary transition-colors hover:bg-primary/15 dark:border-primary/30 dark:bg-primary/15"
                       >
                         <History className="h-4 w-4" /> {u('Bidding history', 'Bidding history')}
                       </button>
@@ -280,14 +280,14 @@ export const LoadOffersPanel = ({
                       <button
                         type="button"
                         onClick={() => setQuickCounterOffer(offer)}
-                        className="flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary/20 bg-primary/10 text-sm font-bold text-primary transition-colors hover:bg-primary/15 dark:border-primary/30 dark:bg-primary/15"
+                        className="flex min-h-9 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary/20 bg-primary/10 text-sm font-bold text-primary transition-colors hover:bg-primary/15 dark:border-primary/30 dark:bg-primary/15"
                       >
                         <Gavel className="h-4 w-4" /> {u('Quick counter', 'Quick counter')}
                       </button>
                       <button
                         type="button"
                         onClick={() => { setCounterOffer(offer); setCounterDraft(offerDraftFromRecord(offer)); }}
-                        className="flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary/20 bg-primary/10 text-sm font-bold text-primary transition-colors hover:bg-primary/15 dark:border-primary/30 dark:bg-primary/15"
+                        className="flex min-h-9 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-primary/20 bg-primary/10 text-sm font-bold text-primary transition-colors hover:bg-primary/15 dark:border-primary/30 dark:bg-primary/15"
                       >
                         <Repeat className="h-4 w-4" /> {u('Counter', 'Counter')}
                       </button>

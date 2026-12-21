@@ -120,8 +120,9 @@ export function LoadOverview({ lang, load, isStorage, equipment, transportLabel,
   }
 
   return (
-    <Card className="rounded-xl text-slate-900 shadow-sm dark:text-white xl:col-span-5"
-      contentClassName="relative isolate flex h-full flex-col p-4">
+    <Card
+      className={cn('min-w-0 text-slate-900 shadow-none dark:text-white', isStorage ? '@5xl/details:col-span-8' : '@5xl/details:col-span-5')}
+      contentClassName="relative isolate flex h-full flex-col p-3">
       <div className="absolute -right-16 -top-20 h-48 w-48 rounded-full bg-sky-100/70 blur-3xl dark:bg-sky-900/20" />
       <div className="absolute -bottom-24 left-1/3 h-44 w-44 rounded-full bg-emerald-100/60 blur-3xl dark:bg-emerald-900/15" />
       <div className="relative flex items-center justify-between gap-2">
@@ -134,11 +135,11 @@ export function LoadOverview({ lang, load, isStorage, equipment, transportLabel,
         <span className={cn('rounded-full border px-2.5 py-1 text-[10px] font-black uppercase tracking-wider', getGoodsTone(load.goodsType))}>{load.goodsType}</span>
         <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-cyan-700">{transportLabel}</span>
       </div>
-      <div className="relative mt-3 min-h-[129px] flex-1 border-t border-sky-200/80 dark:border-white/10">
-        <div className="absolute inset-x-0 bottom-0 top-3 grid auto-rows-[2.25rem] grid-cols-2 content-start gap-1.5 overflow-y-auto"
-          role="region" aria-label={u('legacy.loadDetails.loadProfile', 'Load overview')} tabIndex={0}>
-          {[...base, ...extra].map(tile => <OverviewTile key={tile.label} {...tile} />)}
-        </div>
+      <div className={cn(
+        'relative mt-2 grid auto-rows-[2.25rem] grid-cols-2 gap-1.5 border-t border-sky-200/80 pt-2 dark:border-white/10',
+        isStorage && '@5xl/details:grid-cols-4',
+      )}>
+        {[...base, ...extra].map(tile => <OverviewTile key={tile.label} {...tile} />)}
       </div>
     </Card>
   );

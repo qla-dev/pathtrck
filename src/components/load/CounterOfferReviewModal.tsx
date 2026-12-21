@@ -51,7 +51,7 @@ export const CounterOfferReviewModal = ({
             exit={{ opacity: 0, y: 12, scale: 0.98 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-3 py-2.5 dark:border-slate-800">
               <div className="flex min-w-0 items-center gap-3">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-violet-500 text-white shadow-lg shadow-violet-500/20"><Gavel className="h-5 w-5" /></span>
                 <div className="min-w-0">
@@ -69,7 +69,7 @@ export const CounterOfferReviewModal = ({
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-5">
+            <div className="flex-1 overflow-y-auto p-3">
               <p className="text-3xl font-black text-primary">{String(counterOffer.currency || 'EUR')} {Number(counterOffer.amount || 0).toLocaleString()}</p>
               <p className="mt-1 text-sm text-slate-500">{u('New terms proposed by the load poster', 'New terms proposed by the load poster')}</p>
 
@@ -93,7 +93,7 @@ export const CounterOfferReviewModal = ({
               )}
             </div>
 
-            <div className="flex items-center gap-3 border-t border-slate-100 px-5 py-4 dark:border-slate-800">
+            <div className="flex items-center gap-3 border-t border-slate-100 px-3 py-2.5 dark:border-slate-800">
               <Button variant="secondary" className="h-11 flex-1" onClick={onClose} disabled={loading}>{u('common.cancel', 'Cancel')}</Button>
               <Button className="h-11 flex-1 shadow-lg shadow-primary/20" disabled={loading} onClick={onAccept}>
                 {loading ? u('Accepting…', 'Accepting…') : <><CheckCircle2 className="mr-2 h-4 w-4" />{u('Accept counter', 'Accept counter')}</>}

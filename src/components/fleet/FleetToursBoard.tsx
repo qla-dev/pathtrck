@@ -1,3 +1,4 @@
+import { HeaderButton } from '../ui/HeaderButton';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { CalendarDays, FileUp } from 'lucide-react';
 import type { Language } from '../../types';
@@ -118,14 +119,14 @@ export function FleetToursBoard({ lang, preferredCompany, layout = 'table', tool
     { key: 'plate', header: t('Tablice'), render: row => row.plate || row.selected_plate },
     { key: 'load_count', header: t('Tereti'), render: row => row.loads?.length ?? 0 },
     { key: 'status', header: t('Status'), render: row => statusBadge(row.status) },
-    { key: 'actions', header: t('Akcije'), render: actions },
+    { key: 'actions', header: t('Akcije'), className: '[&>div]:flex-nowrap', render: actions },
   ];
   const needsReason = editing && editing.status !== 'open' &&
     (Number(editing.driver_id) !== Number(editing.originalDriver) || Number(editing.vehicle_id) !== Number(editing.originalVehicle));
 
   return <div className="space-y-3">
     <PageHeader icon={CalendarDays} title={t('Dnevne ture')} subtitle={t('Arhiva po danima')}
-      actions={<Button disabled={!dispatch} onClick={() => setImporting(true)}><FileUp className="mr-2 h-4 w-4" />{t('Dodaj ili uvezi ture')}</Button>} />
+      actions={<HeaderButton disabled={!dispatch} onClick={() => setImporting(true)}><FileUp />{t('Dodaj ili uvezi ture')}</HeaderButton>} />
     {toolbar}
     {scope.error && !editing && !reopening && <Notice tone="bad">{scope.error}</Notice>}
     <Card className="shadow-none">

@@ -53,7 +53,7 @@ export const FilterItem = ({ open, lang, title, icon: Icon, onClose, onClear, ch
             exit={{ opacity: 0, y: 16, scale: 0.97 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+            <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-3 py-2.5 dark:border-slate-800">
               <div className="inline-flex items-center gap-3">
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
                   <Icon className="h-4 w-4" />
@@ -71,9 +71,9 @@ export const FilterItem = ({ open, lang, title, icon: Icon, onClose, onClear, ch
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-5">{children}</div>
+            <div className="flex-1 overflow-y-auto p-3">{children}</div>
 
-            <div className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-100 px-5 py-4 dark:border-slate-800">
+            <div className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-100 px-3 py-2.5 dark:border-slate-800">
               {onClear ? (
                 <button
                   type="button"

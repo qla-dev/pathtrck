@@ -42,6 +42,7 @@ import {
   Mail,
   UserRound,
   PanelLeftClose,
+  PanelLeftOpen,
   BrainCircuit,
   Database,
   Sparkles,
@@ -111,6 +112,7 @@ import { Button } from "./components/ui/Button";
 import { Card } from "./components/ui/Card";
 import { LoadItem } from "./components/load/LoadItem";
 import {
+  DEFAULT_TRACKING_LAYOUT,
   TrackingView,
   type TrackingLayoutMode,
 } from "./components/views/TrackingView";
@@ -5428,7 +5430,7 @@ export default function App() {
     }
     if (id === "tracking") {
       setTrackingLayoutRequest((prev) => ({
-        mode: "grid",
+        mode: DEFAULT_TRACKING_LAYOUT,
         nonce: (prev?.nonce ?? 0) + 1,
       }));
     }
@@ -5447,7 +5449,7 @@ export default function App() {
   // The plan the signed-in user is actually on, so the topbar pricing button can wear that plan's
   // own icon instead of a fixed one. Re-read after a checkout (pricingRefreshSignal) so switching
   // plans updates the button straight away.
-  const [activePlan, setActivePlan] = useState<{ icon: string | null; unlimited: boolean } | null>(
+  const [activePlan, setActivePlan] = useState<{ icon: string | null; unlimited: boolean; name: string; slug: string } | null>(
     null,
   );
   useEffect(() => {
@@ -5462,6 +5464,8 @@ export default function App() {
           null) as Record<string, unknown> | null;
         setActivePlan({
           icon: subscriptionPackage?.icon ? String(subscriptionPackage.icon) : null,
+          name: String(subscriptionPackage?.name || ""),
+          slug: String(subscriptionPackage?.slug || ""),
           unlimited: Boolean(response.meta?.unlimited),
         });
       })
@@ -7046,66 +7050,86 @@ export default function App() {
     );
   };
 
+  const pricingView = (
+    <PricingView
+      lang={lang}
+      embedded={view === "profile"}
+      onOpenUsage={() => setView("usage")}
+      onLearnMoreLenaAI={() => {
+        setLandingScrollTarget("lena-ai");
+        setIsLanding(true);
+      }}
+      onOpenCheckout={(packageId) => {
+        setCheckoutPackageId(packageId ?? null);
+        setPaymentModalOpen(true);
+      }}
+      refreshSignal={pricingRefreshSignal}
+    />
+  );
+
   return (
-    <div className="h-screen bg-slate-50 dark:bg-slate-950 flex overflow-hidden">
+    <div className="h-dvh bg-slate-50 dark:bg-slate-950 flex overflow-hidden">
       {/* Sidebar (Desktop) */}
       <aside
         className={cn(
-          "hidden md:flex flex-col bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 transition-all duration-300 z-50 sticky top-0 h-screen",
-          isSidebarOpen ? "w-64" : "w-20",
+          "sticky top-0 z-[65] hidden h-dvh shrink-0 flex-col border-r border-slate-200 bg-white transition-[width] duration-300 dark:border-slate-800 dark:bg-slate-900 md:flex",
+          isSidebarOpen ? "w-62" : "w-13",
         )}
       >
         <div
           className={cn(
-            "flex items-center",
-            isSidebarOpen
-              ? "justify-between py-4 pl-6 pr-3"
-              : "justify-center p-4",
+            "flex shrink-0 items-center gap-2 p-1.5",
+            isSidebarOpen ? "justify-between pl-3 pr-2" : "justify-center",
           )}
         >
           {isSidebarOpen && (
-            <div className="flex items-center">
-              <BrandWordmark className="text-xl" />
-            </div>
+            <BrandWordmark className="text-xl" />
           )}
           <button
             aria-label={isSidebarOpen ? u("nav.collapseSidebar", "Collapse sidebar") : u("nav.openSidebar", "Open sidebar")}
             title={isSidebarOpen ? u("nav.collapseSidebar", "Collapse sidebar") : u("nav.openSidebar", "Open sidebar")}
             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-            className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg cursor-pointer"
+            aria-expanded={isSidebarOpen}
+            className="group grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl text-slate-400 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             {isSidebarOpen ? (
-              <PanelLeftClose className="h-5 w-5 text-slate-400 transition-colors hover:text-primary dark:text-slate-500" />
+              <PanelLeftClose size={20} />
             ) : (
-              <FreightbookMark className="h-6 w-6 text-primary" />
+              <>
+                <FreightbookMark className="size-8 group-hover:hidden" />
+                <PanelLeftOpen size={20} className="hidden group-hover:block" />
+              </>
             )}
           </button>
         </div>
 
         <nav
           className={cn(
-            "mt-1 min-h-0 flex-1 space-y-1 px-4 pb-4",
-            isSidebarOpen ? "overflow-y-auto" : "overflow-visible",
+            "min-h-0 flex-1 space-y-1 overflow-y-auto",
+            isSidebarOpen
+              ? "px-2 [scrollbar-color:#cbd5e1_transparent] dark:[scrollbar-color:#334155_transparent]"
+              : "px-1 [scrollbar-width:none]",
           )}
         >
           {navItems.map((item) => (
             <button
               key={item.id}
-              aria-label={!isSidebarOpen ? item.label : undefined}
+              aria-label={item.label}
+              aria-current={isNavItemActive(item.id) ? "page" : undefined}
               onClick={() => navigateTo(item.id)}
               className={cn(
-                "group relative w-full flex items-center rounded-xl py-2 outline-none transition-all cursor-pointer focus:outline-none",
-                isSidebarOpen ? "gap-3 px-3" : "justify-center px-0",
+                "group relative flex shrink-0 cursor-pointer items-center rounded-xl text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+                isSidebarOpen ? "w-full justify-start gap-3 px-2 py-2.5" : "mx-auto size-10 justify-center",
                 isNavItemActive(item.id)
-                  ? "bg-primary text-white shadow-lg shadow-primary/20"
-                  : "text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800",
+                  ? "bg-primary text-white shadow-lg shadow-primary/20 hover:bg-primary-dark"
+                  : "text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800",
               )}
             >
-              <item.icon className="w-5 h-5 shrink-0" />
+              <item.icon size={18} className="shrink-0" />
               {isSidebarOpen && (
                 <span
                   title={item.label}
-                  className="min-w-0 flex-1 truncate whitespace-nowrap text-left font-medium"
+                  className="block min-w-0 truncate"
                 >
                   {item.label}
                 </span>
@@ -7113,7 +7137,7 @@ export default function App() {
               {!isSidebarOpen && (
                 <span
                   role="tooltip"
-                  className="pointer-events-none absolute left-full top-1/2 z-[120] ml-3 -translate-y-1/2 whitespace-nowrap rounded-lg bg-primary px-3 py-2 text-xs font-bold text-white opacity-0 shadow-xl transition-opacity group-hover:opacity-100"
+                  className="pointer-events-none fixed left-14 z-[120] whitespace-nowrap rounded-lg bg-primary px-3 py-2 text-xs font-bold text-white opacity-0 shadow-xl transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
                 >
                   {item.label}
                 </span>
@@ -7122,19 +7146,19 @@ export default function App() {
           ))}
         </nav>
 
-        <div className="shrink-0 border-t border-slate-100 p-3 dark:border-slate-800">
+        <div className={cn("shrink-0", isSidebarOpen ? "border-t border-slate-100 p-2 dark:border-slate-800" : "p-1")}>
           {renderAccountMenu("sidebar")}
         </div>
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 flex flex-col h-screen relative overflow-hidden">
+      <main className="relative flex h-dvh min-w-0 flex-1 flex-col overflow-hidden">
         {/* Header (Mobile & Desktop) */}
-        <header className="sticky top-0 z-[60] flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-slate-200 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-900 md:px-6">
+        <header className="sticky top-0 z-[60] flex min-h-16 shrink-0 flex-wrap items-center justify-between gap-x-1.5 gap-y-1 border-b border-slate-200 bg-white px-3 py-1.5 md:gap-x-2 dark:border-slate-800 dark:bg-slate-900">
           <div className="md:hidden flex items-center">
-            <BrandWordmark className="text-lg" />
+            <BrandWordmark className="gap-1 text-[15px]" />
           </div>
-          <div className="flex items-center gap-3">
+          <div className="hidden items-center gap-3 md:flex">
             <button
               type="button"
               // The chip says "Verify now" when a driver is unverified, so that is what it has to do.
@@ -7156,7 +7180,7 @@ export default function App() {
               {roleMeta.label} • {roleMeta.status}
             </button>
           </div>
-          <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 lg:gap-4">
+          <div className="ml-auto contents min-w-0 flex-wrap items-center justify-end gap-1.5 md:flex 2xl:gap-3">
             {isWarehouseCompany ? (
               <button
                 onClick={() => {
@@ -7167,7 +7191,7 @@ export default function App() {
                   setPostLoadTransportType("warehouse");
                   setIsPostLoadOpen(true);
                 }}
-                className="h-10 px-4 rounded-full bg-primary text-white inline-flex items-center gap-2 text-xs font-bold hover:scale-[1.02] transition-all cursor-pointer whitespace-nowrap"
+                className="h-10 px-3 rounded-full bg-primary text-white inline-flex items-center gap-2 text-xs font-bold hover:scale-[1.02] transition-all cursor-pointer whitespace-nowrap"
               >
                 <ArrowDownToLine className="w-4 h-4" />
                 <span>{u("warehouseDocks.receiveGoods", "Receive goods")}</span>
@@ -7184,7 +7208,7 @@ export default function App() {
                   setEditLoadId(null);
                   setIsPostLoadOpen(true);
                 }}
-                className="h-10 px-4 rounded-full bg-primary text-white inline-flex items-center gap-2 text-xs font-bold hover:scale-[1.02] transition-all cursor-pointer whitespace-nowrap"
+                className="h-10 px-3 rounded-full bg-primary text-white inline-flex items-center gap-2 text-xs font-bold hover:scale-[1.02] transition-all cursor-pointer whitespace-nowrap"
               >
                 <Plus className="w-4 h-4" />
                 <span>{u("common.postLoad", "Post Load")}</span>
@@ -7362,6 +7386,7 @@ export default function App() {
         {/* View Content */}
         <div
           ref={viewContentRef}
+          data-view-content
           className={cn(
             // No width cap: the cap used to be 1280px, which left ~512px of dead gutter each side
             // on a 2560px display (and ~950px on an ultrawide) while looking fine on a 1366px
@@ -7369,9 +7394,7 @@ export default function App() {
             "flex-1 min-h-0 w-full max-w-none",
             view === "map" || view === "aircraft" || view === "vessels" || view === "load-planning" || isTrackingMapActive
               ? "p-0"
-              : view === "warehouse-overview" || view === "warehouses" || view === "docks" || view === "admin"
-                ? "p-4 pb-24 md:pb-4"
-                : "p-6 pb-24 md:pb-6",
+              : "p-3 pb-20 md:pb-3",
             view === "messages" || view === "map" || view === "aircraft" || view === "vessels" || view === "load-planning"
               ? "overflow-hidden"
               : "overflow-y-auto",
@@ -7654,21 +7677,7 @@ export default function App() {
                   <LoadPlanningView lang={lang} userId={currentUser?.id} role={role} onOpenCrm={openCrmSource} />
                 </React.Suspense>
               )}
-              {view === "pricing" && (
-                <PricingView
-                  lang={lang}
-                  onOpenUsage={() => setView("usage")}
-                  onLearnMoreLenaAI={() => {
-                    setLandingScrollTarget("lena-ai");
-                    setIsLanding(true);
-                  }}
-                  onOpenCheckout={(packageId) => {
-                    setCheckoutPackageId(packageId ?? null);
-                    setPaymentModalOpen(true);
-                  }}
-                  refreshSignal={pricingRefreshSignal}
-                />
-              )}
+              {view === "pricing" && pricingView}
               {view === "usage" && (
                 <UsageView
                   lang={lang}
@@ -7689,6 +7698,8 @@ export default function App() {
                   role={role}
                   lang={lang}
                   initialUser={currentUser}
+                  subscription={pricingView}
+                  planName={activePlan?.name && u(`pricing.plan.${activePlan.slug}.name`, activePlan.name)}
                   onUserUpdated={setCurrentUser}
                   // Uploading from the profile has to move the header badge too. Without this the
                   // badge only caught up on leaving the view, since that is the other thing the
@@ -7883,7 +7894,7 @@ export default function App() {
 
         {/* Bottom Nav (Mobile) */}
         <div className="fixed inset-x-0 bottom-0 z-50 flex h-16 items-center border-t border-slate-200 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95 md:hidden">
-          <nav className="flex h-full min-w-0 flex-1 items-center gap-6 overflow-x-auto px-4">
+          <nav className="flex h-full min-w-0 flex-1 items-center gap-4 overflow-x-auto px-3">
             {navItems.map((item) => (
               <button
                 key={item.id}

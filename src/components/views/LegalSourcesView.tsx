@@ -1,3 +1,4 @@
+import { HeaderButton } from '../ui/HeaderButton';
 import { useEffect, useState } from 'react';
 import { AlertTriangle, Database, ExternalLink, Flag, Globe2, Landmark, Layers3, RefreshCw, Scale } from 'lucide-react';
 
@@ -63,17 +64,17 @@ export const LegalSourcesView = ({ lang }: { lang: Language }) => {
   ];
 
   return (
-    <div className="w-full min-w-0 space-y-6">
+    <div className="w-full min-w-0 space-y-3">
       <PageHeader
         icon={Scale}
         title={u('legal.title', 'Laws & legal sources')}
         subtitle={u('legal.subtitle', 'Every document LenaAI cites, with the official source it was downloaded from.')}
         tone="violet"
         actions={(
-          <button type="button" onClick={() => setRefreshToken((current) => current + 1)} className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl border border-violet-200 bg-white/70 px-3 text-xs font-bold text-violet-600 dark:border-violet-500/20 dark:bg-white/5 dark:text-violet-300">
-            <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
+          <HeaderButton variant="outline" onClick={() => setRefreshToken((current) => current + 1)} className="border-violet-200 text-violet-600 dark:border-violet-800 dark:text-violet-300">
+            <RefreshCw className={cn(loading && 'animate-spin')} />
             {u('legal.refresh', 'Refresh')}
-          </button>
+          </HeaderButton>
         )}
         stats={[
           { label: u('legal.documents', 'Documents'), value: meta.total.toLocaleString(), icon: Database, tone: 'bg-sky-500/10 text-sky-500' },

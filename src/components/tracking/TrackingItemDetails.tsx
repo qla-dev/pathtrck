@@ -42,15 +42,15 @@ export const TrackingItemDetails = ({ open, sideBarMode = false, headerAction, b
             exit={{ opacity: 0, y: 16, scale: 0.996 }}
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
           >
-            <header className="relative z-[1200] flex h-16 shrink-0 items-center gap-4 border-b border-slate-100 bg-white px-5 dark:border-slate-800 dark:bg-slate-950 md:px-7">
-              <div className="min-w-0 flex-1">{headerNavigation}</div>
-              <div className="flex shrink-0 items-center gap-2">
+            <header className="relative z-[1200] flex min-h-14 shrink-0 flex-wrap items-center gap-2 border-b border-slate-100 bg-white px-3 py-1.5 dark:border-slate-800 dark:bg-slate-950">
+              <div className="order-2 min-w-0 basis-full sm:order-first sm:flex-1">{headerNavigation}</div>
+              <div className="ml-auto flex shrink-0 items-center gap-2">
                 {headerAction}
                 <button
                   type="button"
                   onClick={onClose}
                   aria-label="Close tracking item details"
-                  className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-slate-600 transition-all hover:border-primary hover:text-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-slate-600 transition-all hover:border-primary hover:text-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -58,7 +58,7 @@ export const TrackingItemDetails = ({ open, sideBarMode = false, headerAction, b
             </header>
             {/* The top gap matches the header's own vertical breathing room, so the first card sits
                 right under the tab bar instead of floating away from it. */}
-            <div className={cn('min-h-0 flex-1 overflow-y-auto px-5 pb-5 pt-3 md:px-7 md:pb-7', bodyClassName)}>{bodyContent}</div>
+            <div className={cn('min-h-0 flex-1 overflow-y-auto p-3', bodyClassName)}>{bodyContent}</div>
           </motion.div>
         </motion.div>
       )}

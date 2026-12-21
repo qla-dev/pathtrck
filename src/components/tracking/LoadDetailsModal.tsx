@@ -17,6 +17,7 @@ import { TRACKING_FLOW, apiLoadStatus, mapLoadToPackage } from '../../lib/loadDe
 import { checklistCategoryLabel, checklistLabel, countPendingActions, pendingForCategory } from '../../lib/shipmentChecklist';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { Tabs } from '../ui/Tabs';
 import { Toggle } from '../ui/Toggle';
 import { TrackingItemDetails } from './TrackingItemDetails';
 import { LoadStatusPicker } from '../load/LoadStatusPicker';
@@ -843,8 +844,8 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
   };
 
   const notesSlot = (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <Card className="shadow-none" contentClassName="p-5">
+    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <Card className="shadow-none" contentClassName="p-3">
         <div className="flex items-center gap-2"><StickyNote className="h-5 w-5 text-primary" /><h2 className="font-black text-slate-900 dark:text-white">{u('shipmentDetails.notes', 'Notes')}</h2></div>
         <div className="mt-4 space-y-3">
           {shipmentNotes.items.map((note) => {
@@ -855,7 +856,7 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
           {!shipmentNotes.loading && shipmentNotes.items.length === 0 && <p className="text-sm text-slate-500">{u('notes.empty', 'No notes for this load yet.')}</p>}
         </div>
       </Card>
-      <Card className="shadow-none" contentClassName="p-5">
+      <Card className="shadow-none" contentClassName="p-3">
         <h2 className="font-black text-slate-900 dark:text-white">{u('notes.new', 'New note')}</h2>
         <div className="mt-4 space-y-3">
           <input value={noteTitle} onChange={(event) => setNoteTitle(event.target.value)} placeholder={u('notes.titlePlaceholder', 'Note title')} className="h-10 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-primary dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
@@ -878,7 +879,7 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
         rightTab === 'tracker'
           ? 'relative overflow-hidden p-0 md:p-0'
           : rightTab === 'messages'
-            ? 'overflow-hidden px-4 pb-4 pt-3 md:px-5 md:pb-5'
+            ? 'overflow-hidden p-3'
           : rightTab === 'returnRoutes' && !returnRoutesUnlocked
             ? 'overflow-hidden'
             : undefined
@@ -888,7 +889,7 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
           <button
             type="button"
             onClick={() => setRightTab('invoice')}
-            className="hidden sm:inline-flex h-10 items-center gap-2 rounded-xl border border-primary/30 bg-primary/5 px-3 text-xs font-bold text-primary transition-all hover:bg-primary/10 cursor-pointer"
+            className="hidden sm:inline-flex h-9 items-center gap-2 rounded-xl border border-primary/30 bg-primary/5 px-3 text-xs font-bold text-primary transition-all hover:bg-primary/10 cursor-pointer"
           >
             <ReceiptText className="h-4 w-4" />
             {u('Invoice', 'Invoice')}
@@ -897,14 +898,14 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
             type="button"
             onClick={() => setRightTab('invoice')}
             aria-label={u('Invoice', 'Invoice')}
-            className="sm:hidden h-10 w-10 rounded-xl border border-primary/30 bg-primary/5 text-primary flex items-center justify-center hover:bg-primary/10 transition-all cursor-pointer"
+            className="sm:hidden h-9 w-9 rounded-xl border border-primary/30 bg-primary/5 text-primary flex items-center justify-center hover:bg-primary/10 transition-all cursor-pointer"
           >
             <ReceiptText className="h-5 w-5" />
           </button>
           <button
             type="button"
             onClick={() => setLenaOpen(true)}
-            className="hidden sm:inline-flex h-10 items-center gap-2 rounded-xl border border-primary/30 bg-primary/5 px-3 text-xs font-bold text-primary transition-all hover:bg-primary/10 cursor-pointer"
+            className="hidden sm:inline-flex h-9 items-center gap-2 rounded-xl border border-primary/30 bg-primary/5 px-3 text-xs font-bold text-primary transition-all hover:bg-primary/10 cursor-pointer"
           >
             <Sparkles className="w-4 h-4" />
             {u('Ask LenaAI about this Load', 'Ask LenaAI about this Load')}
@@ -913,7 +914,7 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
             type="button"
             onClick={() => setLenaOpen(true)}
             aria-label={u('Ask LenaAI about this Load', 'Ask LenaAI about this Load')}
-            className="sm:hidden h-10 w-10 rounded-xl border border-primary/30 bg-primary/5 text-primary flex items-center justify-center hover:bg-primary/10 transition-all cursor-pointer"
+            className="sm:hidden h-9 w-9 rounded-xl border border-primary/30 bg-primary/5 text-primary flex items-center justify-center hover:bg-primary/10 transition-all cursor-pointer"
           >
             <Sparkles className="w-5 h-5" />
           </button>
@@ -923,7 +924,7 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
               status={visibleStatus}
               isChanging={statusChanging !== null}
               onChange={(status) => void changeLoadStatus(status)}
-              className="[&_button]:h-10"
+              className="[&_button]:h-9"
               availableStatuses={role === 'user'
                 ? ['Review']
                 : hideFinishedStatus ? ['Posted', 'Booked', 'In delivery', 'Received', 'Pending', 'Cancelled']
@@ -934,110 +935,31 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
         </>
       )}
     >
-      <div className="overflow-x-auto [scrollbar-width:thin] [scrollbar-color:rgb(148_163_184/0.72)_transparent] dark:[scrollbar-color:rgb(71_85_105/0.8)_transparent] [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-slate-400/70 dark:[&::-webkit-scrollbar-thumb]:bg-slate-600/80 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb:hover]:bg-slate-500/90 dark:[&::-webkit-scrollbar-thumb:hover]:bg-slate-500/95">
-        <div className="inline-flex h-10 min-w-full w-max items-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-1">
-        <button
-          onClick={() => setRightTab('tracker')}
-          className={cn(
-            'h-full px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5',
-            rightTab === 'tracker' ? 'bg-primary text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-          )}
-        >
-          <PackageIcon className="w-4 h-4" />
-          {u('Tracker', 'Tracker')}
-        </button>
-        <button
-          onClick={() => setRightTab('details')}
-          className={cn(
-            'h-full px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5',
-            rightTab === 'details' ? 'bg-primary text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-          )}
-        >
-          <FileSpreadsheet className="w-4 h-4" />
-          {u('tracking.shipmentDetails', 'Shipment details')}
-          {pendingActions > 0 && (
-            <span
-              title={u('shipmentDetails.actionsNeeded', 'Actions needed')}
-              className={cn(
-                'ml-0.5 inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1.5 text-[10px] font-black',
-                rightTab === 'details' ? 'bg-white text-rose-600' : 'bg-rose-500 text-white'
-              )}
-            >
-              {pendingActions}
-            </span>
-          )}
-        </button>
-        {shipmentWorkspace && (
-          <button
-            onClick={() => setRightTab('messages')}
-            className={cn(
-              'h-full px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5',
-              rightTab === 'messages' ? 'bg-primary text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-            )}
-          >
-            <MessageSquare className="h-4 w-4" />
-            {u('shipmentDetails.messages', 'Messages')}
-          </button>
-        )}
-        <button
-          onClick={() => setRightTab('return')}
-          className={cn(
-            'h-full px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5',
-            rightTab === 'return' ? 'bg-primary text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-          )}
-        >
-          <RotateCcw className="w-4 h-4" />
-          {u('Return', 'Return')}
-        </button>
-        {role !== 'user' && (
-          <button
-            onClick={() => setRightTab('returnRoutes')}
-            className={cn(
-              'h-full px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5',
-              rightTab === 'returnRoutes' ? 'bg-primary text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-            )}
-          >
-            <Route className="w-4 h-4" />
-            {u('Return Routes', 'Return Routes')}
-          </button>
-        )}
-        <button
-          onClick={() => setRightTab('reports')}
-          className={cn(
-            'h-full px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5',
-            rightTab === 'reports' ? 'bg-primary text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-          )}
-        >
-          <FileBarChart2 className="w-4 h-4" />
-          {u('Reports', 'Reports')}
-        </button>
-        <button
-          onClick={() => setRightTab('share')}
-          className={cn(
-            'h-full px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5',
-            rightTab === 'share' ? 'bg-primary text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-          )}
-        >
-          <Share2 className="w-4 h-4" />
-          {u('Share', 'Share')}
-        </button>
-        <button
-          onClick={() => setRightTab('review')}
-          className={cn(
-            'h-full px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5',
-            rightTab === 'review' ? 'bg-primary text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-          )}
-        >
-          <Star className="w-4 h-4" />
-          {u('Review', 'Review')}
-        </button>
-        </div>
-      </div>
+      <Tabs<typeof rightTab>
+        className="border-b-0 text-xs [&_button]:text-xs"
+        label={u('tracking.shipmentDetails', 'Shipment details')}
+        value={rightTab}
+        onChange={setRightTab}
+        items={[
+          { value: 'tracker', label: u('Tracker', 'Tracker'), icon: PackageIcon },
+          {
+            value: 'details', label: u('tracking.shipmentDetails', 'Shipment details'), icon: FileSpreadsheet,
+            count: pendingActions > 0 ? pendingActions : undefined,
+            countTitle: u('shipmentDetails.actionsNeeded', 'Actions needed'),
+          },
+          ...(shipmentWorkspace ? [{ value: 'messages' as const, label: u('shipmentDetails.messages', 'Messages'), icon: MessageSquare }] : []),
+          { value: 'return', label: u('Return', 'Return'), icon: RotateCcw },
+          ...(role !== 'user' ? [{ value: 'returnRoutes' as const, label: u('Return Routes', 'Return Routes'), icon: Route }] : []),
+          { value: 'reports', label: u('Reports', 'Reports'), icon: FileBarChart2 },
+          { value: 'share', label: u('Share', 'Share'), icon: Share2 },
+          { value: 'review', label: u('Review', 'Review'), icon: Star },
+        ]}
+      />
 
       {rightTab === 'tracker' && (
         <div className="absolute inset-x-0 top-0 z-[1000] border-b border-slate-200 bg-white/85 shadow-lg backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/85">
-          <div className="grid items-center gap-5 bg-white/40 px-5 py-2 text-sm font-medium dark:bg-slate-900/40 xl:grid-cols-[minmax(520px,1fr)_auto_auto]">
-            <div className="order-2 flex gap-6">
+          <div className="grid items-center gap-3 bg-white/40 px-3 py-2 text-sm font-medium dark:bg-slate-900/40 xl:grid-cols-[minmax(520px,1fr)_auto_auto]">
+            <div className="order-2 flex gap-3">
               <div>
                 <p className="text-[10px] uppercase text-slate-500">{u('Ordered on', 'Ordered on')}</p>
                 <p className="font-bold">{selectedPackage.addedDate ? new Date(selectedPackage.addedDate).toLocaleDateString() : '—'}</p>
@@ -1397,8 +1319,8 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
 
       {rightTab === 'return' && (
         <Card title={u('Return and Replace', 'Return and Replace')}>
-          <div className="space-y-4">
-            <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+          <div className="space-y-3">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-3">
               <p className="text-xs font-bold uppercase tracking-wider text-primary">
                 {u('Request Status', 'Request Status')}
               </p>
@@ -1417,7 +1339,7 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
           className={cn(!returnRoutesUnlocked && 'flex h-full min-h-0 flex-col')}
           contentClassName={cn(!returnRoutesUnlocked && 'min-h-0 flex-1')}
         >
-          <div className={cn('space-y-4', !returnRoutesUnlocked && 'flex h-full min-h-0 flex-col gap-4 space-y-0')}>
+          <div className={cn('space-y-3', !returnRoutesUnlocked && 'flex h-full min-h-0 flex-col gap-3 space-y-0')}>
             <div className="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-3 bg-slate-50 dark:bg-slate-900/60">
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-primary inline-flex items-center gap-1.5">
@@ -1437,7 +1359,7 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
             <div className={cn('relative', !returnRoutesUnlocked && 'min-h-0 flex-1 overflow-hidden')}>
               <div className={cn('space-y-3 transition-all', !returnRoutesUnlocked ? 'blur-[3px] select-none pointer-events-none' : '')}>
                 {returnRouteSuggestions.map((item) => (
-                  <div key={item.id} className="rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+                  <div key={item.id} className="rounded-xl border border-slate-200 dark:border-slate-700 p-3">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <p className="text-sm font-bold dark:text-white">{item.title}</p>
@@ -1469,10 +1391,10 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
               </div>
 
               {!returnRoutesUnlocked && (
-                <div className="absolute inset-0 rounded-xl border border-dashed border-primary/40 bg-slate-900/35 backdrop-blur-sm flex items-center justify-center p-4">
+                <div className="absolute inset-0 rounded-xl border border-dashed border-primary/40 bg-slate-900/35 backdrop-blur-sm flex items-center justify-center p-3">
                   <div className="w-full max-w-md rounded-2xl border border-slate-200/20 bg-slate-950/75 text-center p-5">
                     {isUnlockingReturnRoutes ? (
-                      <div className="space-y-4">
+                      <div className="space-y-3">
                         <div className="w-12 h-12 mx-auto rounded-full bg-primary/20 text-primary flex items-center justify-center">
                           <Loader2 className="w-6 h-6 animate-spin" />
                         </div>
@@ -1488,7 +1410,7 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
                         </div>
                       </div>
                     ) : (
-                      <div className="space-y-4">
+                      <div className="space-y-3">
                         <div className="w-12 h-12 mx-auto rounded-full bg-primary/20 text-primary flex items-center justify-center">
                           <Lock className="w-6 h-6" />
                         </div>
@@ -1519,8 +1441,8 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
 
       {rightTab === 'share' && (
         <Card title={u('Share Tracking', 'Share Tracking')}>
-          <div className="space-y-4">
-            <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+          <div className="space-y-3">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-3">
               <p className="text-xs font-bold uppercase tracking-wider text-primary">
                 {u('Public Link', 'Public Link')}
               </p>
@@ -1539,12 +1461,12 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
 
       {rightTab === 'invoice' && (
         <Card title={u('tracking.invoiceDocuments', 'Invoice documents')}>
-          <div className="space-y-4">
+          <div className="space-y-3">
             <p className="text-sm text-slate-600 dark:text-slate-300">
               {u('tracking.invoiceHelp', 'Generate a printable payment document for the selected shipment.')}
             </p>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-700 p-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-700 p-3">
                 <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                   <FileText className="h-5 w-5" />
                 </div>
@@ -1555,7 +1477,7 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
                   {u('tracking.openProforma', 'Open pro forma invoice')}
                 </Button>
               </div>
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-700 p-4">
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-700 p-3">
                 <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600">
                   <Printer className="h-5 w-5" />
                 </div>
@@ -1575,7 +1497,7 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
       {rightTab === 'reports' && (
         <Card title={u('tracking.reportsTitle', 'Reports and Tachograph')}>
           <div className="space-y-5">
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-700 p-4">
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-700 p-3">
               <div className="flex items-start gap-3">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                   <Upload className="h-5 w-5" />
@@ -1606,7 +1528,7 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-700 p-4">
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-700 p-3">
               <div className="flex items-start gap-3">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600">
                   <FileSpreadsheet className="h-5 w-5" />

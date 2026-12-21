@@ -36,6 +36,7 @@ import { ui } from '../../i18n';
 import { Language, Load, Offer, PriceBreakdownRow, Role } from '../../types';
 import { api } from '../../services/api';
 import { Button } from '../ui/Button';
+import { BidSummary } from './BidSummary';
 import { AddWarehouseModal } from '../modals/AddWarehouseModal/AddWarehouseModal';
 import {
   Checkbox,
@@ -146,7 +147,7 @@ const Section = ({
   className?: string;
   children: React.ReactNode;
 }) => (
-  <section className={cn('flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200 p-4 dark:border-slate-800', className)}>
+  <section className={cn('flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200 p-3 dark:border-slate-800', className)}>
     <p className="text-xs font-black uppercase tracking-wider text-primary">
       {index}. {title}
       {hint && <span className="normal-case text-slate-400"> ({hint})</span>}
@@ -321,7 +322,7 @@ export const WarehouseBidModal = ({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2, ease: 'easeOut' }}
         >
-          <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-5 dark:border-slate-800 md:px-7">
+          <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-3 dark:border-slate-800">
             <div className="flex min-w-0 items-center gap-3">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-primary text-white shadow-lg shadow-primary/20">
                 <Gavel className="h-4 w-4" />
@@ -349,73 +350,67 @@ export const WarehouseBidModal = ({
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-5 md:p-7 lg:overflow-hidden lg:p-0">
-            <div className="grid gap-6 lg:h-full lg:grid-cols-[300px_1fr]">
-              <div className="lg:h-full lg:min-h-0 lg:py-7 lg:pl-7">
-                <div className="space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 lg:h-full lg:min-h-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">{u('Request summary', 'Request summary')}</p>
-                      <p className="truncate text-base font-black text-slate-900 dark:text-white">{load.publicId || `#${load.id}`}</p>
-                    </div>
-                    <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                      {load.status === 'Posted' ? u('Open for bids', 'Open for bids') : load.status}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500">{u('Posted', 'Posted')} {formatShortDate(load.date)}</p>
+          <div className="flex-1 overflow-y-auto p-3 lg:overflow-hidden lg:p-0">
+            <div className="grid gap-3 lg:h-full lg:grid-cols-[17rem_minmax(0,1fr)]">
+              <BidSummary
+                title={u('Request summary', 'Request summary')}
+                reference={load.publicId || `#${load.id}`}
+                location={load.delivery || ''}
+                status={load.status === 'Posted' ? u('Open for bids', 'Open for bids') : load.status}
+              >
+                <p className="text-xs text-slate-500">{u('Posted', 'Posted')} {formatShortDate(load.date)}</p>
 
-                  <div className="space-y-1 border-t border-slate-100 pt-3 dark:border-slate-800">
-                    <div className="flex items-center gap-2 text-sm">
-                      <MapPin className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
-                      {locationCountryCode && <img src={countryFlagUrl(locationCountryCode)} alt="" className="h-3.5 w-5 rounded-sm object-cover" />}
-                      <span className="truncate font-bold text-slate-800 dark:text-white">{load.delivery || '—'}</span>
-                    </div>
-                    {load.storageRadiusKm != null && (
-                      <p className="pl-5 text-xs text-slate-500">{u('Radius: up to', 'Radius: up to')} {load.storageRadiusKm} km</p>
-                    )}
+                <div className="space-y-1 border-t border-slate-100 pt-2 dark:border-slate-800">
+                  <div className="flex items-center gap-2 text-sm">
+                    <MapPin className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                    {locationCountryCode && <img src={countryFlagUrl(locationCountryCode)} alt="" className="h-3.5 w-5 rounded-sm object-cover" />}
+                    <span className="truncate font-bold text-slate-800 dark:text-white">{load.delivery || '—'}</span>
                   </div>
-
-                  <div className="space-y-1.5 border-t border-slate-100 pt-3 dark:border-slate-800">
-                    <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">{u('Storage request', 'Storage request')}</p>
-                    <dl className="space-y-1.5 text-xs">
-                      <div className="flex items-center justify-between gap-2"><dt className="text-slate-500">{u('Warehouse type', 'Warehouse type')}</dt><dd className="font-bold text-slate-800 dark:text-white">{load.storageType || '—'}</dd></div>
-                      <div className="flex items-center justify-between gap-2"><dt className="text-slate-500">{u('Quantity', 'Quantity')}</dt><dd className="font-bold text-slate-800 dark:text-white">{quantityLabel}</dd></div>
-                      <div className="flex items-center justify-between gap-2"><dt className="text-slate-500">{u('Start date', 'Start date')}</dt><dd className="font-bold text-slate-800 dark:text-white">{formatShortDate(load.storageStartDate)}</dd></div>
-                      <div className="flex items-center justify-between gap-2"><dt className="text-slate-500">{u('Storage period', 'Storage period')}</dt><dd className="font-bold text-slate-800 dark:text-white">{storagePeriodLabel(load.storageStartDate, load.storageEndDate, load.isStorageOngoing)}</dd></div>
-                      <div className="flex items-center justify-between gap-2"><dt className="text-slate-500">{u('Temperature', 'Temperature')}</dt><dd className="font-bold text-slate-800 dark:text-white">{load.storageType === 'Chilled' || load.storageType === 'Frozen' ? `${load.temperatureMin ?? '—'}° / ${load.temperatureMax ?? '—'}°C` : u('Ambient', 'Ambient')}</dd></div>
-                    </dl>
-                  </div>
-
-                  <div className="space-y-1.5 border-t border-slate-100 pt-3 dark:border-slate-800">
-                    <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">{u('Requested services', 'Requested services')}</p>
-                    {requestedServices.map((key) => (
-                      <div key={key} className="flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-200">
-                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
-                        {u(warehouseServiceLabel(key), warehouseServiceLabel(key))}
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="space-y-1.5 border-t border-slate-100 pt-3 dark:border-slate-800">
-                    <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">{u('Special requirements', 'Special requirements')}</p>
-                    {requirementRows.map((row) => (
-                      <div key={row.label} className="flex items-center justify-between gap-2 text-xs">
-                        <span className="text-slate-600 dark:text-slate-300">{row.label}</span>
-                        <span className={cn('font-bold', row.active ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-800 dark:text-white')}>
-                          {row.active ? u('common.yes', 'Yes') : u('common.no', 'No')}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
-                    <span className="flex items-center gap-1.5 text-slate-500"><Clock3 className="h-3.5 w-3.5" />{u('Time remaining', 'Time remaining')}</span>
-                    <span className="font-black text-primary">{timeRemainingLabel(load.storageStartDate)}</span>
-                  </div>
+                  {load.storageRadiusKm != null && (
+                    <p className="pl-5 text-xs text-slate-500">{u('Radius: up to', 'Radius: up to')} {load.storageRadiusKm} km</p>
+                  )}
                 </div>
-              </div>
 
-              <fieldset disabled={readOnly} className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0 lg:h-full lg:min-h-0 lg:-mx-2 lg:mr-7 lg:overflow-y-auto lg:px-2 lg:py-7">
+                <div className="space-y-1.5 border-t border-slate-100 pt-2 dark:border-slate-800">
+                  <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">{u('Storage request', 'Storage request')}</p>
+                  <dl className="space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between gap-2"><dt className="text-slate-500">{u('Warehouse type', 'Warehouse type')}</dt><dd className="font-bold text-slate-800 dark:text-white">{load.storageType || '—'}</dd></div>
+                    <div className="flex items-center justify-between gap-2"><dt className="text-slate-500">{u('Quantity', 'Quantity')}</dt><dd className="font-bold text-slate-800 dark:text-white">{quantityLabel}</dd></div>
+                    <div className="flex items-center justify-between gap-2"><dt className="text-slate-500">{u('Start date', 'Start date')}</dt><dd className="font-bold text-slate-800 dark:text-white">{formatShortDate(load.storageStartDate)}</dd></div>
+                    <div className="flex items-center justify-between gap-2"><dt className="text-slate-500">{u('Storage period', 'Storage period')}</dt><dd className="font-bold text-slate-800 dark:text-white">{storagePeriodLabel(load.storageStartDate, load.storageEndDate, load.isStorageOngoing)}</dd></div>
+                    <div className="flex items-center justify-between gap-2"><dt className="text-slate-500">{u('Temperature', 'Temperature')}</dt><dd className="font-bold text-slate-800 dark:text-white">{load.storageType === 'Chilled' || load.storageType === 'Frozen' ? `${load.temperatureMin ?? '—'}° / ${load.temperatureMax ?? '—'}°C` : u('Ambient', 'Ambient')}</dd></div>
+                  </dl>
+                </div>
+
+                <div className="space-y-1.5 border-t border-slate-100 pt-2 dark:border-slate-800">
+                  <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">{u('Requested services', 'Requested services')}</p>
+                  {requestedServices.map((key) => (
+                    <div key={key} className="flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-200">
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                      {u(warehouseServiceLabel(key), warehouseServiceLabel(key))}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="space-y-1.5 border-t border-slate-100 pt-2 dark:border-slate-800">
+                  <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">{u('Special requirements', 'Special requirements')}</p>
+                  {requirementRows.map((row) => (
+                    <div key={row.label} className="flex items-center justify-between gap-2 text-xs">
+                      <span className="text-slate-600 dark:text-slate-300">{row.label}</span>
+                      <span className={cn('font-bold', row.active ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-800 dark:text-white')}>
+                        {row.active ? u('common.yes', 'Yes') : u('common.no', 'No')}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs dark:border-slate-800">
+                  <span className="flex items-center gap-1.5 text-slate-500"><Clock3 className="h-3.5 w-3.5" />{u('Time remaining', 'Time remaining')}</span>
+                  <span className="font-black text-primary">{timeRemainingLabel(load.storageStartDate)}</span>
+                </div>
+              </BidSummary>
+
+              <fieldset disabled={readOnly} className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0 lg:h-full lg:min-h-0 lg:-mx-2 lg:mr-3 lg:overflow-y-auto lg:px-2 lg:py-3">
                 <Section index={1} title={u('Your commercial offer', 'Your commercial offer')}>
                   <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
                     <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
@@ -555,7 +550,7 @@ export const WarehouseBidModal = ({
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)]">
                     <div className="min-w-0">
                       <FieldLabel required>{u('Can you accept this request?', 'Can you accept this request?')}</FieldLabel>
-                      <div className="flex h-11 flex-wrap items-center gap-x-4 gap-y-1 text-sm font-semibold text-slate-700 dark:text-slate-200">
+                      <div className="flex min-h-9 flex-wrap items-center gap-x-4 gap-y-1 text-sm font-semibold text-slate-700 dark:text-slate-200">
                         {CAPACITY_STATUS_OPTIONS.map((option) => (
                           <label key={option.value} className="flex cursor-pointer items-center gap-1.5 has-[:disabled]:cursor-default">
                             <RadioDot checked={draft.capacityStatus === option.value} onChange={() => onDraftChange({ capacityStatus: option.value })} />
@@ -666,7 +661,7 @@ export const WarehouseBidModal = ({
                     </label>
                   </Section>
 
-                  <section className="flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
+                  <section className="flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200 p-3 dark:border-slate-800">
                     <p className="text-xs font-black uppercase tracking-wider text-primary">{u('Optional conditions', 'Optional conditions')}</p>
                     <div className="space-y-2">
                       {WAREHOUSE_OPTIONAL_CONDITION_ITEMS.map((item) => (
@@ -688,19 +683,19 @@ export const WarehouseBidModal = ({
             </div>
           </div>
 
-          <div className="flex shrink-0 flex-col-reverse items-stretch gap-3 border-t border-slate-100 px-5 py-3 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between md:px-7">
+          <div className="flex shrink-0 flex-col-reverse items-stretch gap-3 border-t border-slate-100 px-3 py-2 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
             <span className="flex items-center gap-1.5 text-xs text-slate-500">
               <Lock className="h-3.5 w-3.5 shrink-0" />
               {u('Your bid is secure and visible only to the request owner.', 'Your bid is secure and visible only to the request owner.')}
             </span>
             <div className="flex items-center gap-3">
               {readOnly ? (
-                <Button className="h-11 rounded-xl px-6 text-sm shadow-lg shadow-primary/20" onClick={onClose}>
+                <Button className="min-h-10 rounded-xl px-6 text-sm shadow-lg shadow-primary/20" onClick={onClose}>
                   {u('common.close', 'Close')}
                 </Button>
               ) : (
                 <>
-                  <Button variant="secondary" className="h-11 rounded-xl px-5 text-sm" disabled={loading} onClick={onClose}>
+                  <Button variant="secondary" className="min-h-10 rounded-xl px-5 text-sm" disabled={loading} onClick={onClose}>
                     {u('common.cancel', 'Cancel')}
                   </Button>
                   <Button className="h-11 gap-2 rounded-xl px-6 text-sm shadow-lg shadow-primary/20" disabled={loading || !selectedWarehouse} onClick={() => { if (selectedWarehouse) onSubmit(); }}>

@@ -78,7 +78,7 @@ export const LoadAssignmentModal = ({
             exit={{ opacity: 0, y: 16, scale: 0.97 }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-primary/10 via-cyan-500/5 to-transparent px-5 py-4 dark:border-slate-800">
+            <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-primary/10 via-cyan-500/5 to-transparent px-3 py-2.5 dark:border-slate-800">
               <div className="flex items-center gap-3">
                 <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary text-white shadow-lg shadow-primary/20">
                   <UserRoundCheck className="h-5 w-5" />
@@ -102,7 +102,7 @@ export const LoadAssignmentModal = ({
               </button>
             </div>
 
-            <div className="space-y-4 p-5">
+            <div className="space-y-3 p-3">
               {mode === 'superadmin' && (
                 <label className="block rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-950/60">
                   <span className="mb-2 flex items-center gap-2 text-xs font-black uppercase tracking-wider text-slate-500">

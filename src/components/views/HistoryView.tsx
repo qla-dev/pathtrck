@@ -1,3 +1,4 @@
+import { SegmentedControl } from '../ui/SegmentedControl';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Flatpickr from 'react-flatpickr';
 import { BarChart3, CalendarDays, Clock3, Filter, MapPin, Search, Sparkles, WandSparkles } from 'lucide-react';
@@ -179,38 +180,17 @@ export const HistoryView = ({ lang }: { lang: Language }) => {
           />
         </div>
 
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 grid grid-cols-3 gap-2">
-          <button
-            onClick={() => setLeftMode('all')}
-            className={cn(
-              'h-10 rounded-xl text-xs font-bold cursor-pointer transition-all flex items-center justify-center gap-2',
-              leftMode === 'all' ? 'bg-primary text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-            )}
-          >
-            <Filter className="w-4 h-4" />
-            {u('history.filter.all', 'All')}
-          </button>
-          <button
-            onClick={() => setLeftMode('today')}
-            className={cn(
-              'h-10 rounded-xl text-xs font-bold cursor-pointer transition-all flex items-center justify-center gap-2',
-              leftMode === 'today' ? 'bg-primary text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-            )}
-          >
-            <Clock3 className="w-4 h-4" />
-            {u('history.filter.today', 'Today')}
-          </button>
-          <button
-            onClick={openCalendarMode}
-            className={cn(
-              'h-10 rounded-xl text-xs font-bold cursor-pointer transition-all flex items-center justify-center gap-2',
-              leftMode === 'calendar' ? 'bg-primary text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-            )}
-          >
-            <CalendarDays className="w-4 h-4" />
-            {u('history.filter.calendar', 'Calendar')}
-          </button>
-        </div>
+        <SegmentedControl<ViewMode>
+          wrap
+          label={u('common.filter', 'Filter')}
+          value={leftMode}
+          onChange={mode => mode === 'calendar' ? openCalendarMode() : setLeftMode(mode)}
+          options={[
+            { value: 'all', icon: Filter, label: u('history.filter.all', 'All') },
+            { value: 'today', icon: Clock3, label: u('history.filter.today', 'Today') },
+            { value: 'calendar', icon: CalendarDays, label: u('history.filter.calendar', 'Calendar') },
+          ]}
+        />
 
         {leftMode === 'calendar' && (
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-4">
@@ -316,48 +296,18 @@ export const HistoryView = ({ lang }: { lang: Language }) => {
       </div>
 
       <div className="lg:col-span-8 space-y-6">
-        <div className="inline-flex h-12 items-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-1">
-          <button
-            onClick={() => setRightTab('overview')}
-            className={cn(
-              'h-full px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5',
-              rightTab === 'overview' ? 'bg-primary text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-            )}
-          >
-            <BarChart3 className="w-4 h-4" />
-            {u('history.tab.overview', 'Overview')}
-          </button>
-          <button
-            onClick={() => setRightTab('map')}
-            className={cn(
-              'h-full px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5',
-              rightTab === 'map' ? 'bg-primary text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-            )}
-          >
-            <MapPin className="w-4 h-4" />
-            {u('history.tab.map', 'Map')}
-          </button>
-          <button
-            onClick={() => setRightTab('timeline')}
-            className={cn(
-              'h-full px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5',
-              rightTab === 'timeline' ? 'bg-primary text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-            )}
-          >
-            <Clock3 className="w-4 h-4" />
-            {u('history.tab.timeline', 'Timeline')}
-          </button>
-          <button
-            onClick={() => setRightTab('magic')}
-            className={cn(
-              'h-full px-3 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5',
-              rightTab === 'magic' ? 'bg-primary text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-            )}
-          >
-            <WandSparkles className="w-4 h-4" />
-            {u('history.tab.magic', 'Magic')}
-          </button>
-        </div>
+        <SegmentedControl<RightTab>
+          wrap
+          label={u('nav.history', 'History')}
+          value={rightTab}
+          onChange={setRightTab}
+          options={[
+            { value: 'overview', icon: BarChart3, label: u('history.tab.overview', 'Overview') },
+            { value: 'map', icon: MapPin, label: u('history.tab.map', 'Map') },
+            { value: 'timeline', icon: Clock3, label: u('history.tab.timeline', 'Timeline') },
+            { value: 'magic', icon: WandSparkles, label: u('history.tab.magic', 'Magic') },
+          ]}
+        />
 
         {rightTab === 'overview' && (
           <div className="space-y-6">

@@ -14,12 +14,14 @@ type MySubscriptionPayload = { subscription_package_id: number; remaining_tokens
 
 export const PricingView = ({
   lang,
+  embedded = false,
   onOpenUsage,
   onLearnMoreLenaAI,
   onOpenCheckout,
   refreshSignal,
 }: {
   lang: Language;
+  embedded?: boolean;
   onOpenUsage: () => void;
   onLearnMoreLenaAI: () => void;
   onOpenCheckout: (packageId?: number) => void;
@@ -51,15 +53,15 @@ export const PricingView = ({
   const currentPackage = mySubscription ? packages.find((pkg) => pkg.id === mySubscription.subscription_package_id) : undefined;
 
   return (
-    <div className="space-y-8">
-      <PageHeader
+    <div className="space-y-3">
+      {!embedded && <PageHeader
         icon={Crown}
         title={u('pricing.title', 'Plans & Pricing')}
         subtitle={u('pricing.subtitle', 'Pick the plan that matches how much you move - every plan unlocks the full Freightbook feature set.')}
-      />
+      />}
 
       {isUnlimited && (
-        <Card contentClassName="p-5 flex items-center justify-between flex-wrap gap-3">
+        <Card contentClassName="flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-4">
             <div className="p-3 rounded-2xl bg-rose-500/10 text-rose-600 dark:text-rose-400">
               <Crown className="w-6 h-6" />
@@ -77,7 +79,7 @@ export const PricingView = ({
       )}
 
       {!isUnlimited && !loadingMine && mySubscription && (
-        <Card contentClassName="p-5 flex items-center justify-between flex-wrap gap-3">
+        <Card contentClassName="flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-2 text-sm text-slate-500">
             <Zap className="w-4 h-4 text-primary" />
             <span>
@@ -110,7 +112,7 @@ export const PricingView = ({
           onRetry={packagesResult.refresh}
         />
       ) : (
-        <div className="grid md:grid-cols-3 gap-6 items-stretch">
+        <div className="grid md:grid-cols-3 gap-3 items-stretch">
           {packages.map((pkg) => (
             <PricingPlanCard
               key={pkg.id}

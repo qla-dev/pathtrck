@@ -1,4 +1,6 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { SegmentedControl } from '../ui/SegmentedControl';
+import { HeaderButton } from '../ui/HeaderButton';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import { ArrowDownWideNarrow, ArrowDown, ArrowUp, CalendarArrowDown, CalendarArrowUp, ChevronDown, ChevronLeft, ChevronRight, Filter, Gavel, List, LayoutGrid, Map as MapIcon, Layers, Table, Truck, Warehouse } from 'lucide-react';
 import { CircleMarker, MapContainer, Polyline, Popup, TileLayer, useMap } from 'react-leaflet';
@@ -46,6 +48,19 @@ const SortDropdown = ({
   onChange?: (mode: FeedSortMode) => void;
 }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    if (!isOpen || !menu) return;
+    // On narrow screens the sort button can wrap to the start of a new row.
+    const place = () => {
+      menu.style.right = '0px';
+      menu.style.right = `${Math.min(0, menu.getBoundingClientRect().left - 8)}px`;
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [isOpen]);
   const u = (key: string, fallback: string) => ui(lang, key, fallback);
   const options = (Object.keys(SORT_MODE_KEYS) as FeedSortMode[]).map((id) => ({
     id,
@@ -56,20 +71,21 @@ const SortDropdown = ({
 
   return (
     <div className={cn('relative', isOpen && 'z-[100]')}>
-      <button
-        type="button"
+      <HeaderButton
+        variant="outline"
+        aria-expanded={isOpen}
         onClick={() => setIsOpen((prev) => !prev)}
         title={`${u('feed.filterBar.sortBy', 'Sort by')} ${activeLabel}`}
         aria-label={`${u('feed.filterBar.sortBy', 'Sort by')} ${activeLabel}`}
-        className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 text-xs font-bold text-slate-600 transition-all hover:border-slate-300 dark:border-slate-700 dark:text-slate-300 dark:hover:border-slate-600"
+        className="max-sm:w-9 max-sm:px-0"
       >
-        <ArrowDownWideNarrow className="h-4 w-4" />
-        {u('common.sort', 'Sort')}
-      </button>
+        <ArrowDownWideNarrow />
+        <span className="max-sm:sr-only">{u('common.sort', 'Sort')}</span>
+      </HeaderButton>
       {isOpen && (
         <>
           <div className="fixed inset-0 z-[90]" onClick={() => setIsOpen(false)} />
-          <div className="absolute right-0 z-[110] mt-2 w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+          <div ref={menuRef} className="absolute right-0 z-[110] mt-2 w-56 max-w-[calc(100vw-1rem)] rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-800 dark:bg-slate-900">
             {options.map((option) => (
               <button
                 key={option.id}
@@ -99,7 +115,7 @@ const SortDropdown = ({
 const FilterSkeleton = () => (
   <div
     aria-label="Loading filters"
-    className="animate-pulse space-y-5"
+    className="animate-pulse space-y-3"
   >
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white px-4 lg:h-16 dark:border-slate-800 dark:bg-slate-900">
       <div className="grid h-full items-center gap-3 md:grid-cols-2 lg:grid-cols-4">
@@ -130,9 +146,9 @@ const ResultSkeletons = ({ layout }: { layout: FeedLayoutMode }) => {
   if (layout === 'table') {
     return (
       <div aria-label="Loading loads" className="animate-pulse overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-        <div className="h-12 bg-slate-100 dark:bg-slate-800" />
+        <div className="h-9 bg-slate-100 dark:bg-slate-800" />
         {Array.from({ length: 6 }, (_, index) => (
-          <div key={index} className="grid grid-cols-5 gap-5 border-t border-slate-100 px-5 py-4 dark:border-slate-800">
+          <div key={index} className="grid grid-cols-5 gap-3 border-t border-slate-100 px-3 py-3 dark:border-slate-800">
             {[80, 65, 90, 55, 70].map((width, cell) => (
               <div key={cell} className="h-4 rounded bg-slate-100 dark:bg-slate-800" style={{ width: `${width}%` }} />
             ))}
@@ -146,11 +162,11 @@ const ResultSkeletons = ({ layout }: { layout: FeedLayoutMode }) => {
   return (
     <div
       aria-label="Loading loads"
-      className={cn('animate-pulse gap-4', isGrid ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4' : 'flex flex-col')}
+      className={cn('animate-pulse gap-3', isGrid ? 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))]' : 'flex flex-col')}
     >
       {Array.from({ length: isGrid ? 4 : 5 }, (_, index) => (
-        <div key={index} className={cn('rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900', isGrid ? 'min-h-64' : 'min-h-36')}>
-          <div className="flex items-center justify-between gap-4">
+        <div key={index} className={cn('rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900', isGrid ? 'min-h-64' : 'min-h-36')}>
+          <div className="flex items-center justify-between gap-3">
             <div className="h-5 w-2/3 rounded bg-slate-200 dark:bg-slate-700" />
             <div className="h-8 w-16 rounded-lg bg-slate-100 dark:bg-slate-800" />
           </div>
@@ -360,101 +376,50 @@ export const HomeFeed = ({
   };
 
   const layoutButtons = [
-    { id: 'table', icon: Table, title: u('home.layout.table', 'Table') },
-    { id: 'list', icon: List, title: u('home.layout.list', 'List') },
-    { id: 'grid', icon: LayoutGrid, title: u('home.layout.grid', 'Grid') },
-    { id: 'map', icon: MapIcon, title: u('home.layout.map', 'Map') },
-  ] satisfies Array<{ id: FeedLayoutMode; icon: typeof List; title: string }>;
+    { value: 'table', icon: Table, label: u('home.layout.table', 'Table') },
+    { value: 'list', icon: List, label: u('home.layout.list', 'List') },
+    { value: 'grid', icon: LayoutGrid, label: u('home.layout.grid', 'Grid') },
+    { value: 'map', icon: MapIcon, label: u('home.layout.map', 'Map') },
+  ] satisfies Array<{ value: FeedLayoutMode; icon: typeof List; label: string }>;
 
   return (
-    <div className="w-full min-w-0 space-y-6">
+    <div className="w-full min-w-0 space-y-3">
       <PageHeader
         icon={Truck}
         title={loadsTitle}
         subtitle={`${sortedLoads.length} ${u('feed.filterBar.loadsLabel', 'loads')}`}
-        actions={<div className="flex flex-wrap items-center justify-end gap-2">
-          {!ownerMode && <button
-            type="button"
-            onClick={() => onMyLoadsOnlyChange?.(!myLoadsOnly)}
-            className={cn(
-              'inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl border px-3 text-xs font-bold transition-all',
-              myLoadsOnly
-                ? 'border-primary/40 bg-primary/10 text-primary'
-                : 'border-slate-200 text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:text-slate-300 dark:hover:border-slate-600'
-            )}
-          >
-            <Truck className="h-3.5 w-3.5" />
-            {u('feed.filterBar.myLoads', 'My cargo')}
-          </button>}
-          {!ownerMode && <button
-            type="button"
-            onClick={() => onMyBidsOnlyChange?.(!myBidsOnly)}
-            className={cn(
-              'inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl border px-3 text-xs font-bold transition-all',
-              myBidsOnly
-                ? 'border-primary/40 bg-primary/10 text-primary'
-                : 'border-slate-200 text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:text-slate-300 dark:hover:border-slate-600'
-            )}
-          >
-            <Gavel className="h-3.5 w-3.5" />
-            {u('feed.filterBar.myBids', 'Moje ponude')}
-          </button>}
+        actions={<>
+          {!ownerMode && (
+            <HeaderButton variant="outline" aria-pressed={myLoadsOnly} onClick={() => onMyLoadsOnlyChange?.(!myLoadsOnly)}>
+              <Truck />{u('feed.filterBar.myLoads', 'My cargo')}
+            </HeaderButton>
+          )}
+          {!ownerMode && (
+            <HeaderButton variant="outline" aria-pressed={myBidsOnly} onClick={() => onMyBidsOnlyChange?.(!myBidsOnly)}>
+              <Gavel />{u('feed.filterBar.myBids', 'Moje ponude')}
+            </HeaderButton>
+          )}
           {filterBar && (
-            <button
-              type="button"
-              onClick={() => setIsFilterBarOpen((prev) => !prev)}
-              className={cn(
-                'inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl border px-3 text-xs font-bold transition-all',
-                isFilterBarOpen
-                  ? 'border-primary/40 bg-primary/10 text-primary'
-                  : 'border-slate-200 text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:text-slate-300 dark:hover:border-slate-600'
-              )}
-            >
-              <Filter className="h-3.5 w-3.5" />
-              {u('common.filter', 'Filter')}
-            </button>
+            <HeaderButton variant="outline" aria-pressed={isFilterBarOpen} onClick={() => setIsFilterBarOpen(prev => !prev)}>
+              <Filter />{u('common.filter', 'Filter')}
+            </HeaderButton>
           )}
           <SortDropdown lang={lang} sortMode={sortMode} onChange={onSortModeChange} />
-          {!storageOnly && <div className="inline-flex h-9 items-center gap-1 rounded-xl border border-slate-200 bg-transparent px-1 dark:border-slate-800">
-            {([
-              { id: 'transport' as const, icon: Truck, label: u('feed.exchange.transport', 'Prevoz') },
-              { id: 'storage' as const, icon: Warehouse, label: u('feed.exchange.storage', 'Skladište') },
-            ]).map((mode) => (
-              <button
-                key={mode.id}
-                type="button"
-                title={mode.label}
-                aria-label={mode.label}
-                onClick={() => onExchangeModeChange?.(mode.id)}
-                className={cn(
-                  'flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-bold transition-all',
-                  exchangeMode === mode.id ? 'bg-primary text-white' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
-                )}
-              >
-                <mode.icon className="h-4 w-4" />
-                <span>{mode.label}</span>
-              </button>
-            ))}
-          </div>}
-          <div className="inline-flex h-9 items-center gap-1 rounded-xl border border-slate-200 bg-transparent px-1 dark:border-slate-800">
-            {layoutButtons.map((button) => (
-              <button
-                key={button.id}
-                onClick={() => setLayout(button.id)}
-                title={button.title}
-                aria-label={button.title}
-                className={cn(
-                  'h-7 w-7 rounded-lg flex items-center justify-center transition-all cursor-pointer',
-                  layout === button.id
-                    ? 'bg-primary text-white'
-                    : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
-                )}
-              >
-                <button.icon className="w-4 h-4" />
-              </button>
-            ))}
-          </div>
-        </div>}
+          {!storageOnly && (
+            <SegmentedControl<'transport' | 'storage'>
+              label={loadsTitle}
+              value={exchangeMode}
+              onChange={mode => onExchangeModeChange?.(mode)}
+              options={[
+                { value: 'transport', icon: Truck, label: u('feed.exchange.transport', 'Prevoz') },
+                { value: 'storage', icon: Warehouse, label: u('feed.exchange.storage', 'Skladište') },
+              ]}
+            />
+          )}
+          <SegmentedControl<FeedLayoutMode>
+            iconOnly label={u('home.layout.label', 'Layout')} value={layout} onChange={setLayout} options={layoutButtons}
+          />
+        </>}
       />
 
       {filterBar && isFilterBarOpen && (
@@ -492,7 +457,7 @@ export const HomeFeed = ({
           }
         />
       ) : layout === 'list' && (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {sortedLoads.map((load) => (
             <LoadItem
               key={load.id}
@@ -510,7 +475,7 @@ export const HomeFeed = ({
       )}
 
       {!loading && sortedLoads.length > 0 && layout === 'grid' && (
-        <div className="grid w-full grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid w-full grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-3">
           {sortedLoads.map((load) => (
             <LoadItem
               key={load.id}
@@ -532,8 +497,8 @@ export const HomeFeed = ({
       )}
 
       {!loading && sortedLoads.length > 0 && layout === 'map' && (
-        <div className="grid lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-5 space-y-4 max-h-[78vh] overflow-y-auto pr-1">
+        <div className="grid lg:grid-cols-12 gap-3">
+          <div className="lg:col-span-5 space-y-3 max-h-[78vh] overflow-y-auto pr-1">
             {sortedLoads.map((load) => (
               <LoadItem
                 key={load.id}

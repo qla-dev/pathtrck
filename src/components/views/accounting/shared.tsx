@@ -99,14 +99,14 @@ export const optionsFor = (acc: Accounting, key: string, extra?: { rulesJurisdic
 };
 
 /** A labelled field for an accounting key: a searchable select when the key has options, otherwise a text or date input. */
-export const KeyField = ({ acc, name, value, onChange, required = false, disabled = false, options, rulesJurisdiction }: {
-  acc: Accounting; name: string; value: unknown; onChange: (value: string) => void; required?: boolean; disabled?: boolean; options?: string[][]; rulesJurisdiction?: boolean;
+export const KeyField = ({ acc, name, value, onChange, required = false, disabled = false, options, rulesJurisdiction, hideLabel = false }: {
+  acc: Accounting; name: string; value: unknown; onChange: (value: string) => void; required?: boolean; disabled?: boolean; options?: string[][]; rulesJurisdiction?: boolean; hideLabel?: boolean;
 }) => {
   const opts = options || optionsFor(acc, name, { rulesJurisdiction });
   const type = /(_at|_date|_on|_from|_until)$/.test(name) || ['from', 'to'].includes(name) ? 'date' : name === 'source_url' ? 'url' : 'text';
   return (
     <label className="block min-w-0">
-      <Label required={required}>{acc.t(name)}</Label>
+      {hideLabel ? <span className="sr-only">{acc.t(name)}</span> : <Label required={required}>{acc.t(name)}</Label>}
       {opts
         ? <IconSelect value={String(value ?? '')} onChange={onChange} disabled={disabled} ariaLabel={acc.t(name)} icon={ListFilter} placeholder="—" searchable={opts.length > 8} searchPlaceholder={acc.t('search')} noResults={acc.t('empty')}
             options={[{ value: '', label: '—', icon: ListFilter }, ...opts.map(([id, label]) => ({ value: id, label, icon: Hash }))]} />

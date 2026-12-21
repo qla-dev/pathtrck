@@ -1436,7 +1436,7 @@ export const PostLoadModal = ({ isOpen, onClose, lang, opsCompanyId, editLoadId 
         className="flex h-[100dvh] max-h-[100dvh] w-full flex-col overflow-hidden rounded-none border-0 bg-white shadow-2xl dark:bg-slate-900"
       >
         <div className="sticky top-0 z-20 border-b border-slate-100 dark:border-slate-800 bg-white/96 dark:bg-slate-900/96 backdrop-blur-sm">
-          <div className="h-16 px-5 md:px-7 flex items-center justify-between gap-3">
+          <div className="min-h-14 px-3 py-2 flex items-center justify-between gap-3">
             <div className="flex flex-1 items-center gap-3 min-w-0">
               <div className="w-9 h-9 bg-primary/10 rounded-2xl flex items-center justify-center shrink-0">
                 <Plus className="text-primary w-4 h-4" />
@@ -1534,7 +1534,7 @@ export const PostLoadModal = ({ isOpen, onClose, lang, opsCompanyId, editLoadId 
             </button>
           </div>
 
-          <div className="px-4 sm:px-5 md:px-6 pb-4 sm:pb-5 md:pb-6 xl:hidden">
+          <div className="px-3 pb-2 xl:hidden">
             <div className="flex flex-wrap items-center gap-3 text-slate-500">
               <div className="inline-flex items-center gap-2 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs font-bold">
                 {step === 'route' && <MapPin className="w-4 h-4 text-primary" />}
@@ -1606,7 +1606,7 @@ export const PostLoadModal = ({ isOpen, onClose, lang, opsCompanyId, editLoadId 
         </div>
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          <div className="shrink-0 overflow-x-auto border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 px-4 py-3 sm:px-6">
+          <div className="shrink-0 overflow-x-auto border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 px-3 py-2">
             {/* Equal-width columns plus one continuous line behind them, so the distance between
                 every pair of circles is identical no matter how wide the labels are or how many
                 steps the current transport type has. */}
@@ -1680,7 +1680,7 @@ export const PostLoadModal = ({ isOpen, onClose, lang, opsCompanyId, editLoadId 
           </div>
 
           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-            <div ref={contentScrollRef} className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-3 pb-6 sm:p-4 sm:pb-6 md:p-4 md:pb-8">
+            <div ref={contentScrollRef} className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-3 pb-4">
               <AnimatePresence mode="wait">
               {step === 'route' && (
                 <motion.div key="route" className="space-y-3" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>
@@ -2916,7 +2916,7 @@ export const PostLoadModal = ({ isOpen, onClose, lang, opsCompanyId, editLoadId 
                     )}
 
                     <div className="space-y-4">
-                      <div className="rounded-3xl bg-primary text-white p-5">
+                      <div className="rounded-2xl bg-primary text-white p-3">
                         <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/80">
                           {u('postLoadModal.marketReadiness', '')}
                         </p>
@@ -2959,7 +2959,7 @@ export const PostLoadModal = ({ isOpen, onClose, lang, opsCompanyId, editLoadId 
                       {/* The reference the load is known by on the other side - the shipper's own
                           order or booking number, read off the document by LenaAI. It has a column
                           of its own, so it is corrected here rather than buried in the notes. */}
-                      <div className="rounded-3xl border border-slate-200 dark:border-slate-800 p-5 space-y-2">
+                      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 p-3 space-y-2">
                         <div className="flex items-center gap-2 text-primary">
                           <Barcode className="w-4 h-4" />
                           <span className="text-xs font-black uppercase tracking-wider">
@@ -2976,7 +2976,7 @@ export const PostLoadModal = ({ isOpen, onClose, lang, opsCompanyId, editLoadId 
                         </p>
                       </div>
 
-                      <div className="rounded-3xl border border-slate-200 dark:border-slate-800 p-5 space-y-3">
+                      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 p-3 space-y-3">
                         <div className="flex items-center gap-2 text-primary">
                           <Coins className="w-4 h-4" />
                           <span className="text-xs font-black uppercase tracking-wider">
@@ -3007,7 +3007,7 @@ export const PostLoadModal = ({ isOpen, onClose, lang, opsCompanyId, editLoadId 
               )}
             </div>
           )}
-          <div className="grid gap-3 px-5 md:px-7 py-3 sm:grid-cols-4">
+          <div className="grid gap-2 px-3 py-2 sm:grid-cols-4">
               <Button variant="outline" className="w-full h-11 gap-2" onClick={() => void startOver()} disabled={isSubmitting}>
                 <RotateCcw className="w-4 h-4 shrink-0" />
                 <span className="truncate">{u('postLoadModal.startOver', '')}</span>
