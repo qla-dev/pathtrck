@@ -1,5 +1,5 @@
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   Activity as ActivityIcon, ArrowRight, Building2, CalendarDays, CheckCircle2, CircleDollarSign,
   ClipboardCheck, Clock3, FileText, LayoutDashboard, MapPin, Package as PackageIcon,
@@ -15,6 +15,8 @@ import type { Language, Package, Role } from '../../types';
 import { ui, trPackageStatus } from '../../i18n';
 import { formatDate } from '../../lib/dates';
 import { checklistOwner, checklistSentence, countPendingActions } from '../../lib/shipmentChecklist';
+import { OrderDocumentsCard } from '../views/OrderDocumentsCard';
+import { ShipmentCustomsRequirements } from './ShipmentCustomsRequirements';
 import { ShipmentChecklistTable } from './ShipmentChecklistTable';
 import { api } from '../../services/api';
 
@@ -40,7 +42,8 @@ type Props = {
   onSendReminder?: (message: string) => Promise<boolean>;
   initialSubTab?: SubTab;
   orderTabs?: { key: TransportOrderSection; label: string; icon: LucideIcon }[];
-  renderOrder?: (section: SubTab, openSection: (section: SubTab) => void) => ReactNode;
+  orderSummary?: string;
+  renderOrder?: (section: SubTab, openSection: (section: SubTab) => void, files?: Record<string, unknown>[]) => ReactNode;
   notesSlot?: ReactNode;
   /** The booking status control, kept in the header so it reads from every sub-tab. */
   offerStatusSlot?: ReactNode;
@@ -92,11 +95,10 @@ const Panel = ({ title, icon: Icon, children }: { title: string; icon?: LucideIc
   </Card>
 );
 
-export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userId, companyIds = [], onEdit, onEditLoad, onSendReminder, initialSubTab = 'overview', orderTabs = [], renderOrder, notesSlot, offerStatusSlot }: Props) => {
+export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userId, companyIds = [], onEdit, onEditLoad, onSendReminder, initialSubTab = 'overview', orderTabs = [], orderSummary, renderOrder, notesSlot, offerStatusSlot }: Props) => {
   const u = (key: string, fallback: string) => ui(lang, key, fallback);
   const [subTab, setSubTab] = useState<SubTab>(initialSubTab);
   useEffect(() => setSubTab(initialSubTab), [initialSubTab]);
-  const tabContainer = useRef<HTMLDivElement>(null);
   const [sendingReminder, setSendingReminder] = useState(false);
   const [chargeDraft, setChargeDraft] = useState({ type: '', condition: '', rate: '', unit: '' });
   const [chargesSaving, setChargesSaving] = useState(false);
@@ -164,7 +166,7 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
       hidden: !hasShipmentStatus,
       badge: countPendingActions(checklist),
     },
-    { key: 'documents', label: orderTabs.find(tab => tab.key === 'documents')?.label ?? u('shipmentDetails.documents', 'Documents'), icon: FileText },
+    { key: 'documents', label: u('shipmentDetails.documents', 'Documents'), icon: FileText },
     ...orderTabs.filter(tab => tab.key !== 'operations' && tab.key !== 'documents'),
     { key: 'notes', label: u('shipmentDetails.notes', 'Notes'), icon: ClipboardCheck },
     { key: 'charges', label: u('shipmentDetails.additionalCharges', 'Additional charges'), icon: CircleDollarSign, badge: charges.filter((charge) => !charge.approved).length || undefined },
@@ -172,22 +174,6 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
   ];
 
   const visibleTabs = subTabs.filter(tab => !tab.hidden);
-  const selectedIndex = visibleTabs.findIndex(tab => tab.key === subTab);
-  useEffect(() => {
-    const list = tabContainer.current?.querySelector('[role="tablist"]');
-    const selected = list?.querySelector('[aria-selected="true"]');
-    if (!list || !selected) return;
-    const revealSelected = () => {
-      const viewport = list.getBoundingClientRect();
-      const button = selected.getBoundingClientRect();
-      if (button.left < viewport.left) list.scrollLeft += Math.floor(button.left - viewport.left);
-      else if (button.right > viewport.right) list.scrollLeft += Math.ceil(button.right - viewport.right);
-    };
-    revealSelected();
-    const observer = new ResizeObserver(revealSelected);
-    observer.observe(list);
-    return () => observer.disconnect();
-  }, [selectedIndex]);
 
   const documentsList = (
     <div className="space-y-3">
@@ -199,12 +185,7 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
               <span className="shrink-0 text-[10px] font-bold text-slate-400">{titleCase(document.status || 'uploaded')}</span>
             </div>
           ))}
-          {customsDocuments.map((document) => (
-            <div key={`customs-${document.code}`} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-3 py-3 dark:border-slate-700">
-              <span className="flex min-w-0 items-center gap-2 text-sm font-bold text-slate-700 dark:text-slate-200"><FileText className="h-4 w-4 shrink-0 text-sky-500" /><span className="truncate">{document.label}</span></span>
-              <span className="shrink-0 text-[10px] font-bold text-slate-400">{document.code}</span>
-            </div>
-          ))}
+          {customsDocuments.length > 0 && <ShipmentCustomsRequirements compact documents={customsDocuments} lang={lang} />}
         </>
       ) : <p className="text-sm text-slate-500">{u('shipmentDetails.noDocuments', 'No documents yet.')}</p>}
     </div>
@@ -223,9 +204,9 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
 
   return (
     <div className="@container/shipment mx-auto w-full max-w-[1600px] space-y-3">
-      <Card className="shadow-none" contentClassName="px-3 pb-0 pt-3">
+      <Card className="shadow-none" contentClassName="p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="min-w-0">
+          <div className="min-w-0 flex-[1_1_21rem]">
             <p className="text-xs font-bold text-slate-500">{u('shipmentDetails.shipments', 'Shipments')} <span className="mx-2 text-slate-300">/</span> <span className="font-mono text-primary">{shipment.trackingNumber}</span></p>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <h1 className="flex min-w-0 items-center gap-2 text-base font-black text-slate-950 dark:text-white sm:text-lg">
@@ -246,6 +227,12 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
               <TransportIcon className="h-4 w-4 shrink-0 text-primary" />
               {[transportLabel, shipment.cargoType, shipment.carrier].filter(Boolean).join(' · ')}
             </p>
+            {orderSummary && (
+              <p className="mt-1 flex items-start gap-2 text-xs font-medium leading-4 text-slate-600 dark:text-slate-300">
+                <ClipboardCheck className="h-4 w-4 shrink-0 text-primary" />
+                <span className="min-w-0 [overflow-wrap:anywhere]">{orderSummary}</span>
+              </p>
+            )}
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             {canEdit && <button type="button" onClick={() => (onEditLoad ? onEditLoad() : onEdit())} className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 hover:border-primary hover:text-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"><Pencil className="h-4 w-4" />{u('shipmentDetails.editLoad', 'Edit load')}</button>}
@@ -284,17 +271,15 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
             )}
           </div>
         </div>
-
-        <div ref={tabContainer}>
-          <Tabs<SubTab>
-            className="mt-2 overflow-y-hidden border-t border-slate-100 [scrollbar-width:thin] dark:border-slate-800 lg:gap-0.5 lg:[&_button]:px-2.5"
-            label={u('shipmentDetails.title', 'Shipment details')}
-            value={subTab}
-            onChange={setSubTab}
-            items={visibleTabs.map(tab => ({ value: tab.key, label: tab.label, icon: tab.icon, count: tab.badge || undefined }))}
-          />
-        </div>
       </Card>
+
+      <Tabs<SubTab>
+        variant="pills"
+        label={u('shipmentDetails.title', 'Shipment details')}
+        value={subTab}
+        onChange={setSubTab}
+        items={visibleTabs.map(tab => ({ value: tab.key, label: tab.label, icon: tab.icon, count: tab.badge || undefined }))}
+      />
 
       {subTab === 'overview' && (
         <div className="grid items-stretch gap-3 @6xl/shipment:grid-cols-[minmax(0,1fr)_minmax(15rem,18%)_minmax(15rem,18%)]">
@@ -389,11 +374,14 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
         </div>
       )}
 
-      {renderOrder?.(subTab, setSubTab)}
-
-      {subTab === 'documents' && (
-        <Panel title={u('shipmentDetails.documents', 'Documents')} icon={FileText}>{documentsList}</Panel>
-      )}
+      {subTab === 'documents' ? (
+        <div className="grid min-w-0 items-start gap-3 @4xl/shipment:grid-cols-[minmax(0,2fr)_minmax(17rem,1fr)]">
+          <div className="min-w-0 space-y-3">
+            {renderOrder?.(subTab, setSubTab, documents) ?? <OrderDocumentsCard lang={lang} files={documents} />}
+          </div>
+          <ShipmentCustomsRequirements documents={customsDocuments} lang={lang} />
+        </div>
+      ) : renderOrder?.(subTab, setSubTab)}
 
       {subTab === 'notes' && notesSlot}
 

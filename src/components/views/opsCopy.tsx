@@ -1,10 +1,10 @@
 import { createContext, useContext } from 'react';
 import type { Language } from '../../types';
+import { toSerbianCyrillic } from '../../lib/serbianCyrillic';
 import { checklistLabel } from '../../lib/shipmentChecklist';
 export const OpsLanguage = createContext<Language>('bs');
 const english: Record<string,string> = {
   'Status pošiljke':'Shipment status',
-  'Dokumenti i radnje':'Documents and actions',
   'Transportne obaveze i operacije':'Transport responsibilities and operations',
   'Učesnici':'Participants',
   "Operacije i dokumenti":"Operations and documents",
@@ -453,9 +453,18 @@ export function opsTaskLabel(lang:Language,item:Record<string,any>):string {
  if(!item.label||item.label===String(item.key).replaceAll('_',' ')||item.label===item.key)return builtIn;
  return String(item.label).split(' · ').map(value=>regional?value:english[value]||value).join(' · ');
 }
+export const documentCopy = (lang: Language) => (bs: string, en: string, de: string) => {
+  if (lang === 'de') return de;
+  if (lang === 'sr') return bs.split(/(\b(?:CI|PL|HS|CMR|POD|PDF|MB|kg|m)\b)/g)
+    .map((part, index) => index % 2 ? part : toSerbianCyrillic(part)).join('');
+  return lang === 'bs' || lang === 'hr' ? bs : en;
+};
+
 export function useOpsCopy() {
  const lang=useContext(OpsLanguage);
- const t=(value:string):string => ['bs','hr','sr'].includes(lang) ? value : english[value] || value;
+ const t=(value:string):string => value === 'Dokumenti'
+   ? documentCopy(lang)('Dokumenti', 'Documents', 'Dokumente')
+   : ['bs','hr','sr'].includes(lang) ? value : english[value] || value;
  const taskLabel=(item:Record<string,any>):string => opsTaskLabel(lang,item);
  return {t,taskLabel,lang};
 }

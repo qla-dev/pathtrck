@@ -60,7 +60,7 @@ export function ProfileSummary({ profile, action, plan }: {
           {readOnly && detailKind === "company" && <Detail icon={BriefcaseBusiness} label={profile.detailText.plan} value={profile.detailPlan} />}
           <Detail icon={CalendarDays} label={text.lastLogin} value={user.last_login_at && formatFullDate(user.last_login_at)} />
         </dl>
-        {detailKind === "driver" && (
+        {!readOnly && detailKind === "driver" && (
           <Button variant="secondary" className="w-full gap-2 p-3 text-left" onClick={() => setVerificationOpen(true)}>
             <ShieldCheck size={17} className="shrink-0 text-primary" />
             <span className="min-w-0 flex-1">

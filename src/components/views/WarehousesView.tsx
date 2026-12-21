@@ -1,4 +1,5 @@
 import { HeaderButton } from '../ui/HeaderButton';
+import { useWorkspace } from '../workspace/useWorkspace';
 import { useMemo, useState } from 'react';
 import { Boxes, Check, MapPin, Plus, Search, Warehouse as WarehouseIcon, X } from 'lucide-react';
 
@@ -29,6 +30,7 @@ const statusClass = (status: string) => {
 // get their own facility dashboard instead (WarehouseOverviewView), so this stays a browse +
 // create surface rather than an operations screen.
 export const WarehousesView = ({ lang, role }: { lang: Language; role: Role }) => {
+  const { companyId } = useWorkspace();
   const u = (key: string, fallback: string) => ui(lang, key, fallback);
   const [query, setQuery] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
@@ -132,6 +134,7 @@ export const WarehousesView = ({ lang, role }: { lang: Language; role: Role }) =
     </div>
 
     <AddWarehouseModal
+      companyId={companyId}
       open={createOpen}
       lang={lang}
       onClose={() => setCreateOpen(false)}

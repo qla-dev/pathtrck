@@ -1,12 +1,11 @@
 import { Building2, CreditCard, PlugZap, Settings, ShieldCheck, Star, UserRound } from "lucide-react";
-import { DriverVerificationModal } from "../modals/DriverVerificationModal";
+import { DriverVerificationModal, DriverVerificationPanel } from "../modals/DriverVerificationModal";
 import { Card } from "../ui/Card";
 import { Notice } from "../ui/Notice";
 import { HeaderStatCard } from "../ui/PageHeader";
 import { Tabs, type TabItem } from "../ui/Tabs";
 import { CompanyIntegrations } from "./CompanyIntegrations";
 import { CountryVerificationPanel } from "./CountryVerificationPanel";
-import { OpsLanguage } from "./opsCopy";
 import { ProfileEditor } from "./profile/ProfileEditor";
 import { ProfileHeader } from "./profile/ProfileHeader";
 import { ProfileRecordDetails } from "./profile/ProfileRecordDetails";
@@ -40,7 +39,8 @@ export function ProfileView(props: ProfileProps) {
   ];
   if (!readOnly) tabs.push({ value: "settings", label: text.tabSettings, icon: Settings });
   if (!readOnly && companyMode) tabs.push({ value: "company", label: text.companyDetails, icon: Building2 });
-  if (!readOnly && company) tabs.push({ value: "country_verification", label: text.verification, icon: ShieldCheck });
+  const driver = profile.detailKind === "driver";
+  if (!readOnly && (driver || company)) tabs.push({ value: "country_verification", label: text.verification, icon: ShieldCheck });
   if (!readOnly && companyMode) tabs.push({ value: "integrations", label: text.tabIntegrations, icon: PlugZap });
   tabs.push({
     value: "reviews", icon: Star,
@@ -48,6 +48,7 @@ export function ProfileView(props: ProfileProps) {
   });
 
   const tab = tabs.some(item => item.value === activeTab) ? activeTab : "general";
+  const verifying = tab === "country_verification";
   const showingDetails = tab === "general" || tab === "company" || tab === "settings";
   const plan = !readOnly && props.planName && subscription && (
     <HeaderStatCard
@@ -64,9 +65,9 @@ export function ProfileView(props: ProfileProps) {
       <ProfileHeader profile={profile} lang={lang} subscription={subscription} />
       {!readOnly && section === "subscription" && subscription ? subscription : (
         <div className="grid items-start gap-3 xl:grid-cols-12">
-          <ProfileSummary profile={profile} action={action} plan={plan} />
-          <div className="order-1 min-w-0 space-y-3 xl:order-2 xl:col-span-8">
-            {plan && <div className="xl:hidden">{plan}</div>}
+          {!verifying && <ProfileSummary profile={profile} action={action} plan={plan} />}
+          <div className={verifying ? "min-w-0 xl:col-span-12" : "order-1 min-w-0 space-y-3 xl:order-2 xl:col-span-8"}>
+            {!verifying && plan && <div className="xl:hidden">{plan}</div>}
             <Card className="shadow-none" contentClassName="@container space-y-5 p-4 sm:p-5">
               <Tabs<ProfileTab>
                 label={profile.profileType}
@@ -87,16 +88,19 @@ export function ProfileView(props: ProfileProps) {
                   </p>
                 </div>
               ) : <ProfileEditor profile={profile} />)}
-              {tab === "country_verification" && company && !readOnly && (
-                <OpsLanguage.Provider value={lang}>
-                  <CountryVerificationPanel
-                    key={company.id}
-                    company={Number(company.id)}
-                    canSetup={canEditCompany}
-                    members={[{ id: user.id, name: user.name }]}
-                  />
-                </OpsLanguage.Provider>
-              )}
+              {verifying && !readOnly && (driver ? (
+                <DriverVerificationPanel key={user.id} userId={Number(user.id)} lang={lang} onChanged={onVerificationChanged} />
+              ) : company && (
+                <CountryVerificationPanel
+                  key={company.id}
+                  company={Number(company.id)}
+                  warehouseFirst={company.warehouse_first}
+                  role={props.role}
+                  userId={Number(user.id)}
+                  lang={lang}
+                  onChanged={onVerificationChanged}
+                />
+              ))}
               {tab === "integrations" && companyMode && !readOnly && <CompanyIntegrations lang={lang} />}
               {tab === "reviews" && <ProfileReviews profile={profile} />}
             </Card>

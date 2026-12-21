@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Language } from '../../types';
 import { Button } from '../ui/Button';
 import { Notice } from '../ui/Notice';
 import { CargoReviewPanel } from '../views/CargoReviewPanel';
 import { DocumentUploadCard } from '../views/LoadDocumentsPanel';
+import { OrderDocumentsCard } from '../views/OrderDocumentsCard';
 import { OpsLanguage, useOpsCopy } from '../views/opsCopy';
 import { ShipmentOperationsTab } from './ShipmentOperationsTab';
 import type { ShipmentDetailsSubTab } from './ShipmentDetailsOverview';
@@ -14,7 +15,8 @@ import { useShipmentTransportOrder } from './useShipmentTransportOrder';
 type Workspace = Record<string, unknown>;
 type RenderOptions = {
   orderTabs: { key: TransportOrderSection; label: string; icon: typeof transportOrderTabs[number]['icon'] }[];
-  renderOrder: (section: ShipmentDetailsSubTab, openSection: (section: ShipmentDetailsSubTab) => void) => ReactNode;
+  orderSummary?: string;
+  renderOrder: (section: ShipmentDetailsSubTab, openSection: (section: ShipmentDetailsSubTab) => void, files?: Workspace[]) => ReactNode;
 };
 
 type Props = {
@@ -32,7 +34,7 @@ type Props = {
 
 const german: Record<TransportOrderSection, string> = {
   operations: 'Sendungsstatus',
-  documents: 'Dokumente und Aktionen',
+  documents: 'Dokumente',
   compliance: 'Transportaufgaben und Abläufe',
   participants: 'Beteiligte',
   flow: 'Teilstrecken und Sonderleistungen',
@@ -41,6 +43,21 @@ const german: Record<TransportOrderSection, string> = {
 
 export function ShipmentOrderDetails(props: Props) {
   return <OpsLanguage.Provider value={props.lang}><ShipmentOrderContent {...props} /></OpsLanguage.Provider>;
+}
+
+function ShipmentFiles({ lang, loadId, files, refreshPackage }: Pick<Props, 'lang' | 'loadId' | 'refreshPackage'> & { files?: Workspace[] }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <OrderDocumentsCard lang={lang} files={files} uploadOpen={open} onUpload={() => setOpen(!open)} />
+      {open && (
+        <DocumentUploadCard lang={lang} attachTo={loadId} onUploaded={async () => {
+          await refreshPackage();
+          setOpen(false);
+        }} />
+      )}
+    </>
+  );
 }
 
 function ShipmentOrderContent({ loadId, lang, workspace, providerCompany, orderTarget, userId, onOpenCrm, onUpdated, refreshPackage, render }: Props) {
@@ -66,7 +83,7 @@ function ShipmentOrderContent({ loadId, lang, workspace, providerCompany, orderT
     void refreshShipment().catch(() => {});
   };
 
-  const renderOrder: RenderOptions['renderOrder'] = (section, openSection) => {
+  const renderOrder: RenderOptions['renderOrder'] = (section, openSection, files) => {
     if (!transportOrderTabs.some(tab => tab.value === section)) return null;
     const openDocuments = () => openSection('documents');
     const errorNotice = error && <Notice tone="bad">{error} <Button variant="outline" size="sm" onClick={reload}>{t('Osvježi')}</Button></Notice>;
@@ -87,6 +104,7 @@ function ShipmentOrderContent({ loadId, lang, workspace, providerCompany, orderT
         key={detail.order.id}
         company={data.company}
         detail={detail}
+        files={files}
         members={detail.members || []}
         busy={busy}
         error={error}
@@ -104,8 +122,9 @@ function ShipmentOrderContent({ loadId, lang, workspace, providerCompany, orderT
     if (section === 'documents') {
       const role = orderTarget?.documentRole;
       return <>{errorNotice}{detail
-        ? <CargoReviewPanel portalOrder={detail.order.id} documentIntake lang={lang} initialDocumentRole={role === 'ci' || role === 'pl' ? role : undefined} onChange={reloadAll} />
-        : <DocumentUploadCard lang={lang} attachTo={loadId} onUploaded={refreshPackage} />}
+        ? <CargoReviewPanel key={detail.order.id} portalOrder={detail.order.id} documentIntake lang={lang}
+            files={files} orderDocuments={detail.documents} initialDocumentRole={role === 'ci' || role === 'pl' ? role : undefined} onChange={reloadAll} />
+        : <ShipmentFiles lang={lang} loadId={loadId} files={files} refreshPackage={refreshPackage} />}
       </>;
     }
     if (section === 'compliance' && workspace) {
@@ -115,5 +134,11 @@ function ShipmentOrderContent({ loadId, lang, workspace, providerCompany, orderT
     return errorNotice || <Notice tone="info">{lang === 'de' ? 'Keine Daten.' : ['bs', 'hr', 'sr'].includes(lang) ? 'Nema podataka.' : 'No data available.'}</Notice>;
   };
 
-  return render({ orderTabs, renderOrder });
+  const order = detail?.order;
+  const orderSummary = [
+    order?.reference, order?.title, order?.customer_name,
+    detail?.workspace?.reference && `${lang === 'de' ? 'Sendung' : t('Pošiljka')} ${detail.workspace.reference}`,
+  ].filter(Boolean).join(' · ');
+
+  return render({ orderTabs, orderSummary, renderOrder });
 }

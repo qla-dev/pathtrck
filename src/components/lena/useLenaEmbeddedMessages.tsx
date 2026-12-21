@@ -12,6 +12,7 @@ import { LenaBookingCard, LenaLoadDetailsCard, LenaLoadMapCard, LenaLoadStatusCa
 import { LenaOutOfTokensCard } from './LenaOutOfTokensCard';
 import { LenaQuickAction, lenaConversationSubjectTitle } from '../../lib/useLenaAiChat';
 import { legalChoiceMessageIds } from '../../lib/lenaLegalChoices';
+import { useWorkspace } from '../workspace/useWorkspace';
 
 const EMPTY_PRELOADED_LOADS: Record<string, Record<string, unknown>> = {};
 const BOOKING_MARKER_PATTERN = /\[\[OFFER_BOOKING(?::(\d+))?\]\]/;
@@ -209,6 +210,7 @@ export const useLenaEmbeddedMessages = ({
   onTopUp,
   canUseTraining = false,
 }: UseLenaEmbeddedMessagesOptions) => {
+  const { companyId } = useWorkspace();
   const latestStep = messages.at(-1)?.text.match(LENA_STEP_MARKER_PATTERN)?.[1] ?? null;
   const legalChoiceIds = useMemo(() => legalChoiceMessageIds(messages,
     Object.values(getLenaCatalog().locales).map((text) => text.legal_welcome || '')), [messages]);
@@ -219,13 +221,13 @@ export const useLenaEmbeddedMessages = ({
   useEffect(() => {
     if (latestStep !== 'warehouse') return undefined;
     let cancelled = false;
-    void api.warehouse.overview().then((response) => {
+    void api.warehouse.overview({ company_id: companyId }).then((response) => {
       if (cancelled) return;
       const rows = Array.isArray(response.data.warehouses) ? response.data.warehouses : [];
       setWarehouseChoices(rows.map((row) => ({ id: String(row.id), name: String(row.name || `#${row.id}`) })));
     }).catch(() => setWarehouseChoices([]));
     return () => { cancelled = true; };
-  }, [latestStep]);
+  }, [latestStep, companyId]);
 
   // The customer is picked from a list in the Post a load form, so the chat offers the account's
   // own customers rather than asking for a name to be typed and guessed at.

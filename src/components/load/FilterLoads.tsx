@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import { useRef } from 'react';
 import Flatpickr from 'react-flatpickr';
 import {
   AlertTriangle,
@@ -7,10 +6,6 @@ import {
   Box,
   Boxes,
   CalendarDays,
-  Check,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Clock,
   Container,
   CreditCard,
@@ -55,6 +50,8 @@ import { Language } from '../../types';
 import { flatpickrI18n, ui } from '../../i18n';
 import { cn } from '../../lib/cn';
 import { useLocationAutocomplete } from '../../hooks/useLocationAutocomplete';
+import { FilterDropdownRow, filterLabelWithCount, type FilterDropdown } from '../ui/FilterDropdownRow';
+import { FilterOptionList } from '../ui/FilterOptionList';
 import { useOutsideClick } from '../../hooks/useOutsideClick';
 import {
   ChipFilterOption,
@@ -261,41 +258,11 @@ const OPTION_ICONS: Record<string, LucideIcon> = {
   RSD: Banknote, CNY: Banknote, JPY: Banknote,
 };
 
-/** Vertical option list used inside every filter dropdown. */
-const OptionList = ({
-  options,
-  selectedIds,
-  onToggle,
-  fallbackIcon: FallbackIcon = Layers,
-}: {
-  options: { id: string; label: string; icon?: LucideIcon }[];
-  selectedIds: string[];
-  onToggle: (id: string) => void;
-  fallbackIcon?: LucideIcon;
-}) => (
-  <div role="listbox" aria-multiselectable className="max-h-64 space-y-0.5 overflow-y-auto">
-    {options.map((option) => {
-      const isSelected = selectedIds.includes(option.id);
-      const Icon = option.icon || OPTION_ICONS[option.id] || FallbackIcon;
-      return (
-        <button
-          key={option.id}
-          type="button"
-          role="option"
-          aria-selected={isSelected}
-          onClick={() => onToggle(option.id)}
-          className={cn(
-            'flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold transition-colors',
-            isSelected ? 'bg-primary/10 text-primary' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-          )}
-        >
-          <Icon className={cn('h-3.5 w-3.5 shrink-0', isSelected ? 'text-primary' : 'text-slate-400')} />
-          <span className="min-w-0 flex-1 truncate">{option.label}</span>
-          {isSelected && <Check className="h-3.5 w-3.5 shrink-0" />}
-        </button>
-      );
-    })}
-  </div>
+const OptionList = ({ options, ...props }: React.ComponentProps<typeof FilterOptionList>) => (
+  <FilterOptionList
+    {...props}
+    options={options.map(option => ({ ...option, icon: option.icon || OPTION_ICONS[option.id] }))}
+  />
 );
 
 const FilterTextInput = ({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder: string }) => (
@@ -310,15 +277,7 @@ const FilterTextInput = ({ label, value, onChange, placeholder }: { label: strin
   </label>
 );
 
-type PillDescriptor = {
-  id: PillId;
-  label: string;
-  title: string;
-  icon: LucideIcon;
-  isActive: boolean;
-  content: ReactNode;
-  onClear?: () => void;
-};
+type PillDescriptor = FilterDropdown<PillId>;
 
 export const FilterLoads = (props: FilterLoadsProps) => {
   const {
@@ -377,43 +336,12 @@ export const FilterLoads = (props: FilterLoadsProps) => {
   } = props;
 
   const u = (key: string, fallback: string) => ui(lang, key, fallback);
-  const [openPanel, setOpenPanel] = useState<PillId | null>(null);
   const startSearch = useLocationAutocomplete(startLocation);
   const endSearch = useLocationAutocomplete(endLocation);
   const startFieldRef = useRef<HTMLLabelElement>(null);
   const endFieldRef = useRef<HTMLLabelElement>(null);
   useOutsideClick(startFieldRef, startSearch.close, startSearch.isOpen);
   useOutsideClick(endFieldRef, endSearch.close, endSearch.isOpen);
-
-  const pillsScrollRef = useRef<HTMLDivElement>(null);
-  const panelBoundsRef = useRef<HTMLDivElement>(null);
-  const [anchorLeft, setAnchorLeft] = useState(0);
-  const [canScrollPillsLeft, setCanScrollPillsLeft] = useState(false);
-  const [canScrollPillsRight, setCanScrollPillsRight] = useState(false);
-
-  const updatePillsScrollState = () => {
-    const el = pillsScrollRef.current;
-    if (!el) return;
-    setCanScrollPillsLeft(el.scrollLeft > 1);
-    setCanScrollPillsRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
-  };
-
-  useEffect(() => {
-    const el = pillsScrollRef.current;
-    if (!el) return undefined;
-    updatePillsScrollState();
-    const observer = new ResizeObserver(updatePillsScrollState);
-    observer.observe(el);
-    window.addEventListener('resize', updatePillsScrollState);
-    return () => {
-      window.removeEventListener('resize', updatePillsScrollState);
-      observer.disconnect();
-    };
-  }, []);
-
-  const scrollPillsBy = (amount: number) => {
-    pillsScrollRef.current?.scrollBy({ left: amount, behavior: 'smooth' });
-  };
 
   const clearChipGroup = (selectedIds: string[], onToggle?: (id: string) => void) => {
     selectedIds.forEach((id) => onToggle?.(id));
@@ -668,7 +596,6 @@ export const FilterLoads = (props: FilterLoadsProps) => {
 
   if (isExchange && exchange) {
     const label = (id: string, fallback: string) => u(`feed.exchangeFilters.${id}`, fallback);
-    const withCount = (base: string, count: number) => (count ? `${base} (${count})` : base);
     const toOptions = (ids: readonly string[], fallbacks: Record<string, string>) =>
       ids.map((id) => ({ id, label: label(id, fallbacks[id] ?? id) }));
 
@@ -708,7 +635,7 @@ export const FilterLoads = (props: FilterLoadsProps) => {
 
     pills.push({
       id: 'transport',
-      label: withCount(u('feed.exchangeFilters.transport', 'Transport'), exchange.transportModes.length),
+      label: filterLabelWithCount(u('feed.exchangeFilters.transport', 'Transport'), exchange.transportModes.length),
       title: u('feed.exchangeFilters.transportMode', 'Transport Mode'),
       icon: Layers,
       isActive: exchange.transportModes.length > 0,
@@ -723,7 +650,7 @@ export const FilterLoads = (props: FilterLoadsProps) => {
 
     pills.push({
       id: 'route',
-      label: withCount(u('feed.exchangeFilters.route', 'Route'), routeCount),
+      label: filterLabelWithCount(u('feed.exchangeFilters.route', 'Route'), routeCount),
       title: u('feed.exchangeFilters.route', 'Route'),
       icon: MapPin,
       isActive: routeCount > 0,
@@ -740,7 +667,7 @@ export const FilterLoads = (props: FilterLoadsProps) => {
 
     pills.push({
       id: 'cargo',
-      label: withCount(u('feed.exchangeFilters.cargo', 'Cargo'), exchange.cargoFlags.length),
+      label: filterLabelWithCount(u('feed.exchangeFilters.cargo', 'Cargo'), exchange.cargoFlags.length),
       title: u('feed.exchangeFilters.cargo', 'Cargo'),
       icon: PackageSearch,
       isActive: exchange.cargoFlags.length > 0,
@@ -750,7 +677,7 @@ export const FilterLoads = (props: FilterLoadsProps) => {
 
     pills.push({
       id: 'equipment',
-      label: withCount(u('feed.exchangeFilters.equipment', 'Equipment'), exchange.equipmentTypes.length),
+      label: filterLabelWithCount(u('feed.exchangeFilters.equipment', 'Equipment'), exchange.equipmentTypes.length),
       title: u('feed.exchangeFilters.equipment', 'Equipment'),
       icon: Boxes,
       isActive: exchange.equipmentTypes.length > 0,
@@ -788,7 +715,7 @@ export const FilterLoads = (props: FilterLoadsProps) => {
 
     pills.push({
       id: 'date',
-      label: withCount(u('feed.exchangeFilters.date', 'Date'), dateCount),
+      label: filterLabelWithCount(u('feed.exchangeFilters.date', 'Date'), dateCount),
       title: u('feed.exchangeFilters.date', 'Date'),
       icon: CalendarDays,
       isActive: dateCount > 0,
@@ -842,7 +769,7 @@ export const FilterLoads = (props: FilterLoadsProps) => {
 
     pills.push({
       id: 'specialRequirements',
-      label: withCount(u('feed.exchangeFilters.specialRequirements', 'Special Requirements'), exchange.specialRequirements.length),
+      label: filterLabelWithCount(u('feed.exchangeFilters.specialRequirements', 'Special Requirements'), exchange.specialRequirements.length),
       title: u('feed.exchangeFilters.specialRequirements', 'Special Requirements'),
       icon: ShieldCheck,
       isActive: exchange.specialRequirements.length > 0,
@@ -857,7 +784,7 @@ export const FilterLoads = (props: FilterLoadsProps) => {
 
     pills.push({
       id: 'assignment',
-      label: withCount(u('feed.exchangeFilters.assignment', 'Assignment'), exchange.assignment.length),
+      label: filterLabelWithCount(u('feed.exchangeFilters.assignment', 'Assignment'), exchange.assignment.length),
       title: u('feed.exchangeFilters.assignment', 'Assignment'),
       icon: Handshake,
       isActive: exchange.assignment.length > 0,
@@ -872,21 +799,14 @@ export const FilterLoads = (props: FilterLoadsProps) => {
     pills.push(...secondary.filter((pill) => !namedIds.has(pill.id)));
   }
 
-  useEffect(() => {
-    updatePillsScrollState();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pills.length]);
-
-  const activePill = pills.find((pill) => pill.id === openPanel) || null;
-
   return (
     // One wrapper, not a fragment: as siblings the search row and the pill row each picked up the
     // parent's space-y gap, which stacked with the row's own margin and made the pills sit further
     // from the search fields than from the results.
     <div className="w-full min-w-0 space-y-2">
-      <div className="grid grid-cols-2 items-end gap-2 lg:flex">
+      <div className="grid grid-cols-2 items-end gap-2 lg:flex [&_input]:placeholder:text-xs">
         <label className="col-span-2 block min-w-0 flex-1">
-          <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
+          <span className="mb-2 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
             {u('feed.filterBar.trackingNumber', 'Tracking number')}
           </span>
           <div className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/30 dark:border-slate-700 dark:bg-slate-950">
@@ -901,7 +821,7 @@ export const FilterLoads = (props: FilterLoadsProps) => {
         </label>
 
         <label ref={startFieldRef} className={cn("relative block min-w-0 flex-1", variant === "storage" && "col-span-2")}>
-          <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
+          <span className="mb-2 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
             {variant === 'storage' ? u('feed.storage.location', 'Warehouse location') : u('feed.filterBar.pickup', 'Pickup')}
           </span>
           <div className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/30 dark:border-slate-700 dark:bg-slate-950">
@@ -937,7 +857,7 @@ export const FilterLoads = (props: FilterLoadsProps) => {
         </label>
 
         {variant === 'transport' && <label ref={endFieldRef} className="relative block min-w-0 flex-1">
-          <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
+          <span className="mb-2 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
             {u('feed.filterBar.delivery', 'Delivery')}
           </span>
           <div className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/30 dark:border-slate-700 dark:bg-slate-950">
@@ -975,11 +895,11 @@ export const FilterLoads = (props: FilterLoadsProps) => {
         {variant === 'storage' && (
           <div className="col-span-2 grid min-w-0 flex-[1.2] grid-cols-2 gap-2">
             <label>
-              <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">{u('feed.storage.availableFrom', 'Available from')}</span>
+              <span className="mb-2 block text-[10px] font-bold uppercase tracking-wide text-slate-500">{u('feed.storage.availableFrom', 'Available from')}</span>
               <StorageDatePicker value={storageStartFrom} onChange={onStorageStartFromChange} lang={lang} maxDate={storageStartTo || undefined} />
             </label>
             <label>
-              <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-500">{u('feed.storage.availableTo', 'Available to')}</span>
+              <span className="mb-2 block text-[10px] font-bold uppercase tracking-wide text-slate-500">{u('feed.storage.availableTo', 'Available to')}</span>
               <StorageDatePicker value={storageStartTo} onChange={onStorageStartToChange} lang={lang} minDate={storageStartFrom || undefined} />
             </label>
           </div>
@@ -1003,92 +923,7 @@ export const FilterLoads = (props: FilterLoadsProps) => {
         </button>
       </div>
 
-      <div className="relative h-10 w-full min-w-0" ref={panelBoundsRef}>
-        <div
-          ref={pillsScrollRef}
-          onScroll={updatePillsScrollState}
-          // Sits above the dropdown's outside-click backdrop so switching straight from one open
-          // filter to another is a single click instead of close-then-open.
-          className="relative z-50 flex h-10 w-full min-w-0 items-center gap-2 overflow-x-scroll overflow-y-hidden py-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          {pills.map((pill) => (
-            <button
-              key={pill.id}
-              type="button"
-              onClick={(event) => {
-                if (pill.id === 'all') { onClear(); return; }
-                // The row scrolls horizontally, so anchor the dropdown to the pill's position
-                // within the row rather than nesting it (overflow-x would clip it).
-                const row = pillsScrollRef.current;
-                setAnchorLeft(event.currentTarget.offsetLeft - (row?.scrollLeft ?? 0));
-                setOpenPanel((current) => (current === pill.id ? null : pill.id));
-              }}
-              className={cn(
-                'inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-bold transition-colors',
-                pill.isActive
-                  ? 'border-primary/40 bg-primary/10 text-primary'
-                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-slate-600'
-              )}
-            >
-              <pill.icon className="h-3.5 w-3.5" />
-              {pill.label}
-              {pill.id !== 'all' && <ChevronDown className="h-3 w-3 opacity-60" />}
-            </button>
-          ))}
-        </div>
-
-        {canScrollPillsLeft && (
-          <div className="pointer-events-none absolute inset-y-0 left-0 z-[60] flex w-12 items-center bg-gradient-to-r from-slate-50 to-transparent dark:from-slate-950">
-            <button
-              type="button"
-              onClick={() => scrollPillsBy(-240)}
-              aria-label="Scroll filters left"
-              className="pointer-events-auto flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition-all hover:text-primary dark:border-slate-700 dark:bg-slate-900"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-          </div>
-        )}
-
-        {canScrollPillsRight && (
-          <div className="pointer-events-none absolute inset-y-0 right-0 z-[60] flex w-12 items-center justify-end bg-gradient-to-l from-slate-50 to-transparent dark:from-slate-950">
-            <button
-              type="button"
-              onClick={() => scrollPillsBy(240)}
-              aria-label="Scroll filters right"
-              className="pointer-events-auto flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition-all hover:text-primary dark:border-slate-700 dark:bg-slate-900"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
-        )}
-        {activePill && activePill.id !== 'all' && (
-          <>
-            <div className="fixed inset-0 z-40" onClick={() => setOpenPanel(null)} />
-            <div
-              className="absolute top-full z-50 mt-2 w-72 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
-              style={{ left: Math.max(0, Math.min(anchorLeft, (panelBoundsRef.current?.clientWidth ?? 0) - 288)) }}
-            >
-              <div className="flex items-center justify-between gap-2 px-1.5 pb-2 pt-1">
-                <span className="flex min-w-0 items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  <activePill.icon className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{activePill.title}</span>
-                </span>
-                {activePill.onClear && (
-                  <button
-                    type="button"
-                    onClick={activePill.onClear}
-                    className="shrink-0 cursor-pointer text-[10px] font-bold text-primary underline"
-                  >
-                    {u('tracking.clearAll', 'Clear all')}
-                  </button>
-                )}
-              </div>
-              {activePill.content}
-            </div>
-          </>
-        )}
-      </div>
+      <FilterDropdownRow lang={lang} pills={pills} onClear={onClear} />
     </div>
   );
 };

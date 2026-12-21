@@ -6,7 +6,7 @@ import type { Instance as FlatpickrInstance } from 'flatpickr/dist/types/instanc
 import { Check, LoaderCircle, RotateCcw, Upload } from 'lucide-react';
 
 import type { Language, Role } from '../../types';
-import { flatpickrI18n } from '../../i18n';
+import { flatpickrI18n, ui } from '../../i18n';
 import { datePlaceholder, formatDate } from '../../lib/dates';
 import { api } from '../../services/api';
 import { showError } from '../../lib/swal';
@@ -407,7 +407,7 @@ const ShipmentOperationsEditor = ({ workspace, lang, role, onOpenDocuments, read
     switch (taskKey) {
       case 'cargo_documents':
       case 'cargo_reconciliation':
-        return onOpenDocuments ? <Button size="sm" variant="outline" onClick={onOpenDocuments}>{['bs','hr','sr'].includes(lang)?'Dokumenti i radnje':'Documents and actions'}</Button> : <span className="text-xs text-amber-600">{lang==='bs'?'Provjera komercijalne fakture i pakirne liste u transportnom nalogu':'Review commercial invoice and packing list in Transport orders'}</span>;
+        return onOpenDocuments ? <Button size="sm" variant="outline" onClick={onOpenDocuments}>{ui(lang, 'shipmentDetails.documents', 'Documents')}</Button> : <span className="text-xs text-amber-600">{lang==='bs'?'Provjera komercijalne fakture i pakirne liste u transportnom nalogu':'Review commercial invoice and packing list in Transport orders'}</span>;
       case 'vehicle_return':
         return onVehicleReturn && item.status !== 'completed' ? <button type="button" onClick={onVehicleReturn} className="font-bold text-primary">{lang === 'bs' ? 'Povratak vozila' : lang === 'de' ? 'Fahrzeugrückgabe' : 'Vehicle return'}</button> : null;
       case 'confirm_storage_arrival':
@@ -592,5 +592,5 @@ function ShipmentOpsToday({workspace,lang,onOpenDocuments,timeline,onRefresh}:Pr
  useEffect(()=>{if(timeline){setData(timeline);return;}load();const timer=window.setInterval(load,30000);return()=>window.clearInterval(timer);},[workspace.id,timeline]);
  return <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900"><div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-bold">{bs?'Status pošiljke':lang==='de'?'Sendungsstatus':'Shipment status'}</h3><p className="text-xs text-slate-500">{bs?'Status iz izvršenih operacija — završeno, naredna radnja i blokade.':'Updates from completed operations — what is done, what is next, and holds.'}</p></div><Button size="sm" variant="outline" onClick={load}>{bs?'Osvježi':'Refresh'}</Button></div>{error&&<Notice tone="bad">{error}</Notice>}
  {data&&<><div className="grid gap-3 sm:grid-cols-2"><div className="rounded-xl bg-sky-50 p-3 dark:bg-sky-950"><small>{bs?'Trenutno':'Current'}</small><p className="font-semibold">{t(data.current)}</p></div><div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800"><small>{bs?'Sljedeće':'Next'}</small><p className="font-semibold">{t(data.next)}</p></div></div>{data.hold&&<Notice tone="warn">{t(data.hold)}</Notice>}<ol className="space-y-3">{data.stages.map((stage:Record<string,any>,index:number)=><li key={stage.key} className="flex items-start gap-3 rounded-xl border border-slate-100 p-3 dark:border-slate-800"><span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${stage.complete?'bg-emerald-100 text-emerald-700':'bg-slate-100 text-slate-500'}`}>{stage.complete?'✓':index+1}</span><div><p className="text-sm font-semibold">{t(stage.label)}</p><small className="text-slate-500">{stage.complete?(bs?'Potvrđeno':'Confirmed'):(bs?'Slijedi / čeka radnju':'Upcoming / awaiting action')}{stage.at?` · ${formatDate(stage.at,lang)}`:''}</small></div></li>)}</ol></>}
- {onOpenDocuments && <Button size="sm" onClick={onOpenDocuments}>{bs ? 'Dokumenti i radnje' : 'Documents and actions'}</Button>}</section>;
+ {onOpenDocuments && <Button size="sm" onClick={onOpenDocuments}>{ui(lang, 'shipmentDetails.documents', 'Documents')}</Button>}</section>;
 }

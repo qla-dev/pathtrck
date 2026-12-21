@@ -6,6 +6,7 @@ import { confirmAction, showError, showSuccess } from '../../lib/swal';
 import { api } from '../../services/api';
 import { Language } from '../../types';
 import { Button } from '../ui/Button';
+import { useWorkspace } from '../workspace/useWorkspace';
 
 type MovementRow = Record<string, unknown>;
 
@@ -23,6 +24,7 @@ export const WarehouseReceiveButton = ({
   onReceived?: (movement: MovementRow) => void;
 }) => {
   const u = (key: string, fallback: string) => ui(lang, key, fallback);
+  const { companyId } = useWorkspace();
   const [record, setRecord] = useState<MovementRow | null>(movement ?? null);
   const [receiving, setReceiving] = useState(false);
 
@@ -37,11 +39,11 @@ export const WarehouseReceiveButton = ({
     }
     let cancelled = false;
     setRecord(null);
-    void api.warehouseMovements.get(movementId)
+    void api.warehouseMovements.get(movementId, companyId)
       .then((response) => { if (!cancelled) setRecord(response.data); })
       .catch(() => { if (!cancelled) setRecord(null); });
     return () => { cancelled = true; };
-  }, [movement, movementId]);
+  }, [movement, movementId, companyId]);
 
   const direction = record?.direction === 'outbound' ? 'outbound' : 'inbound';
   const canComplete = movementId
@@ -68,6 +70,7 @@ export const WarehouseReceiveButton = ({
     setReceiving(true);
     try {
       const response = await api.warehouseMovements.update(movementId, {
+        company_id: companyId,
         status: 'completed',
         completed_at: new Date().toISOString(),
       });

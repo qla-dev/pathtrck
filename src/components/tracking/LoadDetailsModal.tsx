@@ -92,6 +92,7 @@ const FitTrackingRoute = ({ points, shipmentId }: { points: [number, number][]; 
   useEffect(() => {
     if (!shipmentId || !points.length || fittedShipmentId.current === shipmentId) return;
     map.fitBounds(points, {
+      animate: false,
       paddingTopLeft: [48, 125],
       paddingBottomRight: [48, 90],
       maxZoom: 11,
@@ -1104,7 +1105,7 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
           onOpenCrm={onOpenCrm ? (company, id) => { onClose(); onOpenCrm(company, id); } : undefined}
           onUpdated={setShipmentWorkspace}
           refreshPackage={refreshPackage}
-          render={({ orderTabs, renderOrder }) => (
+          render={({ orderTabs, orderSummary, renderOrder }) => (
             <ShipmentDetailsOverview
               shipment={selectedPackage}
               workspace={shipmentWorkspace}
@@ -1117,6 +1118,7 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
               onSendReminder={sendShipmentReminder}
               initialSubTab={initialSubTab}
               orderTabs={orderTabs}
+              orderSummary={orderSummary}
               renderOrder={renderOrder}
               offerStatusSlot={shipmentWorkspace && (
                 <ShipmentOfferStatus workspace={shipmentWorkspace} lang={lang} onUpdated={setShipmentWorkspace} />

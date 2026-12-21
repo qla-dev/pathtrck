@@ -111,22 +111,24 @@ import { SUPPORTED_CURRENCIES } from "./lib/currency";
 import { Button } from "./components/ui/Button";
 import { Card } from "./components/ui/Card";
 import { LoadItem } from "./components/load/LoadItem";
-import {
-  DEFAULT_TRACKING_LAYOUT,
-  TrackingView,
-  type TrackingLayoutMode,
-} from "./components/views/TrackingView";
+import { TrackingView } from "./components/views/TrackingView";
+import { BrowserRouter, Link, Navigate, useNavigate } from "react-router-dom";
+import { WorkspaceContext, useWorkspace, useWorkspaceSession } from "./components/workspace/useWorkspace";
+import { WorkspaceIdentity, WorkspaceLoader, WorkspaceSwitcher } from "./components/workspace/WorkspaceMenu";
+import { JoinCompanyDialog } from "./components/workspace/CompanyInvitation";
+import { userInWorkspace } from "./components/workspace/workspace";
+import { useAppNavigation } from "./hooks/useAppNavigation";
+import { pathFor } from "./lib/appRoutes";
+import { isCompanyOperationsRole } from "./lib/roles";
 import { HomeFeed, FeedSortMode } from "./components/views/HomeFeed";
 import { FleetView } from "./components/views/FleetView";
 import { FilterLoadsProps } from "./components/load/FilterLoads";
 import { GLOBAL_OFFERS } from "./components/frights/globalOffers";
 import { MessagesView } from "./components/views/MessagesView";
-import { MapView } from "./components/views/MapView";
 import { AircraftView } from "./components/views/AircraftView";
 import { VesselView } from "./components/views/VesselView";
 import { ProfileView } from "./components/views/ProfileView";
 import { AutomationsView } from "./components/views/AutomationsView";
-import { canOpenView } from "./lib/permissions";
 // Three.js is large, so the planner loads only when its page opens.
 const LoadPlanningView = React.lazy(() => import("./components/views/LoadPlanningView"));
 import { DriverVerificationModal } from "./components/modals/DriverVerificationModal";
@@ -146,6 +148,7 @@ import { WarehouseOverviewView } from "./components/views/WarehouseOverviewView"
 import { WarehousesView } from "./components/views/WarehousesView";
 import { AdminWarehouseCompaniesView } from "./components/views/AdminWarehouseCompaniesView";
 import { CompanyTeamView } from "./components/views/CompanyTeamView";
+import { teamText } from "./components/views/companyTeam/copy";
 import { FinanceView } from "./components/views/FinanceView";
 import { AccountingView } from "./components/views/AccountingView";
 import { CrmView } from "./components/views/CrmView";
@@ -1422,7 +1425,7 @@ const ClickDropdown = ({
             : "invisible -translate-y-1 opacity-0 pointer-events-none",
         )}
       >
-        {children}
+        {isOpen && children}
       </div>
     </div>
   );
@@ -5344,40 +5347,93 @@ const mapDatabaseRecordToLoad = (record: Record<string, unknown>): Load => {
   };
 };
 
-const isCompanyOperationsRole = (role: Role): boolean =>
-  role === "company" || role === "manager" || role === "dispatcher" || role === "customs_officer";
-
-const getDefaultViewForRole = (
-  role: Exclude<Role, null>,
-  user?: ApiUser | null,
-) =>
-  role === "driver"
-    ? "feed"
-    : isCompanyOperationsRole(role)
-      ? user?.companies?.some((company) => Boolean(company.warehouse_first))
-        ? "warehouse-overview"
-        : "company"
-      : role === "finance"
-        ? "finance"
-        : role === "warehouse"
-          ? "warehouse-overview"
-          : role === "superadmin" || role === "master"
-            ? "admin"
-            : "tracking";
-
 export default function App() {
-  const [isLanding, setIsLanding] = useState(true);
+  return <BrowserRouter><Session /></BrowserRouter>;
+}
+
+function useSession() {
+  const [isAuthRestoring, setIsAuthRestoring] = useState(true);
+  const [role, setRole] = useState<Role>(null);
+  const [currentUser, setCurrentUser] = useState<ApiUser | null>(null);
+  const [lang, setLang] = useState<Language>(() => getInitialLanguage());
+  const [isDark, setIsDark] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    if (!api.auth.hasSession()) {
+      setIsAuthRestoring(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    void api.auth
+      .me()
+      .then((user) => {
+        if (!active || !user.role?.name) return;
+        const restoredRole = user.role.name;
+        setCurrentUser(user);
+        setRole(restoredRole);
+        if (!window.localStorage.getItem(LANGUAGE_STORAGE_KEY) && isSupportedLanguage(user.language)) setLang(user.language);
+      })
+      .catch(() => {
+        if (!active) return;
+        setCurrentUser(null);
+        setRole(null);
+      })
+      .finally(() => {
+        if (active) setIsAuthRestoring(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return { currentUser, setCurrentUser, role, setRole, lang, setLang, isDark, setIsDark, isAuthRestoring, setIsAuthRestoring };
+}
+
+type SessionState = ReturnType<typeof useSession>;
+
+function Session() {
+  const session = useSession();
+  return <Account key={session.currentUser?.id ?? "guest"} session={session} />;
+}
+
+function Account({ session }: { session: SessionState }) {
+  const navigate = useNavigate();
+  const workspace = useWorkspaceSession(session.currentUser, session.lang);
+  const logout = async () => {
+    try {
+      await api.auth.logout();
+    } finally {
+      session.setCurrentUser(null);
+      session.setRole(null);
+      navigate("/", { replace: true });
+    }
+  };
+  const loading = session.isAuthRestoring || (session.currentUser && !workspace.active);
+  return (
+    <WorkspaceContext.Provider value={workspace}>
+      {loading || workspace.switching || workspace.failed
+        ? <WorkspaceLoader onLogout={logout} logoutLabel={translations[session.lang || "en"].logOut} />
+        : <Workspace key={workspace.workspaceId} session={session} handleLogout={logout} />}
+    </WorkspaceContext.Provider>
+  );
+}
+
+function Workspace({ session, handleLogout }: { session: SessionState; handleLogout: () => Promise<void> }) {
+  const { role, setRole, lang, setLang, isDark, setIsDark, setIsAuthRestoring, setCurrentUser } = session;
+  const workspace = useWorkspace();
+  const [joinCompanyOpen, setJoinCompanyOpen] = useState(false);
+  const currentUser = useMemo(() => userInWorkspace(session.currentUser, workspace.active), [session.currentUser, workspace.active]);
   const [landingScrollTarget, setLandingScrollTarget] = useState<string | null>(
     null,
   );
-  const [isAuthRestoring, setIsAuthRestoring] = useState(true);
-  const [authMode, setAuthMode] = useState<"setup" | "login">("setup");
-  const [role, setRole] = useState<Role>(null);
-  const [currentUser, setCurrentUser] = useState<ApiUser | null>(null);
   useEffect(()=>{setDraftSession(Number(currentUser?.id)||0);},[currentUser?.id]);
   const [databaseLoads, setDatabaseLoads] = useState<Load[]>([]);
   const [databaseLoadsLoaded, setDatabaseLoadsLoaded] = useState(false);
-  const [lang, setLang] = useState<Language>(() => getInitialLanguage());
   // A driver counts as verified once the two unconditionally required documents are filed. The
   // conditional ones (attestation, ADR) depend on what the driver states applies to them, so they
   // never hold the badge back on their own.
@@ -5393,53 +5449,27 @@ export default function App() {
   const [driverVerificationOpen, setDriverVerificationOpen] = useState(false);
   const [verificationNonce, setVerificationNonce] = useState(0);
   const u = (key: string, fallback: string) => ui(lang, key, fallback);
-  const [view, setView] = useState(()=>new URLSearchParams(window.location.search).has("supply_order")?"ops":"tracking");
-  const [fleetTarget,setFleetTarget]=useState<{company:number;damage:number;nonce:number}|null>(null);
-  const [crmTarget,setCrmTarget]=useState<{company:number;id:number}|null>(null);
-  const [loadDetailsEntry, setLoadDetailsEntry] = useState<{ section: ShipmentDetailsSubTab; orderTarget?: ShipmentOrderTarget } | null>(null);
+  const navigation = useAppNavigation(currentUser?.role?.name || role, currentUser);
+  const {
+    view, route, setView, isLanding, isTrackingMapActive, isNavItemActive, isElevatedAdmin,
+    canManageTeam, canViewFinance, openConversation, fleetTarget, crmTarget,
+  } = navigation;
+  const authMode = route.auth ?? "login";
+  const openLoadDetailsId = route.shipmentId;
+  const setOpenLoadDetailsId = (id: string | null) => navigation.detail("shipment", id);
+  const [shipmentEntry, setLoadDetailsEntry] = useState<{ loadId: string; section: ShipmentDetailsSubTab; orderTarget?: ShipmentOrderTarget } | null>(null);
+  const loadDetailsEntry = shipmentEntry?.loadId === openLoadDetailsId ? shipmentEntry : null;
   const openShipmentDetails = (loadId: string, section: ShipmentDetailsSubTab, orderTarget?: ShipmentOrderTarget) => {
-    setLoadDetailsEntry({ section, orderTarget });
+    setLoadDetailsEntry({ loadId, section, orderTarget });
     setOpenLoadDetailsId(loadId);
   };
   const openCrmSource = (company: number, id: number) => {
-    setCrmTarget({ company, id });
-    setView('crm');
+    navigation.go(pathFor("crm"), false, { crmTarget: { company, id } });
   };
   const openShipmentOperations = (_workspaceId: number, loadId: string) => {
     setBookingLoad(null);
     setBookingWarehouseMovementId(null);
     openShipmentDetails(loadId, 'operations');
-  };
-  const [trackingMapActive, setTrackingMapActive] = useState(false);
-  const isTrackingMapActive =
-    (view === "tracking" || view === "history") && trackingMapActive;
-  // The sidebar "Map" entry is a shortcut into the tracking screen's map layout rather than its
-  // own view, so navigation carries the layout it wants Tracking to open in.
-  const [trackingLayoutRequest, setTrackingLayoutRequest] = useState<{
-    mode: TrackingLayoutMode;
-    nonce: number;
-  } | null>(null);
-  const navigateTo = (id: string) => {
-    if (id === "map") {
-      setTrackingLayoutRequest((prev) => ({
-        mode: "map",
-        nonce: (prev?.nonce ?? 0) + 1,
-      }));
-      setView("tracking");
-      return;
-    }
-    if (id === "tracking") {
-      setTrackingLayoutRequest((prev) => ({
-        mode: DEFAULT_TRACKING_LAYOUT,
-        nonce: (prev?.nonce ?? 0) + 1,
-      }));
-    }
-    setView(id);
-  };
-  const isNavItemActive = (id: string) => {
-    if (id === "map") return isTrackingMapActive;
-    if (id === "tracking") return view === "tracking" && !isTrackingMapActive;
-    return view === id;
   };
   const [checkoutPackageId, setCheckoutPackageId] = useState<number | null>(
     null,
@@ -5495,40 +5525,11 @@ export default function App() {
     return () => { cancelled = true; };
   }, [role, currentUser?.id, view, verificationNonce]);
 
-  /**
-   * Declared fleet and warehouse activity affects the menu. The company type distinguishes
-   * warehouse managers from logistics managers, both named `manager` by the API.
-   */
-  const accessContext = useMemo(() => ({
-    hasWarehouse: Boolean(currentUser?.have_warehouse),
-    hasFleet: Boolean(currentUser?.have_fleet),
-    fleetGrant: Boolean(currentUser?.can_access_fleet),
-    warehouseCompany: Boolean(currentUser?.companies?.some((company) => company.warehouse_first)),
-  }), [currentUser?.have_warehouse, currentUser?.have_fleet, currentUser?.can_access_fleet, currentUser?.companies]);
-
-  /**
-   * Nothing stays open that the role may not open.
-   *
-   * Filtering the sidebar hides a feature but does not close it: a role change mid-session, a button
-   * elsewhere in the app calling `setView`, or a view remembered from a previous login would all
-   * leave someone sitting on a page that is no longer theirs. The fallback is the first page they can
-   * actually have, and the profile always qualifies because the table does not govern it.
-   */
-  useEffect(() => {
-    const viewRole = view === "lena-skills" ? (currentUser?.role?.name as Role | undefined) || role : role;
-    if (canOpenView(viewRole, view, accessContext)) return;
-    const fallback = ["tracking", "feed", "notes", "finance", "profile"]
-      .find((candidate) => canOpenView(role, candidate, accessContext));
-    setView(fallback ?? "profile");
-  }, [role, currentUser?.role?.name, view, accessContext]);
   // Title and social-preview tags follow the chosen language, so a shared link previews in the
   // language the visitor was reading.
   useEffect(() => {
     setDocumentMeta(lang);
   }, [lang]);
-  const [openLoadDetailsId, setOpenLoadDetailsId] = useState<string | null>(
-    null,
-  );
   const [warehouseDocksRefreshSignal, setWarehouseDocksRefreshSignal] = useState(0);
   const [bookingLoad, setBookingLoad] = useState<Load | null>(null);
   const [bookingWarehouseMovementId, setBookingWarehouseMovementId] = useState<string | null>(null);
@@ -5559,21 +5560,14 @@ export default function App() {
   // Bumped when the header "LenaAI" button is clicked while already on Messages - there's
   // nowhere else for that click to navigate to, so it starts a new chat instead.
   const [messagesNewChatSignal, setMessagesNewChatSignal] = useState(0);
-  // Set right after a first manual "Save as draft" creates its own LenaAI conversation, so
-  // MessagesView opens that specific conversation instead of landing on the generic chat list.
-  const [openMessagesConversationId, setOpenMessagesConversationId] = useState<
-    string | null
-  >(null);
-  const [isDark, setIsDark] = useState(false);
   useEffect(() => {
     const openSupport = (event: Event) => {
-      setOpenMessagesConversationId((event as CustomEvent<string>).detail);
-      setView('messages');
+      openConversation((event as CustomEvent<string>).detail);
       setMessagesRefreshSignal((current) => current + 1);
     };
     window.addEventListener('open-support-chat', openSupport);
     return () => window.removeEventListener('open-support-chat', openSupport);
-  }, []);
+  }, [openConversation]);
   const [isSidebarOpen, setIsSidebarOpen] = useState(() =>
     getInitialSidebarState(),
   );
@@ -5598,12 +5592,11 @@ export default function App() {
   );
   const [feedSortMode, setFeedSortMode] = useState<FeedSortMode>("price_asc");
   const [feedDataMode, setFeedDataMode] = useState<FeedDataMode>("organic");
-  const [exchangeMode, setExchangeMode] = useState<ExchangeMode>("transport");
+  const exchangeMode: ExchangeMode = route.storage ? "storage" : "transport";
   const warehouseExchangeOnly = role === "warehouse" || (isCompanyOperationsRole(role) && Boolean(currentUser?.companies?.some((company) => company.warehouse_first)));
   const effectiveExchangeMode: ExchangeMode = warehouseExchangeOnly ? "storage" : exchangeMode;
   const [feedFilterBarLoading, setFeedFilterBarLoading] = useState(false);
   const prevExchangeModeRef = useRef(effectiveExchangeMode);
-  const exchangeModeTransitionTimerRef = useRef<number | null>(null);
   const [feedMyLoadsOnly, setFeedMyLoadsOnly] = useState(false);
   const [feedMyBidsOnly, setFeedMyBidsOnly] = useState(false);
   // Freight-exchange filter groups (Transport / Route / Cargo / Equipment / Date / Requirements /
@@ -5669,6 +5662,24 @@ export default function App() {
     [globalFeedLoads],
   );
   const activeFeedLoads = databaseLoads;
+  const exchangeLoadId = view === "feed" && !route.shipmentId ? route.loadId : null;
+  const listedLoad = exchangeLoadId ? activeFeedLoads.find(load => load.id === exchangeLoadId) : null;
+  const [linkedLoad, setLinkedLoad] = useState<Load | null>(null);
+  const exchangeLoad = listedLoad ?? (linkedLoad?.id === exchangeLoadId ? linkedLoad : null);
+  useEffect(() => {
+    if (!exchangeLoadId || listedLoad || !databaseLoadsLoaded || !role) {
+      setLinkedLoad(null);
+      return;
+    }
+    // A link can refer to a load outside the current page of exchange results.
+    let active = true;
+    void api.loads.get(exchangeLoadId).then(response => {
+      if (active) setLinkedLoad(mapDatabaseRecordToLoad(response.data));
+    }).catch(() => {
+      if (active) navigation.detail("load", null);
+    });
+    return () => { active = false; };
+  }, [exchangeLoadId, listedLoad, databaseLoadsLoaded, role]);
   const feedRangeBounds = SERVER_FILTER_BOUNDS;
   const [feedSelectedPriceMin, setFeedSelectedPriceMin] = useState(
     SERVER_FILTER_BOUNDS.priceMin,
@@ -5780,41 +5791,6 @@ export default function App() {
     };
   }, [effectiveExchangeMode, lang]);
 
-  useEffect(() => {
-    let active = true;
-
-    if (!api.auth.hasSession()) {
-      setIsAuthRestoring(false);
-      return () => {
-        active = false;
-      };
-    }
-
-    void api.auth
-      .me()
-      .then((user) => {
-        if (!active || !user.role?.name) return;
-        const restoredRole = user.role.name;
-        setCurrentUser(user);
-        setRole(restoredRole);
-        setView(new URLSearchParams(window.location.search).has("supply_order")?"ops":getDefaultViewForRole(restoredRole, user));
-        if (!window.localStorage.getItem(LANGUAGE_STORAGE_KEY) && isSupportedLanguage(user.language)) setLang(user.language);
-        setIsLanding(false);
-      })
-      .catch(() => {
-        if (!active) return;
-        setCurrentUser(null);
-        setRole(null);
-      })
-      .finally(() => {
-        if (active) setIsAuthRestoring(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
-
   const [feedStartLocation, setFeedStartLocation] = useState("");
   const [feedEndLocation, setFeedEndLocation] = useState("");
   const [feedTrackingSearch, setFeedTrackingSearch] = useState("");
@@ -5840,10 +5816,6 @@ export default function App() {
     // toggle changes the content height and makes the entire page jump. Only a real exchange-mode
     // change swaps the result surface because transport rows must not remain under Warehouse.
     if (exchangeModeChanged) setDatabaseLoadsLoaded(false);
-    void api.auth
-      .me()
-      .then(setCurrentUser)
-      .catch(() => setCurrentUser(null));
     const timer = window.setTimeout(() => {
       const params: Record<string, string | number | boolean | undefined> = {
         per_page: 100,
@@ -6072,46 +6044,15 @@ export default function App() {
     );
   }, [isSidebarOpen]);
 
-  useEffect(() => {
-    if (view === "frights") {
-      setView("feed");
-    }
-  }, [view]);
-
-  const handleLogout = async () => {
-    try {
-      await api.auth.logout();
-    } finally {
-      setCurrentUser(null);
-      setIsLanding(true);
-      setRole(null);
-      setAuthMode("setup");
-    }
-  };
-
-  if (isAuthRestoring)
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-950">
-        <div className="flex flex-col items-center gap-4 text-slate-500">
-          <RefreshCw className="h-8 w-8 animate-spin text-primary" />
-          <span className="text-sm font-bold">Loading</span>
-        </div>
-      </div>
-    );
+  if (navigation.redirect) return <Navigate replace to={navigation.redirect} />;
 
   if (isLanding || !role)
     return (
       <>
         {(isLanding || authMode === "login") && (
           <LandingPage
-            onStart={() => {
-              setAuthMode("setup");
-              setIsLanding(false);
-            }}
-            onLogin={() => {
-              setAuthMode("login");
-              setIsLanding(false);
-            }}
+            onStart={() => navigation.auth("/register")}
+            onLogin={() => navigation.auth("/login")}
             isDark={isDark}
             setIsDark={setIsDark}
             lang={lang}
@@ -6140,20 +6081,14 @@ export default function App() {
                   const resolvedRole = user.role?.name || r;
                   setCurrentUser(user);
                   setRole(resolvedRole);
-                  setView(new URLSearchParams(window.location.search).has("supply_order")?"ops":getDefaultViewForRole(resolvedRole, user));
                 })
                 .catch(() => {
                   setRole(r);
-                  setView(new URLSearchParams(window.location.search).has("supply_order")?"ops":getDefaultViewForRole(r));
                 })
                 .finally(() => setIsAuthRestoring(false));
             }}
-            onSwitchToSetup={() => setAuthMode("setup")}
-            onClose={() => {
-              setIsLanding(true);
-              setRole(null);
-              setAuthMode("setup");
-            }}
+            onSwitchToSetup={() => navigation.auth("/register")}
+            onClose={navigation.closeAuth}
           />
         )}
       </>
@@ -6162,11 +6097,6 @@ export default function App() {
   const t = translations[lang || "en"];
   const currentLang =
     languages.find((l) => l.id === (lang || "en")) || languages[0];
-  // 'master' sits above 'superadmin' - identical permissions everywhere, plus exclusive access to
-  // the AI Stats screen (see the nav-items/view-render branches below). Kept as one flag so every
-  // site that used to gate on 'superadmin' alone stays in sync.
-  const authenticatedRole = (currentUser?.role?.name as Role | undefined) || role;
-  const isElevatedAdmin = authenticatedRole === "superadmin" || authenticatedRole === "master";
   // God Mode roles carry no subscription row but are not planless, so they keep the generic Gem;
   // a real plan shows its own icon (unknown names fall back like the pricing cards do), and only
   // having no plan at all turns the button into a warning.
@@ -6176,8 +6106,6 @@ export default function App() {
       : activePlan.icon
         ? PACKAGE_ICONS[activePlan.icon] || Rocket
         : CircleAlert;
-  const canManageTeam = isElevatedAdmin || (currentUser ? Boolean(currentUser.can_manage_company_team) : authenticatedRole === "company" || authenticatedRole === "manager");
-  const canViewFinance = authenticatedRole === "company" || authenticatedRole === "manager" || authenticatedRole === "finance" || isElevatedAdmin;
   const warehouseFirst = Boolean(
     currentUser?.companies?.some((company) =>
       Boolean(company.warehouse_first),
@@ -6845,9 +6773,6 @@ export default function App() {
                 ]
               : []),
             ...(hasFleet ? [{ id: "fleet", label: t.myFleet, icon: Truck }] : []),
-            ...(canManageTeam
-              ? [{ id: "company-team", label: u("nav.teamPermissions", "Team & Permissions"), icon: Users }]
-              : []),
             ...(canViewFinance
               ? [{ id: "finance", label: u("nav.finance", "Finance"), icon: Banknote }]
               : []),
@@ -6912,7 +6837,6 @@ export default function App() {
   const navItems = [
     ...roleNavItems.filter((item) => item.id !== "finance"),
     ...(currentUser?.can_access_fleet&&!roleNavItems.some(item=>item.id==='fleet')?[{id:'fleet',label:t.myFleet,icon:Truck}]:[]),
-    ...(canManageTeam ? [{ id: "company-team", label: u("nav.teamPermissions", "Team & Permissions"), icon: Users }] : []),
     { id: "smart-pos", label: accountingText(lang, "smartPos"), icon: ReceiptText },
     ...roleNavItems.filter((item) => item.id === "finance"),
     { id: "accounting", label: accountingText(lang, "title"), icon: Banknote },
@@ -6938,14 +6862,7 @@ export default function App() {
       icon: Scale,
     },
   ]
-    .filter((item) => (item.id !== "company-team" || canManageTeam))
-    // The legal-source manifest is platform maintenance, and its API is limited to these two roles.
-    .filter((item) => item.id !== "legal-sources" || role === "superadmin" || role === "master")
-    // The access table has the final say on every feature it names. The role-shaped lists above
-    // still decide the order and the wording - a driver's exchange is "Loads", an admin's is the
-    // global one - but whether an entry is there at all is one lookup, so the sidebar and the table
-    // cannot drift apart. Entries the table does not name (Company overview, Team) are left alone.
-    .filter((item) => canOpenView(role, item.id, accessContext))
+    .filter((item) => navigation.allowed(item.id))
     // Two lists can both offer the same feature under different labels; the first one wins.
     .filter((item, index, items) => items.findIndex((other) => other.id === item.id) === index);
 
@@ -6958,94 +6875,83 @@ export default function App() {
           "mx-auto flex h-10 cursor-pointer items-center rounded-xl transition-colors hover:bg-slate-100 dark:hover:bg-slate-800",
           expanded ? "w-full gap-2 px-2" : "w-10 justify-center",
         )}
-        trigger={
-          <>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-              {currentUser?.avatar_url ? (
-                <img src={currentUser.avatar_url} alt="" className="h-full w-full rounded-full object-cover" />
-              ) : (
-                <User className="h-4 w-4" />
-              )}
-            </span>
-            {expanded && (
-              <span className="min-w-0 text-left leading-tight">
-                <span className="block truncate text-sm font-semibold">{currentUser?.name || currentUser?.username || "—"}</span>
-                <span className="block truncate text-[11px] text-slate-500">{roleMeta.label}</span>
-              </span>
-            )}
-          </>
-        }
+        trigger={<WorkspaceIdentity expanded={expanded} />}
+        title={workspace.displayName}
         menuClassName={cn(
-          "absolute bottom-full z-[100] mb-2 max-h-[calc(100dvh-5rem)] w-56 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-800 dark:bg-slate-900",
+          "absolute bottom-full z-[100] mb-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-800 dark:bg-slate-900",
           placement === "sidebar" ? "left-0" : "right-0",
         )}
       >
-        <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 mb-2">
-          <p className="text-sm font-bold dark:text-white">
-            {currentUser?.name || currentUser?.username || "—"}
-          </p>
-          <p className="text-[10px] text-slate-500 uppercase tracking-wider">
-            {roleMeta.label}
-          </p>
-        </div>
-        <button
-          onClick={() => setView("profile")}
-          className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
-        >
-          <User className="w-4 h-4" />
-          {t.accountSettings}
-        </button>
-        {isElevatedAdmin && <button
-          onClick={() => setView("lena-skills")}
-          className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
-        ><BrainCircuit className="w-4 h-4" />LenaAI skills</button>}
-        <button
-          onClick={() => setView("usage")}
-          className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
-        >
-          <Sparkles className="w-4 h-4" />
-          {u("pricing.seeUsage", "See Usage")}
-        </button>
-        <button
-          onClick={() => setView("payment-history")}
-          className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
-        >
-          <History className="w-4 h-4" />
-          {u("payments.paymentHistory", "Payment History")}
-        </button>
-        <button
-          onClick={() => {
-            setCheckoutPackageId(null);
-            setPaymentModalOpen(true);
-          }}
-          className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
-        >
-          <Zap className="w-4 h-4" />
-          {u("payments.quickTopup", "Quick Top-up")}
-        </button>
-        <button
-          onClick={() => setView("pricing")}
-          className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
-        >
-          <Gem className="w-4 h-4" />
-          {u("usage.upgradePlan", "Upgrade Plan")}
-        </button>
-        <button className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer">
-          <Globe className="w-4 h-4" />
-          {t.support}
-        </button>
-        <button className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer">
-          <ShieldCheck className="w-4 h-4" />
-          {t.documentation}
-        </button>
-        <div className="h-px bg-slate-100 dark:bg-slate-800 my-2" />
-        <button
-          onClick={() => void handleLogout()}
-          className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-all cursor-pointer"
-        >
-          <X className="w-4 h-4" />
-          {t.logOut}
-        </button>
+        <WorkspaceSwitcher onJoin={() => setJoinCompanyOpen(true)}>
+          <button
+            onClick={() => setView("profile")}
+            className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
+          >
+            <User className="w-4 h-4" />
+            {t.accountSettings}
+          </button>
+          {canManageTeam && !!workspace.companyId && (
+            <button
+              type="button"
+              onClick={() => setView("company-team")}
+              className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
+            >
+              <Users className="w-4 h-4" />
+              {teamText(lang)("title")}
+            </button>
+          )}
+          {isElevatedAdmin && <button
+            onClick={() => setView("lena-skills")}
+            className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
+          ><BrainCircuit className="w-4 h-4" />LenaAI skills</button>}
+          <button
+            onClick={() => setView("usage")}
+            className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
+          >
+            <Sparkles className="w-4 h-4" />
+            {u("pricing.seeUsage", "See Usage")}
+          </button>
+          <button
+            onClick={() => setView("payment-history")}
+            className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
+          >
+            <History className="w-4 h-4" />
+            {u("payments.paymentHistory", "Payment History")}
+          </button>
+          <button
+            onClick={() => {
+              setCheckoutPackageId(null);
+              setPaymentModalOpen(true);
+            }}
+            className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
+          >
+            <Zap className="w-4 h-4" />
+            {u("payments.quickTopup", "Quick Top-up")}
+          </button>
+          <button
+            onClick={() => setView("pricing")}
+            className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
+          >
+            <Gem className="w-4 h-4" />
+            {u("usage.upgradePlan", "Upgrade Plan")}
+          </button>
+          <button className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer">
+            <Globe className="w-4 h-4" />
+            {t.support}
+          </button>
+          <button className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer">
+            <ShieldCheck className="w-4 h-4" />
+            {t.documentation}
+          </button>
+          <div className="h-px bg-slate-100 dark:bg-slate-800 my-2" />
+          <button
+            onClick={() => void handleLogout()}
+            className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 transition-all cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+            {t.logOut}
+          </button>
+        </WorkspaceSwitcher>
       </ClickDropdown>
     );
   };
@@ -7057,7 +6963,7 @@ export default function App() {
       onOpenUsage={() => setView("usage")}
       onLearnMoreLenaAI={() => {
         setLandingScrollTarget("lena-ai");
-        setIsLanding(true);
+        navigation.go("/#lena-ai");
       }}
       onOpenCheckout={(packageId) => {
         setCheckoutPackageId(packageId ?? null);
@@ -7112,11 +7018,11 @@ export default function App() {
           )}
         >
           {navItems.map((item) => (
-            <button
+            <Link
               key={item.id}
               aria-label={item.label}
               aria-current={isNavItemActive(item.id) ? "page" : undefined}
-              onClick={() => navigateTo(item.id)}
+              to={pathFor(item.id)}
               className={cn(
                 "group relative flex shrink-0 cursor-pointer items-center rounded-xl text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
                 isSidebarOpen ? "w-full justify-start gap-3 px-2 py-2.5" : "mx-auto size-10 justify-center",
@@ -7142,7 +7048,7 @@ export default function App() {
                   {item.label}
                 </span>
               )}
-            </button>
+            </Link>
           ))}
         </nav>
 
@@ -7267,7 +7173,7 @@ export default function App() {
             {isElevatedAdmin && (
               <button
                 type="button"
-                onClick={() => navigateTo("aircraft")}
+                onClick={() => setView("aircraft")}
                 title={u("aircraft.title", "Live aircraft")}
                 aria-label={u("aircraft.title", "Live aircraft")}
                 className={cn(
@@ -7284,7 +7190,7 @@ export default function App() {
             {isElevatedAdmin && (
               <button
                 type="button"
-                onClick={() => navigateTo("vessels")}
+                onClick={() => setView("vessels")}
                 title={u("vessels.title", "Live vessels")}
                 aria-label={u("vessels.title", "Live vessels")}
                 className={cn(
@@ -7299,7 +7205,7 @@ export default function App() {
             )}
 
             <button
-              onClick={() => navigateTo("map")}
+              onClick={() => setView("map")}
               title={u("nav.map", "Map")}
               className={cn(
                 "h-10 w-10 rounded-full transition-all cursor-pointer flex items-center justify-center",
@@ -7364,7 +7270,7 @@ export default function App() {
               <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-emerald-500 rounded-full border-2 border-white dark:border-slate-900" />
             </button>
 
-            <FleetNotificationBell lang={lang} onOpen={(company,damage)=>{setFleetTarget({company,damage,nonce:Date.now()});setView("fleet");}}/>
+            <FleetNotificationBell lang={lang} onOpen={(company,damage)=>{navigation.go(pathFor("fleet"), false, { fleetTarget: {company,damage,nonce:Date.now()} });}}/>
             <DraftDock lang={lang} onNavigate={module=>{const routes:Record<string,string>={vehicles:'fleet',maintenance:'fleet',fuel:'fleet',drivers:'admin-drivers',carriers:'admin-drivers',customers:'admin-customers',companies:'admin-companies',invoices:'accounting',accounting:'accounting',expenses:'accounting',contracts:'crm',crm:'crm',orders:'ops',documents:'notes',warehouses:'warehouses',profile:'profile',email:'email-studio',catalog:'accounting',loads:'feed'};setView(routes[module]||module);if(module==='loads')setIsPostLoadOpen(true);}}/>
 
             <Button
@@ -7392,10 +7298,10 @@ export default function App() {
             // on a 2560px display (and ~950px on an ultrawide) while looking fine on a 1366px
             // laptop, so it only ever showed up on wider client machines.
             "flex-1 min-h-0 w-full max-w-none",
-            view === "map" || view === "aircraft" || view === "vessels" || view === "load-planning" || isTrackingMapActive
+            view === "aircraft" || view === "vessels" || view === "load-planning" || isTrackingMapActive
               ? "p-0"
               : "p-3 pb-20 md:pb-3",
-            view === "messages" || view === "map" || view === "aircraft" || view === "vessels" || view === "load-planning"
+            view === "messages" || view === "aircraft" || view === "vessels" || view === "load-planning"
               ? "overflow-hidden"
               : "overflow-y-auto",
           )}
@@ -7405,7 +7311,6 @@ export default function App() {
               key={view}
               className={cn(
                 (view === "messages" ||
-                  view === "map" ||
                   view === "aircraft" ||
                   view === "vessels" ||
                   view === "load-planning" ||
@@ -7417,18 +7322,14 @@ export default function App() {
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.2 }}
             >
-              {(view === "tracking" || view === "history") && (
+              {view === "tracking" && (
                 <TrackingView
                   lang={lang}
                   onOpenCrm={openCrmSource}
                   role={role}
                   userId={currentUser?.id}
                   companyIds={trackingCompanyIds}
-                  onLayoutModeChange={(mode) =>
-                    setTrackingMapActive(mode === "map")
-                  }
-                  requestedLayout={trackingLayoutRequest?.mode}
-                  requestedLayoutNonce={trackingLayoutRequest?.nonce}
+                  navigation={navigation.tracking}
                   onEditLoad={(loadId) => {
                     setEditLoadId(loadId);
                     setIsPostLoadOpen(true);
@@ -7448,23 +7349,13 @@ export default function App() {
                   storageOnly={warehouseExchangeOnly}
                   ownerMode={role === 'user'}
                   onExchangeModeChange={(mode) => {
-                    if (mode === effectiveExchangeMode) {
-                      if (exchangeModeTransitionTimerRef.current !== null) {
-                        window.clearTimeout(exchangeModeTransitionTimerRef.current);
-                        exchangeModeTransitionTimerRef.current = null;
-                        setFeedFilterBarLoading(false);
-                      }
-                      return;
-                    }
-                    if (exchangeModeTransitionTimerRef.current !== null) {
-                      window.clearTimeout(exchangeModeTransitionTimerRef.current);
-                    }
-                    setFeedFilterBarLoading(true);
-                    exchangeModeTransitionTimerRef.current = window.setTimeout(() => {
-                      setExchangeMode(mode);
-                      clearFeedFilters();
-                      exchangeModeTransitionTimerRef.current = null;
-                    }, 200);
+                    if (mode === effectiveExchangeMode) return;
+                    clearFeedFilters();
+                    navigation.go(pathFor("feed") + (mode === "storage" ? "?mode=storage" : ""));
+                  }}
+                  details={{
+                    load: exchangeLoad,
+                    select: load => navigation.detail("load", load?.id ?? null),
                   }}
                   myBidsOnly={feedMyBidsOnly}
                   myLoadsOnly={feedMyLoadsOnly}
@@ -7549,13 +7440,10 @@ export default function App() {
                   onPinConversation={(conversationId, loadId, loadLabel) => setPinnedLena({ conversationId, loadId, loadLabel, refreshToken: Date.now() })}
                   refreshSignal={messagesRefreshSignal}
                   newChatSignal={messagesNewChatSignal}
-                  openConversationId={openMessagesConversationId}
-                  onConversationOpened={() =>
-                    setOpenMessagesConversationId(null)
-                  }
+                  conversationId={route.conversationId}
+                  onConversationChange={openConversation}
                 />
               )}
-              {view === "map" && <MapView lang={lang} />}
               {view === "aircraft" && isElevatedAdmin && <AircraftView lang={lang} />}
               {view === "vessels" && isElevatedAdmin && <VesselView lang={lang} />}
               {view === "admin" && <AdminOverviewView lang={lang} />}
@@ -7646,7 +7534,10 @@ export default function App() {
                 ) : (
                   <WarehousesView lang={lang} role={role} />
                 ))}
-              {view === "company-team" && canManageTeam && <CompanyTeamView lang={lang} onUserUpdated={setCurrentUser} />}
+              {view === "company-team" && canManageTeam && workspace.companyId && (
+                <CompanyTeamView lang={lang} onUserUpdated={setCurrentUser}
+                  onUpgrade={() => setView("pricing")} pricingRefreshSignal={pricingRefreshSignal} />
+              )}
               {view === "finance" && canViewFinance && <FinanceView lang={lang} onOpenAccounting={() => setView("accounting")} />}
               {view === "accounting" && <AccountingView lang={lang} />}
               {view === "smart-pos" && <AccountingView lang={lang} mode="pos" />}
@@ -7695,12 +7586,13 @@ export default function App() {
               {view === "lena-skills" && isElevatedAdmin && <LenaSkillsView lang={lang} onOpenView={setView} />}
               {view === "profile" && (
                 <ProfileView
+                  navigation={navigation.profile}
                   role={role}
                   lang={lang}
                   initialUser={currentUser}
                   subscription={pricingView}
                   planName={activePlan?.name && u(`pricing.plan.${activePlan.slug}.name`, activePlan.name)}
-                  onUserUpdated={setCurrentUser}
+                  onUserUpdated={user => { setCurrentUser(user); void workspace.refresh(); }}
                   // Uploading from the profile has to move the header badge too. Without this the
                   // badge only caught up on leaving the view, since that is the other thing the
                   // document check keys off.
@@ -7732,8 +7624,7 @@ export default function App() {
             onPinLenaConversation={(conversationId, loadId, loadLabel) => setPinnedLena({ conversationId, loadId, loadLabel, refreshToken: Date.now() })}
             onStartGenericLenaChat={() => setPinnedLena({ refreshToken: Date.now() })}
             onOpenSupportChat={(conversationId) => {
-              setOpenMessagesConversationId(conversationId);
-              setView('messages');
+              openConversation(conversationId);
               setMessagesRefreshSignal((current) => current + 1);
             }}
             onClose={() => { setOpenLoadDetailsId(null); setLoadDetailsEntry(null); }}
@@ -7858,8 +7749,7 @@ export default function App() {
           sourceConversationId={lenaSourceConversationId}
           initialDraftId={lenaSourceDraftId}
           onDraftConversationCreated={(conversationId) => {
-            setOpenMessagesConversationId(conversationId);
-            setView("messages");
+            openConversation(conversationId);
             setIsPostLoadOpen(false);
             setEditLoadId(null);
             setLenaLoadPrefill(null);
@@ -7896,9 +7786,10 @@ export default function App() {
         <div className="fixed inset-x-0 bottom-0 z-50 flex h-16 items-center border-t border-slate-200 bg-white/95 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/95 md:hidden">
           <nav className="flex h-full min-w-0 flex-1 items-center gap-4 overflow-x-auto px-3">
             {navItems.map((item) => (
-              <button
+              <Link
                 key={item.id}
-                onClick={() => navigateTo(item.id)}
+                aria-current={isNavItemActive(item.id) ? "page" : undefined}
+                to={pathFor(item.id)}
                 className={cn(
                   "flex shrink-0 flex-col items-center gap-1 transition-all cursor-pointer",
                   isNavItemActive(item.id) ? "text-primary" : "text-slate-400",
@@ -7908,7 +7799,7 @@ export default function App() {
                 <span className="text-[10px] font-bold uppercase">
                   {item.label.split(" ")[0]}
                 </span>
-              </button>
+              </Link>
             ))}
           </nav>
           <div className="shrink-0 border-l border-slate-200 px-2 dark:border-slate-800">
@@ -7916,6 +7807,7 @@ export default function App() {
           </div>
         </div>
       </main>
+      {joinCompanyOpen && <JoinCompanyDialog onClose={() => setJoinCompanyOpen(false)} />}
     </div>
   );
 }

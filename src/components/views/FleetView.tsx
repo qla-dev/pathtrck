@@ -147,11 +147,12 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
   }, [allVehicles, companyFilter, isPlatformAdmin]);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const t = fleetCopy(lang);
-  const fleetScope = useFleetScope(initialOperations?.company || companyIds[0]);
+  const fleetScope = useFleetScope();
+  const initialDamage = initialOperations?.company === companyIds[0] ? initialOperations?.damage : undefined;
   const { company: operatingCompany, context: fleetContext } = fleetScope;
-  const [fleetSection, setFleetSection] = useState<FleetSection>(initialOperations ? 'damages' : 'vehicles');
+  const [fleetSection, setFleetSection] = useState<FleetSection>(initialDamage ? 'damages' : 'vehicles');
   const [operationsVehicle, setOperationsVehicle] = useState<number>();
-  const [damageTarget, setDamageTarget] = useState(initialOperations?.damage);
+  const [damageTarget, setDamageTarget] = useState(initialDamage);
   const [detailTarget, setDetailTarget] = useState<{ company: number; id: number; tab: string } | null>(null);
   const operationSection = isOperationSection(fleetSection) ? fleetSection : undefined;
   const [depotFilter, setDepotFilter] = useState('all');
@@ -189,20 +190,17 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
     setOperationsVehicle(undefined);
     setDamageTarget(undefined);
     setDetailTarget(null);
-    if (isOperationSection(section)) {
-      const depotCompany = allDepots.find(depot => String(depot.id) === activeDepot)?.companyId;
-      if (depotCompany) fleetScope.setCompany(depotCompany);
-    }
+    fleetScope.setRecordCompany(undefined);
     setFleetSection(section);
   };
   const openVehicle = (company: number, id: number, tab = 'command') => {
-    fleetScope.setCompany(company);
+    fleetScope.setRecordCompany(company);
     setDetailTarget({ company, id, tab });
   };
   const openVehicleLog = (section: 'handovers' | 'damages', company: number, id: number) => {
     changeSection(section);
     setDepotFilter('all');
-    fleetScope.setCompany(company);
+    fleetScope.setRecordCompany(company);
     setOperationsVehicle(id);
   };
   const [editingVehicle, setEditingVehicle] = useState<Record<string, unknown> | null>(null);
@@ -253,7 +251,10 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
       if (page >= lastPage || response.data.length === 0) break;
     }
     const scopedRows = rows.filter((row) => {
-      if (isCompanyOperationsRole(role) && companyIds.length > 0) return companyIds.includes(Number(row.company_id)) || Boolean(row.carrying_your_load);
+      if (isCompanyOperationsRole(role)) {
+        if (!companyIds.length) return !row.company_id && Number(row.owner_user_id) === userId;
+        return companyIds.includes(Number(row.company_id)) || Boolean(row.carrying_your_load);
+      }
       if (role === 'driver' && userId) {
         const permittedUsers = Array.isArray(row.permitted_users)
           ? row.permitted_users as Array<Record<string, unknown>>
@@ -400,7 +401,7 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
               onChange={changeSection}
               options={sectionOptions}
             />
-            {(!fleetContext || can('create')) && !isWorkshop && (
+            {(!isCompanyOperationsRole(role) || companyIds.length > 0) && (!fleetContext || can('create')) && !isWorkshop && (
               <HeaderButton onClick={openAddVehicle}>
                 <Plus />{u('fleet.addVehicle', 'Add Vehicle')}
               </HeaderButton>
@@ -414,21 +415,18 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
           setOperationsVehicle(undefined);
           setDamageTarget(undefined);
         }}
-        filtersAside={isPlatformAdmin && (
+        filtersAside={isPlatformAdmin && !operationSection && (
           <IconSelect
-            value={operationSection ? String(operatingCompany || '') : companyFilter}
+            value={companyFilter}
             onChange={(value) => {
               setDetailTarget(null);
               setOperationsVehicle(undefined);
               setDamageTarget(undefined);
               setDepotFilter('all');
-              const company = Number(value);
-              if (company) fleetScope.setCompany(company);
-              if (!operationSection) setCompanyFilter(value);
+              fleetScope.setRecordCompany(undefined);
+              setCompanyFilter(value);
             }}
-            options={operationSection
-              ? fleetScope.companies.map(({ id, name }) => ({ value: String(id), label: name, icon: Building2 }))
-              : [
+            options={[
                   { value: 'all', label: `${u('fleet.allCompanies', 'All companies')} (${allVehicles.length})`, icon: Building2 },
                   ...companyOptions.map(([key, entry]) => ({
                     value: key,
@@ -638,7 +636,10 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
           initialDamage={damageTarget}
           detailTarget={detailTarget?.company === operatingCompany ? detailTarget : null}
           onOpenVehicle={(id, tab) => openVehicle(operatingCompany, id, tab)}
-          onCloseVehicle={() => setDetailTarget(null)}
+          onCloseVehicle={() => {
+            setDetailTarget(null);
+            if (!operationsVehicle) fleetScope.setRecordCompany(undefined);
+          }}
           onOpenLog={(section, id) => openVehicleLog(section, operatingCompany, id)}
           onChanged={() => void loadVehicles()}
         />

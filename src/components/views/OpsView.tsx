@@ -1,3 +1,4 @@
+import { useWorkspace } from '../workspace/useWorkspace';
 import { HeaderButton } from '../ui/HeaderButton';
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { TransportOrderPanel, type TransportOrderSection, type ShipmentOrderTarget } from '../tracking/TransportOrderPanel';
@@ -32,7 +33,8 @@ export function OpsView(props:OpsViewProps) { return <OpsLanguage.Provider value
 function OpsContent({lang,onOpenShipment,onOpenCrm}:OpsViewProps) {
  const {t}=useOpsCopy();
  const [opsCreating,setOpsCreating]=useState(false);
- const [companies,setCompanies]=useState<Row[]>([]),[company,setCompany]=useState(0),[context,setContext]=useState<Row|null>(null),[data,setData]=useState<Row|null>(null),[detail,setDetail]=useState<Row|null>(null),[creating,setCreating]=useState<Row|null>(null);
+ const { workspaceId: company, displayName } = useWorkspace();
+ const [context,setContext]=useState<Row|null>(null),[data,setData]=useState<Row|null>(null),[detail,setDetail]=useState<Row|null>(null),[creating,setCreating]=useState<Row|null>(null);
  const [tab,setTab]=useState('orders'),[error,setError]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true);
  const [origin,setOrigin]=useState('all'),[kind,setKind]=useState('all'),[department,setDepartment]=useState('all'),[options,setOptions]=useState<Row[]>([]),[catalog,setCatalog]=useState<Record<string,string>>({}),[intakeDocs,setIntakeDocs]=useState<Row[]>([]),[uploading,setUploading]=useState(false);
  const [departmentChosen,setDepartmentChosen]=useState(false);
@@ -47,16 +49,6 @@ function OpsContent({lang,onOpenShipment,onOpenCrm}:OpsViewProps) {
 
  const allowed=context?.abilities?.includes('ops');
  const fail=(e:unknown)=>setError(e instanceof Error?e.message:String(e));
- useEffect(() => {
-   let active = true;
-   void api.accounting.workspaces().then(({ data: workspaces }) => {
-     if (!active) return;
-     setCompanies(workspaces);
-     setCompany(workspaces[0]?.id || 0);
-     if (!workspaces.length) setLoading(false);
-   }).catch(error => { if (active) { fail(error); setLoading(false); } });
-   return () => { active = false; };
- }, []);
  const load=useCallback(async(syncBookings=false)=>{if(!company)return;const ctx=(await api.accounting.get<Row>(company,'context')).data;if(companyRef.current!==company)return;if(syncBookings&&!ctx.personal&&ctx.abilities.includes('ops')&&(ctx.can_manage_permissions||ctx.abilities.includes('setup')))await api.accounting.send(company,'ops/sync-bookings',{});const overview=ctx.abilities.includes('ops')?(await api.accounting.get<Row>(company,'ops')).data:null;if(companyRef.current===company){setContext(ctx);setData(overview);}},[company]);
  useEffect(()=>{let active=true;setContext(null);setData(null);setDetail(null);setCreating(null);setOptions([]);setError('');setDepartment('all');setDepartmentChosen(false);setLoading(true);++detailRequest.current;void load(true).catch(e=>{if(active)fail(e);}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[load]);
  useEffect(()=>{if(tab==='today')setDailyRequested(true);},[tab]);
@@ -108,7 +100,11 @@ function OpsContent({lang,onOpenShipment,onOpenCrm}:OpsViewProps) {
  useEffect(()=>{if(!creating||!company)return;let active=true;const timer=setTimeout(()=>{void api.accounting.get<Row>(company,`ops/intake-options?search=${encodeURIComponent(creating.customer_name||'')}`).then(r=>{if(active){setOptions(r.data.customers);setCatalog(r.data.operations);setIntakeDocs(old=>[...old,...(r.data.documents||[]).filter((doc:Row)=>!old.some(x=>Number(x.id)===Number(doc.id)))]);}}).catch(fail);},250);return()=>{active=false;clearTimeout(timer);};},[company,creating?.customer_name,!!creating]);
  const startIntake=()=>{setIntakeDocs([]);setError('');setCreating({intake_currency:'EUR',kind:'order',source:'manual',department:'road',title:'',customer_name:'',external_reference:'',planned_start_at:'',planned_end_at:'',operations:['booking','goods_documents','pickup','transport','delivery'],document_ids:[],cmr_document_id:null,cargo:{},route:{}});};
  const scanIntake=async()=>{if(!creating?.document_ids.length)return;const r=await api.accounting.send<Row>(company,'ops/intake-scan',{document_id:creating.document_ids[0]});const x=r.data.scan;setCreating(current=>current?{...current,title:x.title||current.title,customer_name:x.consigneeName||current.customer_name,customer_link_id:null,customer_link_type:undefined,department:x.transportType||current.department,external_reference:x.reference||current.external_reference,planned_start_at:x.pickupDate||current.planned_start_at,planned_end_at:x.deliveryDate||current.planned_end_at,cargo:{goods_type:x.goodsType||'',weight_kg:x.weightKg??'',volume_m3:x.volumeM3??'',pallets:x.pallets??''},route:{from:x.pickupCity||'',to:x.deliveryCity||''}}:current);};
- useEffect(()=>{if(!departmentChosen&&data?.departments?.length){const own=data.departments.find((mode:string)=>transportModes[mode]);if(own)setDepartment(own);}},[data?.departments,departmentChosen]);
+ useEffect(() => {
+   if (departmentChosen) return;
+   const mode = data?.default_transport_mode;
+   setDepartment(mode && transportModes[mode] ? mode : 'all');
+ }, [data?.default_transport_mode, departmentChosen]);
  const members:Row[]=data?.members||[];
  const overview=overviewQueue.company===company?overviewQueue:{rows:[],loading:true,error:''};
  const daily=tab==='today'&&todayQueue.company===company?todayQueue:undefined;
@@ -121,10 +117,10 @@ function OpsContent({lang,onOpenShipment,onOpenCrm}:OpsViewProps) {
  const queue={rows:[...tasks.values()],loading:overview.loading||(tab==='today'&&(!daily||daily.loading)),error:overview.error||daily?.error||''};
  const refreshDetail=async()=>{if(!detail)return;await open(detail.order.id);await load();};
  const portalVisible=(!loading&&!allowed)||tab==='portal';
- return <div className="space-y-4"><PageHeader icon={ClipboardList} title={t('Transportne operacije')} subtitle={[members.find(m=>Number(m.id)===Number(context?.user_id))?.name,companies.find(c=>c.id===company)?.name,department!=='all'?t(transportModes[department]||department):null].filter(Boolean).join(' · ')} actions={<>{companies.length>1&&<select aria-label={t('Kompanija')} className="h-9 min-w-0 max-w-56 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold dark:border-slate-700 dark:bg-slate-900" value={company} onChange={e=>setCompany(Number(e.target.value))}>{companies.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>}<HeaderButton variant="outline" disabled={busy||!company} onClick={()=>void run(async()=>{})}>{t('Osvježi')}</HeaderButton>{allowed&&<HeaderButton onClick={()=>setOpsCreating(true)}><Plus/>{t('Novi nalog / upit')}</HeaderButton>}{allowed&&<HeaderButton variant="outline" onClick={()=>{startIntake();setCreating((current:Row|null)=>current?{...current,source:'external'}:current);}}>{t('Eksterni nalog')}</HeaderButton>}</>}/>
+ return <div className="space-y-4"><PageHeader icon={ClipboardList} title={t('Transportne operacije')} subtitle={[members.find(m=>Number(m.id)===Number(context?.user_id))?.name,displayName,department!=='all'?t(transportModes[department]||department):null].filter(Boolean).join(' · ')} actions={<><HeaderButton variant="outline" disabled={busy||!company} onClick={()=>void run(async()=>{})}>{t('Osvježi')}</HeaderButton>{allowed&&<HeaderButton onClick={()=>setOpsCreating(true)}><Plus/>{t('Novi nalog / upit')}</HeaderButton>}{allowed&&<HeaderButton variant="outline" onClick={()=>{startIntake();setCreating((current:Row|null)=>current?{...current,source:'external'}:current);}}>{t('Eksterni nalog')}</HeaderButton>}</>}/>
  {detail&&<TransportOrderPanel section={entrySection} setSection={setEntrySection} standaloneTabs key={`${company}-${detail.order.id}`} company={company} detail={detail} members={detail.members || members} busy={busy} error={error} onBack={()=>{++detailRequest.current;setDetail(null);}} onOpenCrm={onOpenCrm} reload={()=>void refreshDetail().catch(fail)} act={(path,payload,method)=>void run(()=>act(path,payload,method))}/>}
 
- {error&&<Notice tone="bad">{error}</Notice>}{loading?<Notice tone="info">{t("Učitavanje operative…")}</Notice>:!allowed?(companies.length?<Notice tone="warn">{t("Nema pristupa operativi ove kompanije.")}</Notice>:null):<><nav className="flex flex-wrap gap-2">{[['orders',t('Radna tabela')],['today',t('Danas i izuzeci')],['portal',t('Portal klijenta')],['overview',t('Operativni pregled')],['settings',t('Operativne postavke')]].map(([key,label])=><Button key={key} size="sm" variant={tab===key?'primary':'outline'} aria-pressed={tab===key} onClick={()=>setTab(key)}>{t(label)}</Button>)}</nav>
+ {error&&<Notice tone="bad">{error}</Notice>}{loading?<Notice tone="info">{t("Učitavanje operative…")}</Notice>:!allowed?(company?<Notice tone="warn">{t("Nema pristupa operativi ove kompanije.")}</Notice>:null):<><nav className="flex flex-wrap gap-2">{[['orders',t('Radna tabela')],['today',t('Danas i izuzeci')],['portal',t('Portal klijenta')],['overview',t('Operativni pregled')],['settings',t('Operativne postavke')]].map(([key,label])=><Button key={key} size="sm" variant={tab===key?'primary':'outline'} aria-pressed={tab===key} onClick={()=>setTab(key)}>{t(label)}</Button>)}</nav>
  {(tab==='orders'||tab==='today')&&<OpsLanding key={company} orders={data?.orders||[]} queue={queue} user={Number(context?.user_id)} members={members}
    filters={{origin,kind,department}} onFilters={filters=>{setOrigin(filters.origin);setKind(filters.kind);if(filters.department!==department){setDepartmentChosen(true);setDepartment(filters.department);}}}
    onOpen={(id,section)=>void open(id,section).catch(fail)} daily={tab==='today'} onDaily={()=>setTab('today')} onRefresh={()=>setQueueRefresh(value=>value+1)}/>}
@@ -200,7 +196,7 @@ function CustomerTransportOrders({visible,onOpenShipment}:{visible:boolean;onOpe
  {detail.supplier?<>{detail.timeline&&<ShipmentOperationsTab workspace={{id:0}} timeline={detail.timeline} summaryOnly lang={lang} onRefresh={async()=>setDetail((await api.transportOrders.get(selected.id)).data)} onUpdated={()=>{}}/>}<SupplyChainAccess order={Number(selected.id)}/></>:<>
  <Tabs<string> value={section} onChange={setSection} label={t('Transportni nalog')} items={[
    { value: 'overview', label: t('Status pošiljke') },
-   { value: 'documents', label: t('Dokumenti i radnje') },
+   { value: 'documents', label: t('Dokumenti') },
    ...(detail.workspace ? [{ value: 'operations', label: t('Transportne obaveze i operacije') }] : []),
    ...(detail.workspace?.conversation_id ? [{ value: 'messages', label: c('Poruke','Messages') }] : []),
    ...(selected.id ? [{ value: 'participants', label: t('Učesnici') }] : []),
@@ -233,7 +229,7 @@ function CustomerTransportOrders({visible,onOpenShipment}:{visible:boolean;onOpe
            {row.access!=='supplier'&&<Button size="sm" variant={row.missing_customer_documents?.length?'primary':'outline'} onClick={()=>void open(row,'documents').catch(e=>setError(e.message))}>{row.missing_customer_documents?.length
              ? row.missing_customer_documents.length>1 ? c('Dostavi fakturu i pakirnu listu','Upload invoice and packing list')
                : row.missing_customer_documents[0]==='ci' ? c('Dostavi komercijalnu fakturu','Upload commercial invoice') : c('Dostavi pakirnu listu','Upload packing list')
-             : c('Dokumenti i radnje','Documents and actions')}</Button>}</>}</div></td>
+             : t('Dokumenti')}</Button>}</>}</div></td>
        </tr>)}</tbody>
      </DataTable></div>
      {!shown.length&&<p className="p-4 text-sm text-slate-500" role="status">{portalLoading?t('Učitavanje operative…'):c('Nema pošiljki za ovaj pregled.','No shipments match this view.')}</p>}

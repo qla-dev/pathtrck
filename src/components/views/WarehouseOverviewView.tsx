@@ -1,21 +1,17 @@
+import { UnassignedWarehouses, type UnassignedFacility } from './UnassignedWarehouses';
+import { useWorkspace } from '../workspace/useWorkspace';
 import { HeaderButton } from '../ui/HeaderButton';
 import { SegmentedControl } from "../ui/SegmentedControl";
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  Activity,
   ArrowDownToLine,
   ArrowUpFromLine,
-  BadgeCheck,
-  Ban,
   BarChart3,
   Boxes,
-  Clock3,
   Gauge,
-  Loader2,
   MapPin,
   PackageCheck,
-  Pencil,
   Plus,
   Radio,
   ShieldAlert,
@@ -35,24 +31,12 @@ import { PageHeader } from '../ui/PageHeader';
 import { AddWarehouseModal } from '../modals/AddWarehouseModal/AddWarehouseModal';
 import { WarehouseStatusModal } from '../modals/WarehouseStatusModal';
 import { showError, showSuccess } from '../../lib/swal';
-import { IconSelect } from '../ui/IconSelect';
+import { WarehouseFacilitiesTable, type WarehouseFacility, type WarehouseStatus } from './WarehouseFacilitiesTable';
 import { DataTable } from '../ui/DataTable';
 
-type WarehouseStatus = 'pending' | 'verified' | 'suspended';
-
-type WarehouseFacility = {
-  id: number;
-  name: string | null;
-  city: string | null;
-  country_code: string | null;
-  status: string | null;
-  total_capacity_pallets: number;
-  occupied_pallets: number;
-  available_pallets: number;
-  occupancy_percent: number;
-};
-
 type WarehouseOverviewData = {
+  unassigned_warehouses?: UnassignedFacility[];
+  assignment_pending?: boolean;
   warehouse: Record<string, unknown> | null;
   warehouses: WarehouseFacility[];
   selected_warehouse_id: number | null;
@@ -112,6 +96,8 @@ export const WarehouseOverviewView = ({
   onOpenDocks?: () => void;
 }) => {
   const u = (key: string, fallback: string) => ui(lang, key, fallback);
+  const { companyId: selectedCompanyId, displayName } = useWorkspace();
+  const companyId = networkView ? undefined : selectedCompanyId;
   const [data, setData] = useState<WarehouseOverviewData | null>(null);
   const [loading, setLoading] = useState(true);
   // When navigation carries a create signal, mount with the modal already open; do not paint an
@@ -135,7 +121,7 @@ export const WarehouseOverviewView = ({
 
   useEffect(() => {
     setLoading(true);
-    const overviewRequest = api.warehouse.overview(scope === 'all' ? {} : { warehouse_id: scope });
+    const overviewRequest = api.warehouse.overview({ company_id: companyId, warehouse_id: scope === 'all' ? undefined : scope });
     void (networkView
       ? Promise.all([overviewRequest, api.warehouses.list({ per_page: 500 })]).then(([response, directory]) => {
           const overview = response.data as unknown as WarehouseOverviewData;
@@ -185,10 +171,11 @@ export const WarehouseOverviewView = ({
       : overviewRequest.then((response) => response.data as unknown as WarehouseOverviewData))
       .then(setData)
       .finally(() => setLoading(false));
-  }, [networkView, reloadKey, scope]);
+  }, [companyId, networkView, reloadKey, scope]);
 
   const createModal = (
     <AddWarehouseModal
+      companyId={companyId}
       open={createOpen}
       lang={lang}
       onClose={() => setCreateOpen(false)}
@@ -223,6 +210,7 @@ export const WarehouseOverviewView = ({
       onClose={() => setStatusWarehouseId(null)}
     />
     <AddWarehouseModal
+      companyId={companyId}
       open={Boolean(editingWarehouse)}
       lang={lang}
       warehouse={editingWarehouse}
@@ -263,8 +251,14 @@ export const WarehouseOverviewView = ({
     }
   };
 
+  const unassigned = !loading && companyId && <UnassignedWarehouses
+    facilities={data?.unassigned_warehouses || []} migrationPending={data?.assignment_pending}
+    onLinked={() => { setScope('all'); setReloadKey(value => value + 1); }} />;
+
   if (!loading && (!data || (data.warehouses || []).length === 0)) {
     return <>
+      <PageHeader icon={WarehouseIcon} title={u('warehouseView.title', 'My warehouse')} subtitle={displayName} />
+      {unassigned}
       <Card contentClassName="p-8 text-center">
         <WarehouseIcon className="mx-auto h-10 w-10 text-slate-400" />
         <p className="mt-3 font-black text-slate-900 dark:text-white">{networkView ? u('warehouses.empty', 'No warehouses found.') : u('warehouseView.emptyTitle', 'No warehouse set up yet')}</p>
@@ -300,13 +294,6 @@ export const WarehouseOverviewView = ({
   const occupiedPallets = Number(stats.occupied_pallets || 0);
   const availablePallets = Number(stats.available_pallets || 0);
   const totalCapacity = Number(stats.total_capacity_pallets || 0);
-
-  const occupancyRamp = (percent: number) =>
-    percent >= 90
-      ? { fill: 'bg-rose-500', track: 'bg-rose-100 dark:bg-rose-500/15', ink: 'text-rose-600 dark:text-rose-400' }
-      : percent >= 70
-        ? { fill: 'bg-amber-500', track: 'bg-amber-100 dark:bg-amber-500/15', ink: 'text-amber-600 dark:text-amber-400' }
-        : { fill: 'bg-emerald-500', track: 'bg-emerald-100 dark:bg-emerald-500/15', ink: 'text-emerald-600 dark:text-emerald-400' };
 
   const occupancyData = [
     { name: u('warehouseView.occupied', 'Zauzeto'), value: occupiedPallets, color: '#f97316' },
@@ -356,7 +343,7 @@ export const WarehouseOverviewView = ({
         icon={WarehouseIcon}
         tone="orange"
         title={networkView ? u('nav.allWarehouseCompanies', 'Warehouse Companies') : u('warehouseView.title', 'Moj Warehouse')}
-        subtitle={loading ? <span className="inline-block h-3 w-28 animate-pulse rounded bg-slate-200 dark:bg-slate-700" /> : scopeLabel}
+        subtitle={loading ? <span className="inline-block h-3 w-28 animate-pulse rounded bg-slate-200 dark:bg-slate-700" /> : companyId ? `${displayName} · ${scopeLabel}` : scopeLabel}
         subtitleIcon={MapPin}
         actions={<>
           <SegmentedControl
@@ -383,6 +370,7 @@ export const WarehouseOverviewView = ({
         onFilterChange={(id) => setScope(id === 'all' ? 'all' : Number(id))}
         stats={statCards}
       />
+      {unassigned}
       <AnimatePresence initial={false} mode="popLayout">
       {editMode ? (
         <motion.div
@@ -392,83 +380,16 @@ export const WarehouseOverviewView = ({
           exit={{ opacity: 0, y: -8 }}
           transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
         >
-        <Card className="shadow-none" contentClassName="p-0">
-          <div className="overflow-x-auto">
-            <DataTable className="min-w-[960px] text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 text-xs uppercase text-slate-500 dark:border-slate-800">
-                  <th className="p-3">{u('warehouses.colName', 'Warehouse')}</th>
-                  <th className="p-3">{u('warehouses.colLocation', 'Location')}</th>
-                  <th className="p-3">{u('warehouses.colCapacity', 'Capacity')}</th>
-                  <th className="p-3">{u('warehouseView.occupancy', 'Occupancy')}</th>
-                  <th className="p-3">{u('warehouses.colStatus', 'Status')}</th>
-                  <th className="p-3 text-right">{u('Action', 'Action')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {facilities.map((facility) => (
-                  <tr key={facility.id} className="border-b border-slate-100 last:border-b-0 dark:border-slate-800">
-                    <td className="p-3 font-bold text-slate-900 dark:text-white">{facility.name || '—'}</td>
-                    <td className="p-3 text-slate-500">{[facility.city, facility.country_code].filter(Boolean).join(', ') || '—'}</td>
-                    <td className="p-3 text-slate-700 dark:text-slate-300">{facility.total_capacity_pallets.toLocaleString()} {u('warehouseView.palletsUnit', 'paleta')}</td>
-                    <td className="p-3">
-                      {(() => {
-                        const percent = Math.max(0, Math.min(100, Number(facility.occupancy_percent) || 0));
-                        const ramp = occupancyRamp(percent);
-                        return (
-                          <div className="w-32">
-                            <div className="flex items-baseline justify-between gap-2">
-                              <span className={cn('text-xs font-bold tabular-nums', ramp.ink)}>{percent}%</span>
-                              <span className="text-[11px] tabular-nums text-slate-500">
-                                {facility.occupied_pallets.toLocaleString()} / {facility.total_capacity_pallets.toLocaleString()}
-                              </span>
-                            </div>
-                            <div
-                              className={cn('mt-1 h-1.5 w-full overflow-hidden rounded-full', ramp.track)}
-                              role="img"
-                              aria-label={`${u('warehouseView.occupancy', 'Occupancy')}: ${percent}%`}
-                            >
-                              <div className={cn('h-full rounded-full', ramp.fill)} style={{ width: `${percent}%` }} />
-                            </div>
-                          </div>
-                        );
-                      })()}
-                    </td>
-                    <td className="p-3">
-                      <div className="relative w-40">
-                        {statusSavingId === facility.id && <Loader2 className="pointer-events-none absolute left-3 top-1/2 z-10 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-primary" />}
-                        <IconSelect
-                          value={facility.status === 'active' ? 'verified' : String(facility.status || 'pending')}
-                          disabled={statusSavingId === facility.id}
-                          onChange={(next) => void updateStatus(facility, next as WarehouseStatus)}
-                          placeholder={u('warehouses.colStatus', 'Status')}
-                          ariaLabel={`${u('warehouses.changeStatus', 'Change status')}: ${facility.name || u('warehouses.colName', 'Warehouse')}`}
-                          icon={Clock3}
-                          className={statusSavingId === facility.id ? '[&_button]:pl-9' : undefined}
-                          options={[
-                            { value: 'pending', label: u('warehouses.statusPendingLabel', 'Pending'), icon: Clock3 },
-                            { value: 'verified', label: u('warehouses.statusVerifiedLabel', 'Verified'), icon: BadgeCheck },
-                            { value: 'suspended', label: u('warehouses.statusSuspendedLabel', 'Suspended'), icon: Ban },
-                          ]}
-                        />
-                      </div>
-                    </td>
-                    <td className="p-3">
-                      <div className="flex items-center justify-end gap-2">
-                        <Button size="sm" variant="outline" onClick={() => setStatusWarehouseId(facility.id)}>
-                          <Activity className="mr-1.5 h-3.5 w-3.5" />{u('warehouses.colStatus', 'Status')}
-                        </Button>
-                        <Button size="sm" variant="outline" disabled={editingId === facility.id} onClick={() => void editWarehouse(facility.id)}>
-                          <Pencil className="mr-1.5 h-3.5 w-3.5" />{u('warehouses.edit', 'Edit')}
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </DataTable>
-          </div>
-        </Card>
+          <WarehouseFacilitiesTable
+            lang={lang}
+            facilities={facilities}
+            loading={loading}
+            editingId={editingId}
+            statusSavingId={statusSavingId}
+            onStatusChange={updateStatus}
+            onShowStatus={setStatusWarehouseId}
+            onEdit={editWarehouse}
+          />
         </motion.div>
       ) : <motion.div
         key="warehouse-statistics"

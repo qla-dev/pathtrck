@@ -1,4 +1,4 @@
-import { Language, Role } from '../types';
+import { Language, Role, type UserSubscription } from '../types';
 import {prepareDraftSubmission,submittedDraft,draftSubmissionFailed,setDraftTransport,draftSession} from './formDrafts';
 
 export type ApiEnvelope<T> = {
@@ -46,6 +46,27 @@ export type LegalSourceRow = {
   bytes: number | null;
   retrieved: string | null;
   note: string | null;
+};
+
+export type CompanyTeamLicences = {
+  company_id: number;
+  plan: string;
+  unlimited: boolean;
+  inactive: boolean;
+  used: number;
+  total: number | null;
+  available: number | null;
+};
+
+export type BusinessWorkspace = {
+  id: number;
+  name: string;
+  owner_user_id: number;
+  personal?: boolean;
+  membership_role?: string;
+  can_manage_team?: boolean;
+  logo_url?: string | null;
+  warehouse_first?: boolean;
 };
 
 export type ApiUser = {
@@ -748,9 +769,15 @@ export const createApiClient = (sessionToken?: string) => {
     review:(id:number,body?:Record<string,unknown>)=>request<Record<string,any>>(`/transport-orders/${id}/cargo-review`,body?{method:'POST',body:JSON.stringify(body)}:undefined),
     document:(id:number,document:number,name:string)=>downloadAuthenticatedFile(`/transport-orders/${id}/documents/${document}`,name),
   },
-  companyMemberships: resourceApi<Record<string, unknown>>('company-memberships'),
+  companyMemberships: {
+    ...resourceApi<Record<string, unknown>>('company-memberships'),
+    licences: (companyId: number) => request<CompanyTeamLicences>(`/company-memberships/licences?company_id=${companyId}`),
+  },
   companyInvitations: {
     ...resourceApi<Record<string, unknown>>('company-invitations'),
+    accept: (token: string) => request<{ company_id: number } | null>('/company-invitations/accept', {
+      method: 'POST', body: JSON.stringify({ token }),
+    }),
     availableUsers: (params: ListParams = {}) => {
       const query = queryString(params);
       return request<Record<string, unknown>[]>(query ? `/company-invitations/available-users?${query}` : '/company-invitations/available-users');
@@ -868,25 +895,32 @@ export const createApiClient = (sessionToken?: string) => {
   },
   warehouses: {
     ...resourceApi<Record<string, unknown>>('warehouses'),
+    linkCompany: (id: number, companyId: number) => request<{ id: number }>(`/warehouses/${id}/company`, {
+      method: 'PATCH', body: JSON.stringify({ company_id: companyId }),
+    }),
     onboard: (data: Record<string, unknown>) => request<Record<string, unknown>>('/warehouses/onboard', { method: 'POST', body: JSON.stringify(data) }),
   },
   // The dock ledger behind the warehouse dashboard's schedule panel, as a list of its own.
-  warehouseMovements: resourceApi<Record<string, unknown>>('warehouse-movements'),
+  warehouseMovements: {
+    ...resourceApi<Record<string, unknown>>('warehouse-movements'),
+    get: (id: number | string, companyId?: number) => request<Record<string, unknown>>(
+      `/warehouse-movements/${id}${companyId ? `?company_id=${companyId}` : ''}`),
+  },
   warehouse: {
     // One facility in full: its record, occupancy, what is stored inside right now, and its
     // recent inbound/outbound movements.
     status: (warehouseId: number | string) => request<Record<string, unknown>>(`/warehouses/${warehouseId}/status`),
     // No warehouse_id means the combined view across every facility the account operates.
-    overview: (params: { warehouse_id?: number | string } = {}) => {
+    overview: (params: { warehouse_id?: number | string; company_id?: number } = {}) => {
       const query = queryString(params);
       return request<Record<string, unknown>>(query ? `/warehouse/overview?${query}` : '/warehouse/overview');
     },
   },
   // Real cargo for the load planner's rack rows, a page at a time: warehouse stock and current tracking loads.
   loadPlanning: {
-    warehouseRack: (params: { page?: number; per_page?: number } = {}) =>
+    warehouseRack: (params: { page?: number; per_page?: number; company_id?: number } = {}) =>
       request<{ items: Record<string, unknown>[]; warehouses: Record<string, unknown>[] }>(`/load-planning/racks/warehouse?${queryString(params)}`),
-    trackingRack: (params: { page?: number; per_page?: number } = {}) =>
+    trackingRack: (params: { page?: number; per_page?: number; business_workspace_id?: number } = {}) =>
       request<Record<string, unknown>[]>(`/load-planning/racks/tracking?${queryString(params)}`),
   },
   aiCallLogs: {
@@ -1017,11 +1051,11 @@ export const createApiClient = (sessionToken?: string) => {
   accounting: {
     verificationEvidence: (company: number, document: number) => downloadAuthenticatedFile(`/accounting/${company}/verification-documents/${document}`, `dokaz-${document}`),
     print: (company: number, invoice: number) => openDocument(`/accounting/${company}/invoices/${invoice}/print`),
-    workspaces: () => request<Array<{ id: number; name: string; owner_user_id: number; personal?: boolean }>>('/accounting/workspaces'),
+    workspaces: () => request<BusinessWorkspace[]>('/accounting/workspaces'),
     companies: () => request<Array<{ id: number; name: string; owner_user_id: number; membership_role?: string; can_manage_team?: boolean }>>('/accounting/companies'),
     get: <T = Record<string, unknown>>(company: number, path: string) => request<T>(`/accounting/${company}/${path}`),
     send: <T = Record<string, unknown>>(company: number, path: string, data: unknown, method = 'POST') =>
-      request<T>(`/accounting/${company}/${path}`, { method, body: JSON.stringify(data) }),
+      request<T>(`/accounting/${company}/${path}`, { method, body: data instanceof FormData ? data : JSON.stringify(data) }),
   },
   invoiceItems: resourceApi<Record<string, unknown>>('invoice-items'),
   emailTemplates: resourceApi<Record<string, unknown>>('email-templates'),
@@ -1034,7 +1068,7 @@ export const createApiClient = (sessionToken?: string) => {
     publicList: () => request<Record<string, unknown>[]>('/public-subscription-packages'),
   },
   subscriptions: {
-    mine: () => request<Record<string, unknown> | null>('/my-subscription'),
+    mine: () => request<(UserSubscription & Record<string, unknown>) | null>('/my-subscription'),
     select: (subscriptionPackageId: number) =>
       request<Record<string, unknown>>('/my-subscription', { method: 'POST', body: JSON.stringify({ subscription_package_id: subscriptionPackageId }) }),
     assign: (userId: number | string, data: Record<string, unknown>) =>

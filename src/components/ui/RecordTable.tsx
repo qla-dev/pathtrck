@@ -25,23 +25,54 @@ type Props<T> = {
   onRetry?: () => void;
   /** Inner tables inside detail views and cards use the compact density. */
   dense?: boolean;
+  /** Keep the column labels at the top of the scrolling page while the rows pass underneath. */
+  stickyHeader?: boolean;
   /** Tailwind min-width class for wide list tables, e.g. 'min-w-[850px]'. */
   minWidth?: string;
   footer?: ReactNode;
 };
 
+// The horizontal scroller captures CSS sticky positioning. Move the original thead
+// vertically so its columns and horizontal scrolling always match the body.
+function pinHeader(header: HTMLTableSectionElement | null) {
+  const table = header?.closest('table');
+  if (!header || !table) return;
+  const viewport = table.closest('[data-view-content]');
+  const scroller = viewport ?? window;
+  const update = () => {
+    const top = viewport?.getBoundingClientRect().top ?? 0;
+    const bounds = table.getBoundingClientRect();
+    const offset = Math.max(0, Math.min(top - bounds.top, bounds.height - header.offsetHeight));
+    header.style.transform = offset ? `translateY(${offset}px)` : '';
+    header.toggleAttribute('data-stuck', offset > 0);
+  };
+  const observer = new ResizeObserver(update);
+  observer.observe(table);
+  if (viewport) observer.observe(viewport);
+  if (viewport?.firstElementChild) observer.observe(viewport.firstElementChild);
+  scroller.addEventListener('scroll', update, { passive: true });
+  update();
+  return () => {
+    observer.disconnect();
+    scroller.removeEventListener('scroll', update);
+    header.style.transform = '';
+    header.removeAttribute('data-stuck');
+  };
+}
+
 /**
  * Column-driven table on top of DataTable: list tables and the small inner tables of detail views.
  * Loading, error and empty states come from InlineDataState, so screens never hand-roll them.
  */
-export function RecordTable<T extends Record<string, any>>({ columns, rows, empty, rowKey, onRowClick, selectedKey, loading = false, error, onRetry, dense = false, minWidth, footer }: Props<T>) {
+export function RecordTable<T extends Record<string, any>>({ columns, rows, empty, rowKey, onRowClick, selectedKey, loading = false, error, onRetry, dense = false, stickyHeader = false, minWidth, footer }: Props<T>) {
   if (loading || error || !rows.length) return <InlineDataState loading={loading} error={error} empty={empty} onRetry={onRetry} />;
   const keyOf = (row: T, index: number) => rowKey ? rowKey(row, index) : (row.id ?? index);
 
   return (
     <div className="overflow-x-auto">
       <DataTable dense={dense} className={minWidth}>
-        <thead>
+        <thead ref={stickyHeader ? pinHeader : undefined}
+          className={stickyHeader ? 'relative z-10 bg-white data-[stuck]:shadow-sm dark:bg-slate-900' : undefined}>
           <tr className="text-[10px] font-black uppercase tracking-wider text-slate-400">
             {columns.map((column) => <th key={column.key} className={cn('whitespace-nowrap', column.align === 'right' && 'text-right', column.className)}>{column.header}</th>)}
           </tr>

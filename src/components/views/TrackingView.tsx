@@ -1,17 +1,20 @@
+import { useWorkspace } from '../workspace/useWorkspace';
+import { isCompanyOperationsRole } from '../../lib/roles';
 import { HeaderButton } from '../ui/HeaderButton';
 import { SegmentedControl } from '../ui/SegmentedControl';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Flatpickr from 'react-flatpickr';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import { MapContainer, TileLayer, Marker, ZoomControl, useMap } from 'react-leaflet';
-import { Search, MapPin, ChevronRight, Package as PackageIcon, Coins, Truck, Plane, Ship, Train, Warehouse, Filter, CalendarDays, Trash2, List, Table2, LayoutGrid, Map as MapIcon, LocateFixed, Route, BriefcaseBusiness, Navigation, CalendarRange, BadgeEuro, Building2, Container, Tags, FileText, SlidersHorizontal, ShieldAlert, Zap, X, Weight, Box, Layers, Thermometer, ShieldCheck, Stamp, Lock, UserRound } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import {
+  BriefcaseBusiness, Building2, CalendarDays, ChevronRight, Coins, Filter, LayoutGrid, List, LocateFixed,
+  Map as MapIcon, Package as PackageIcon, Plane, Search, Ship, Table2, Train, Trash2,
+  Truck, UserRound, Warehouse, X,
+} from 'lucide-react';
 import { Language, Package as PackageData, Role } from '../../types';
 import { api } from '../../services/api';
 import { useApiList } from '../../hooks/useApiList';
-import { flatpickrI18n, ui, trPackageStatus } from '../../i18n';
+import { ui, trPackageStatus } from '../../i18n';
 import { cn } from '../../lib/cn';
-import { SUPPORTED_CURRENCIES } from '../../lib/currency';
 import { mapLoadToPackage } from '../../lib/loadDetails';
 import { checklistTransportSummary, countPendingActions } from '../../lib/shipmentChecklist';
 import { LOAD_STATUS_OPTIONS, LoadStatusIcon } from '../load/LoadStatusPicker';
@@ -20,8 +23,9 @@ import { TrackingMapCard } from '../tracking/TrackingMapCard';
 import { FilterPillRow } from '../ui/FilterPillRow';
 import { VehicleTrackingMap, vehicleMapCopy } from '../tracking/VehicleTrackingMap';
 import { trackingMarkerIcon } from '../tracking/trackingMapMarker';
-import { INCOTERM_OPTIONS, ROAD_CHARACTERISTIC_OPTIONS, VEHICLE_OPTIONS } from '../modals/loadFormOptions';
-import { IconSelect, type IconSelectOption } from '../ui/IconSelect';
+import { Card } from '../ui/Card';
+import { TrackingFilters } from '../tracking/TrackingFilters';
+import { useTrackingFilters } from '../tracking/useTrackingFilters';
 import { TrackingLoadsTable } from '../tracking/TrackingLoadsTable';
 import { TrackingLocation } from '../tracking/TrackingLocation';
 import { FleetToursBoard } from '../fleet/FleetToursBoard';
@@ -59,51 +63,6 @@ const statusBadgeColors = (status: PackageData['status']) => {
   }
 };
 
-const apiDate = (date?: Date) => date
-  ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-  : undefined;
-
-const TRACKING_SERVICES = ['FTL', 'LTL', 'Express', 'Dedicated', 'Standard', 'Priority', 'Economy', 'Charter', 'FCL', 'Groupage'] as const;
-
-const FilterSelect = ({ icon: Icon, label, value, onChange, options, allLabel }: { icon: LucideIcon; label: string; value: string; onChange: (value: string) => void; options: IconSelectOption[]; allLabel: string }) => (
-  <label className="min-w-0">
-    <span className="mb-1.5 block text-[10px] font-bold text-slate-500">{label}</span>
-    <IconSelect value={value} onChange={onChange} icon={Icon} ariaLabel={label} placeholder={allLabel} options={[{ value: '', label: allLabel, icon: Icon }, ...options]} />
-  </label>
-);
-
-const FilterInput = ({ icon: Icon, label, value, onChange, placeholder, type = 'text', allowNegative = false }: { icon: LucideIcon; label: string; value: string; onChange: (value: string) => void; placeholder: string; type?: 'text' | 'number'; allowNegative?: boolean }) => (
-  <label className="min-w-0">
-    <span className="mb-1.5 block text-[10px] font-bold text-slate-500">{label}</span>
-    <span className="relative block">
-      <Icon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-      <input type={type} min={type === 'number' && !allowNegative ? 0 : undefined} value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs font-semibold text-slate-600 outline-none placeholder:font-normal placeholder:text-slate-400 focus:border-primary dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200" />
-    </span>
-  </label>
-);
-
-// react-flatpickr@4 rebuilds its flatpickr instance on every render (its internal `options` memo
-// keys off the props object, which is a new identity each time). Each rebuild destroys the styled
-// altInput and momentarily un-hides the source input, so the cell resizes and shoves the whole
-// filter grid. memo() keeps this subtree from re-rendering on unrelated filter changes, and the
-// absolutely-positioned input inside a fixed-height wrapper pins the cell at 40px regardless.
-const DATE_INPUT_CLASS = 'absolute inset-0 h-10 w-full cursor-pointer rounded-lg border border-slate-200 bg-white pl-8 pr-2 text-xs font-semibold text-slate-600 outline-none focus:border-primary dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200';
-
-const DatePickerField = memo(({ value, onChange, placeholder, minDate, maxDate, lang }: { value?: Date; onChange: (date?: Date) => void; placeholder: string; minDate?: Date; maxDate?: Date; lang: Language }) => {
-  const options = useMemo(
-    () => ({ dateFormat: 'Y-m-d', altInput: true, altInputClass: DATE_INPUT_CLASS, altFormat: 'd.m.Y', locale: flatpickrI18n(lang), allowInput: true, minDate, maxDate }),
-    [lang, minDate, maxDate]
-  );
-  const handleChange = useCallback(([date]: Date[]) => onChange(date), [onChange]);
-
-  return (
-    <span className="relative block h-10">
-      <CalendarRange className="pointer-events-none absolute left-2.5 top-1/2 z-10 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-      <Flatpickr value={value} options={options} onChange={handleChange} placeholder={placeholder} className={DATE_INPUT_CLASS} />
-    </span>
-  );
-});
-
 const TrackingCardsSkeleton = ({ layout }: { layout: TrackingLayoutMode }) => (
   <div className={cn('mt-3 animate-pulse gap-3', layout === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3' : 'flex flex-col')}>
     {Array.from({ length: 6 }, (_, index) => <div key={index} className="min-h-52 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"><div className="flex justify-between"><div className="h-4 w-28 rounded bg-slate-200 dark:bg-slate-700" /><div className="h-6 w-24 rounded-full bg-slate-100 dark:bg-slate-800" /></div><div className="mt-5 h-5 w-2/3 rounded bg-slate-200 dark:bg-slate-700" /><div className="mt-5 grid grid-cols-2 gap-3"><div className="h-10 rounded-xl bg-slate-100 dark:bg-slate-800" /><div className="h-10 rounded-xl bg-slate-100 dark:bg-slate-800" /></div><div className="mt-5 h-14 rounded-xl bg-slate-100 dark:bg-slate-800" /></div>)}
@@ -120,7 +79,7 @@ const TrackingMapBounds = ({ points }: { points: [number, number][] }) => {
     // the real size lands. Re-measure first, and fit again after the layout settles.
     const fit = () => {
       map.invalidateSize();
-      map.fitBounds(L.latLngBounds(points), { padding: [60, 60], maxZoom: 6 });
+      map.fitBounds(L.latLngBounds(points), { padding: [60, 60], maxZoom: 6, animate: false });
     };
     const raf = requestAnimationFrame(fit);
     const timer = window.setTimeout(fit, 300);
@@ -156,6 +115,14 @@ type TrackingViewProps = {
   role: Role;
   userId?: number;
   companyIds?: number[];
+  navigation?: {
+    layout: TrackingLayoutMode;
+    setLayout: (mode: TrackingLayoutMode) => void;
+    tours: boolean;
+    setTours: (tours: boolean) => void;
+    loadId: string | null;
+    setLoadId: (id: string | null) => void;
+  };
   onLayoutModeChange?: (mode: TrackingLayoutMode) => void;
   /** Opens PostLoadModal in edit mode for a load. Owned by the app shell, which is where it lives. */
   onEditLoad?: (loadId: string) => void;
@@ -166,10 +133,12 @@ type TrackingViewProps = {
   requestedLayoutNonce?: number;
 };
 
-export const TrackingView = ({ lang, role, userId, companyIds = [], onLayoutModeChange, requestedLayout, requestedLayoutNonce, onEditLoad, onOpenCrm }: TrackingViewProps) => {
-  const [section, setSection] = useState<'loads' | 'tours'>('loads');
+export const TrackingView = ({ lang, role, userId, companyIds = [], navigation, onLayoutModeChange, requestedLayout, requestedLayoutNonce, onEditLoad, onOpenCrm }: TrackingViewProps) => {
+  const [localSection, setLocalSection] = useState<'loads' | 'tours'>('loads');
+  const section = navigation ? navigation.tours ? 'tours' : 'loads' : localSection;
+  const setSection = (value: 'loads' | 'tours') => navigation ? navigation.setTours(value === 'tours') : setLocalSection(value);
   const t = fleetCopy(lang);
-  useEffect(() => { if (requestedLayout) setSection('loads'); }, [requestedLayout, requestedLayoutNonce]);
+  useEffect(() => { if (requestedLayout) setLocalSection('loads'); }, [requestedLayout, requestedLayoutNonce]);
   const hideFinishedStatus = role === 'user' || (role === 'driver' && companyIds.length === 0);
   const u = (key: string, fallback: string) => ui(lang, key, fallback);
   const trackingStatusFilters = useMemo(
@@ -177,125 +146,47 @@ export const TrackingView = ({ lang, role, userId, companyIds = [], onLayoutMode
     [hideFinishedStatus],
   );
   const mapRef = useRef<L.Map | null>(null);
-  const moreFiltersRef = useRef<HTMLDivElement>(null);
-  const dateCellRef = useRef<HTMLDivElement>(null);
-  const [openLoadId, setOpenLoadId] = useState<string | null>(null);
+  const [localLoadId, setLocalLoadId] = useState<string | null>(null);
+  const openLoadId = navigation ? navigation.loadId : localLoadId;
+  const setOpenLoadId = navigation?.setLoadId ?? setLocalLoadId;
   const [mapSelectedId, setMapSelectedId] = useState<string | null>(null);
   const [mapMode, setMapMode] = useState<'loads' | 'vehicles'>('loads');
   const [mapCardPoint, setMapCardPoint] = useState<L.Point | null>(null);
-  const [query, setQuery] = useState('');
-  const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<TrackingStatusFilter>('all');
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [layout, setLayout] = useState<TrackingLayoutMode>(requestedLayout ?? DEFAULT_TRACKING_LAYOUT);
-  const [transportType, setTransportType] = useState('');
-  const [service, setService] = useState('');
-  const [origin, setOrigin] = useState('');
-  const [destination, setDestination] = useState('');
-  const [dateFrom, setDateFrom] = useState<Date | undefined>(undefined);
-  const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
-  const [minPrice, setMinPrice] = useState('');
-  const [maxPrice, setMaxPrice] = useState('');
-  const [currency, setCurrency] = useState('');
-  const [partner, setPartner] = useState('');
-  const [equipment, setEquipment] = useState('');
-  const [characteristic, setCharacteristic] = useState('');
-  const [incoterm, setIncoterm] = useState('');
-  const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
-  const [adrOnly, setAdrOnly] = useState(false);
-  const [urgentOnly, setUrgentOnly] = useState(false);
-  const [weightMin, setWeightMin] = useState('');
-  const [weightMax, setWeightMax] = useState('');
-  const [volumeMin, setVolumeMin] = useState('');
-  const [volumeMax, setVolumeMax] = useState('');
-  const [palletsMin, setPalletsMin] = useState('');
-  const [palletsMax, setPalletsMax] = useState('');
-  const [temperatureMin, setTemperatureMin] = useState('');
-  const [temperatureMax, setTemperatureMax] = useState('');
-  const [insuranceRequired, setInsuranceRequired] = useState(false);
-  const [customsRequired, setCustomsRequired] = useState(false);
-  const [securityRequired, setSecurityRequired] = useState(false);
-
+  const {
+    query, setQuery, statusFilter, setStatusFilter, filters, update,
+    clearFilters, activeFilters, trackingFilterParams,
+  } = useTrackingFilters(lang, role);
+  const [filtersOpen, setFiltersOpen] = useState(requestedLayout !== 'map');
+  const [localLayout, setLocalLayout] = useState<TrackingLayoutMode>(requestedLayout ?? DEFAULT_TRACKING_LAYOUT);
+  const layout = navigation?.layout ?? localLayout;
+  const setLayout = navigation?.setLayout ?? setLocalLayout;
+  const isMap = layout === 'map';
   useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 300);
-    return () => window.clearTimeout(timer);
-  }, [query]);
-
-  useEffect(() => {
-    if (layout === 'map') setFiltersOpen(false);
-    else setMapSelectedId(null);
-  }, [layout]);
+    setFiltersOpen(!isMap);
+    if (!isMap) setMapSelectedId(null);
+  }, [isMap]);
 
   useEffect(() => {
     onLayoutModeChange?.(layout);
   }, [layout, onLayoutModeChange]);
 
   useEffect(() => {
-    if (requestedLayout) setLayout(requestedLayout);
+    if (requestedLayout) setLocalLayout(requestedLayout);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- nonce is the trigger, mode is the payload
   }, [requestedLayout, requestedLayoutNonce]);
 
-  useEffect(() => {
-    const el = moreFiltersRef.current;
-    const rect = el?.getBoundingClientRect();
-    const scrollParent = el?.closest('.overflow-y-auto') as HTMLElement | null;
-    const dateRect = dateCellRef.current?.getBoundingClientRect();
-    const dateInputs = dateCellRef.current?.querySelectorAll('input').length;
-    console.log('[tracking-debug]', {
-      y: rect?.y,
-      x: rect?.x,
-      height: rect?.height,
-      dateCellHeight: dateRect?.height,
-      dateInputCount: dateInputs,
-      windowScrollY: window.scrollY,
-      docScrollTop: document.documentElement.scrollTop,
-      scrollParentScrollTop: scrollParent?.scrollTop,
-      scrollParentClass: scrollParent?.className,
-      statusCountsLoading: statusCountsResult.loading,
-      loadsLoading: loadsResult.loading,
-      time: new Date().toISOString(),
-    });
-  });
-
-  const trackingFilterParams = {
-    tracking: true,
-    for_storage: transportType === 'warehouse' ? true : role === 'user' ? undefined : false,
-    tracking_search: debouncedQuery || undefined,
-    transport_types: transportType || undefined,
-    services: service || undefined,
-    origin: origin || undefined,
-    destination: destination || undefined,
-    tracking_date_from: apiDate(dateFrom),
-    tracking_date_to: apiDate(dateTo),
-    budget_min: minPrice || undefined,
-    budget_max: maxPrice || undefined,
-    currencies: currency || undefined,
-    partner: partner || undefined,
-    equipment: equipment || undefined,
-    characteristics: characteristic || undefined,
-    incoterms: incoterm || undefined,
-    tracking_requires_adr: adrOnly || undefined,
-    tracking_is_urgent: urgentOnly || undefined,
-    weight_min: weightMin || undefined,
-    weight_max: weightMax || undefined,
-    volume_min: volumeMin || undefined,
-    volume_max: volumeMax || undefined,
-    pallets_min: palletsMin || undefined,
-    pallets_max: palletsMax || undefined,
-    temperature_min: temperatureMin || undefined,
-    temperature_max: temperatureMax || undefined,
-    requirements: [insuranceRequired && 'insurance', customsRequired && 'customs_bonded', securityRequired && 'security']
-      .filter(Boolean)
-      .join(',') || undefined,
-  };
+  const { workspaceId } = useWorkspace();
+  const trackingScope = isCompanyOperationsRole(role) || role === 'warehouse' || role === 'finance'
+    ? { ...trackingFilterParams, business_workspace_id: workspaceId }
+    : trackingFilterParams;
   const loadsResult = useApiList(api.loads.list, {
-    ...trackingFilterParams,
+    ...trackingScope,
     per_page: 500,
     status: statusFilter === 'all' || (hideFinishedStatus && statusFilter === 'Received') ? undefined : statusFilter.toLowerCase().replaceAll(' ', '_'),
     statuses: hideFinishedStatus && statusFilter === 'Received' ? 'received,finished' : undefined,
     sort: 'date_desc',
   });
-  const statusCountsResult = useApiList(api.loads.trackingStatusCounts, trackingFilterParams);
+  const statusCountsResult = useApiList(api.loads.trackingStatusCounts, trackingScope);
   // The tracking list only carries the workspace once the API ships that relation, so the checklists
   // are fetched on their own and matched by load — the badge works either way.
   const workspacesResult = useApiList(api.shipmentWorkspaces.list, { per_page: 200 });
@@ -344,8 +235,6 @@ export const TrackingView = ({ lang, role, userId, companyIds = [], onLayoutMode
     return counts;
   }, [hideFinishedStatus, statusCountsResult.items, trackingStatusFilters]);
 
-
-
   const checklistByLoadId = useMemo(() => {
     const byLoad = new Map<string, Array<{ key?: unknown; status?: unknown; action_value?: unknown }>>();
     workspacesResult.items.forEach((workspace) => {
@@ -362,64 +251,12 @@ export const TrackingView = ({ lang, role, userId, companyIds = [], onLayoutMode
   const pendingActionsFor = (pkg: PackageData) =>
     countPendingActions(pkg.operationalChecklist ?? checklistByLoadId.get(pkg.id));
 
-  const clearFilters = () => {
-    setQuery(''); setDebouncedQuery(''); setStatusFilter('all'); setTransportType(''); setService('');
-    setOrigin(''); setDestination(''); setDateFrom(undefined); setDateTo(undefined); setMinPrice(''); setMaxPrice(''); setCurrency('');
-    setPartner(''); setEquipment(''); setCharacteristic(''); setIncoterm(''); setAdrOnly(false); setUrgentOnly(false);
-    setWeightMin(''); setWeightMax(''); setVolumeMin(''); setVolumeMax(''); setPalletsMin(''); setPalletsMax('');
-    setTemperatureMin(''); setTemperatureMax(''); setInsuranceRequired(false); setCustomsRequired(false); setSecurityRequired(false);
-  };
-
   const locateMe = () => {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition((position) => {
       mapRef.current?.flyTo([position.coords.latitude, position.coords.longitude], 13);
     });
   };
-
-  const activeFilters = [
-    transportType && { key: 'transport', label: transportType, clear: () => setTransportType('') },
-    service && { key: 'service', label: service, clear: () => setService('') },
-    statusFilter !== 'all' && { key: 'status', label: trPackageStatus(lang, statusFilter), clear: () => setStatusFilter('all') },
-    origin && { key: 'origin', label: origin, clear: () => setOrigin('') },
-    destination && { key: 'destination', label: destination, clear: () => setDestination('') },
-    (dateFrom || dateTo) && {
-      key: 'date',
-      label: dateFrom && dateTo
-        ? `${dateFrom.toLocaleDateString()} – ${dateTo.toLocaleDateString()}`
-        : dateFrom
-          ? `${u('tracking.from', 'From')} ${dateFrom.toLocaleDateString()}`
-          : `${u('tracking.to', 'To')} ${dateTo!.toLocaleDateString()}`,
-      clear: () => { setDateFrom(undefined); setDateTo(undefined); },
-    },
-    (minPrice || maxPrice) && { key: 'price', label: `${minPrice || '0'} – ${maxPrice || '∞'} ${currency || ''}`.trim(), clear: () => { setMinPrice(''); setMaxPrice(''); } },
-    currency && !minPrice && !maxPrice && { key: 'currency', label: currency, clear: () => setCurrency('') },
-    partner && { key: 'partner', label: partner, clear: () => setPartner('') },
-    equipment && { key: 'equipment', label: equipment, clear: () => setEquipment('') },
-    characteristic && { key: 'characteristic', label: characteristic, clear: () => setCharacteristic('') },
-    incoterm && { key: 'incoterm', label: incoterm, clear: () => setIncoterm('') },
-    adrOnly && { key: 'adr', label: 'ADR', clear: () => setAdrOnly(false) },
-    urgentOnly && { key: 'urgent', label: u('tracking.urgentOnly', 'Urgent'), clear: () => setUrgentOnly(false) },
-    (weightMin || weightMax) && { key: 'weight', label: `${weightMin || '0'} – ${weightMax || '∞'} kg`, clear: () => { setWeightMin(''); setWeightMax(''); } },
-    (volumeMin || volumeMax) && { key: 'volume', label: `${volumeMin || '0'} – ${volumeMax || '∞'} m³`, clear: () => { setVolumeMin(''); setVolumeMax(''); } },
-    (palletsMin || palletsMax) && { key: 'pallets', label: `${palletsMin || '0'} – ${palletsMax || '∞'} ${u('tracking.pallets', 'pallets')}`, clear: () => { setPalletsMin(''); setPalletsMax(''); } },
-    (temperatureMin || temperatureMax) && { key: 'temperature', label: `${temperatureMin || '-∞'} – ${temperatureMax || '∞'} °C`, clear: () => { setTemperatureMin(''); setTemperatureMax(''); } },
-    insuranceRequired && { key: 'insurance', label: u('tracking.insuranceRequired', 'Insurance'), clear: () => setInsuranceRequired(false) },
-    customsRequired && { key: 'customs', label: u('tracking.customsRequired', 'Customs'), clear: () => setCustomsRequired(false) },
-    securityRequired && { key: 'security', label: u('tracking.securityRequired', 'Security'), clear: () => setSecurityRequired(false) },
-  ].filter(Boolean) as Array<{ key: string; label: string; clear: () => void }>;
-  const transportOptions: IconSelectOption[] = [
-    { value: 'road', label: u('postLoadModal.transport.road', 'Road'), icon: Truck },
-    { value: 'air', label: u('postLoadModal.transport.air', 'Air'), icon: Plane },
-    { value: 'sea', label: u('postLoadModal.transport.sea', 'Sea'), icon: Ship },
-    { value: 'rail', label: u('postLoadModal.transport.rail', 'Rail'), icon: Train },
-    { value: 'warehouse', label: u('tracking.storage', 'Storage'), icon: Warehouse },
-  ];
-  const serviceOptions: IconSelectOption[] = TRACKING_SERVICES.map((value) => ({ value, label: value, icon: value === 'Express' || value === 'Priority' ? Zap : PackageIcon }));
-  const equipmentOptions: IconSelectOption[] = VEHICLE_OPTIONS.map((value) => ({ value, label: value, icon: Container }));
-  const characteristicOptions: IconSelectOption[] = ROAD_CHARACTERISTIC_OPTIONS.map((value) => ({ value, label: value, icon: String(value) === 'ADR' ? ShieldAlert : String(value) === 'Express' ? Zap : Tags }));
-  const incotermOptions: IconSelectOption[] = INCOTERM_OPTIONS.map((value) => ({ value, label: value, icon: FileText }));
-  const currencyOptions: IconSelectOption[] = SUPPORTED_CURRENCIES.map((value) => ({ value, label: value, icon: Coins }));
 
   const filterLabel = filtersOpen ? u('tracking.hideFilters', 'Hide filters') : u('tracking.showFilters', 'Show filters');
   const clearLabel = u('tracking.clearFilters', 'Clear filters');
@@ -460,7 +297,7 @@ export const TrackingView = ({ lang, role, userId, companyIds = [], onLayoutMode
     />
   </div>;
 
-  if (section === 'tours') return <><FleetToursBoard lang={lang} preferredCompany={companyIds[0]} layout={layout}
+  if (section === 'tours') return <><FleetToursBoard lang={lang} layout={layout}
     toolbar={layoutControls} onOpenLoad={setOpenLoadId}
   />{openLoadId && <LoadDetailsModal loadId={openLoadId} lang={lang} role={role} userId={userId}
     onClose={() => setOpenLoadId(null)} onOpenCrm={onOpenCrm} />}</>;
@@ -536,7 +373,7 @@ export const TrackingView = ({ lang, role, userId, companyIds = [], onLayoutMode
               layoutControls={layoutControls}
             />
           ) : (
-          <div className={layout === 'map' ? 'pointer-events-none absolute inset-x-0 top-0 z-10 space-y-1 p-3 sm:p-4' : 'space-y-3'}>
+          <div className={isMap ? 'pointer-events-none absolute inset-x-0 top-0 z-10 space-y-1 p-3 sm:p-4' : 'space-y-3'}>
             <FilterPillRow
               mapSwitch={mapSwitch}
               items={(['all', ...trackingStatusFilters] as const).map(status => ({
@@ -549,96 +386,68 @@ export const TrackingView = ({ lang, role, userId, companyIds = [], onLayoutMode
                 onClick: () => setStatusFilter(status),
               }))}
             />
-        <div className={cn('overflow-visible rounded-2xl border border-slate-200 dark:border-slate-800', layout === 'map' ? 'pointer-events-auto border-white/60 bg-white/25 shadow-md shadow-slate-900/10 backdrop-blur-md dark:border-white/10 dark:bg-slate-900/25' : 'bg-white dark:bg-slate-900')}>
-            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-              <div className="relative min-w-0 flex-1 sm:min-w-44 sm:max-w-80">
-                <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={u('tracking.searchPlaceholder', 'Search shipment number, booking ref...')} className={cn('h-9 w-full rounded-lg border bg-white pl-9 pr-3 text-xs outline-none focus:border-primary dark:bg-slate-950 dark:text-white', layout === 'map' ? 'border-slate-200/50 dark:border-slate-700/40' : 'border-slate-200 dark:border-slate-700')} />
-              </div>
-              <div className="contents flex-wrap items-center justify-end gap-2 sm:flex">
-                <div className={cn('flex h-9 min-w-0 items-center gap-2 overflow-x-auto rounded-xl bg-slate-50 px-3 dark:bg-slate-950/60 max-sm:order-last max-sm:basis-full sm:max-w-48', !activeFilters.length && 'max-lg:hidden')}>
-                  {activeFilters.length > 0 ? (
-                    <>
-                      <span className="shrink-0 text-[10px] font-bold text-slate-500">{u('tracking.activeFilters', 'Active filters')}:</span>
-                      {activeFilters.map((filter) => <button type="button" key={filter.key} onClick={filter.clear} className="flex shrink-0 cursor-pointer items-center gap-1 rounded-full bg-sky-50 px-2.5 py-1 text-[10px] font-bold text-sky-600 hover:bg-sky-100 dark:bg-sky-950/30 dark:text-sky-300">{filter.label}<X className="h-3 w-3" /></button>)}
-                    </>
-                  ) : (
-                    <span className="shrink-0 text-[10px] font-bold text-slate-400">{u('tracking.noActiveFilters', 'No active filters')}</span>
-                  )}
+            <Card
+              contentClassName="p-0"
+              className={cn(
+                'overflow-visible shadow-none',
+                isMap && 'pointer-events-auto border-white/60 bg-white/25 shadow-md shadow-slate-900/10 backdrop-blur-md dark:border-white/10 dark:bg-slate-900/25',
+              )}
+            >
+              <div className="@container flex flex-wrap items-center gap-2 px-3 py-2">
+                <div className="relative min-w-0 flex-1 sm:min-w-44 sm:max-w-80">
+                  <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={u('tracking.searchPlaceholder', 'Search shipment number, booking ref...')} className={cn('h-9 w-full rounded-lg border bg-white pl-9 pr-3 text-xs outline-none focus:border-primary dark:bg-slate-950 dark:text-white', layout === 'map' ? 'border-slate-200/50 dark:border-slate-700/40' : 'border-slate-200 dark:border-slate-700')} />
                 </div>
-                <HeaderButton variant="outline" onClick={() => setFiltersOpen(open => !open)}
-                  aria-expanded={filtersOpen} aria-label={filterLabel} title={filterLabel}
-                  className={cn('border-primary text-primary hover:bg-primary/5 max-sm:w-9 max-sm:p-0 dark:border-primary', layout === 'map' && 'dark:border-white dark:text-white dark:hover:bg-white/10')}>
-                  <Filter className="h-3.5 w-3.5" /><span className="hidden sm:inline">{filterLabel}</span>
-                </HeaderButton>
-                <HeaderButton variant="outline" onClick={clearFilters} aria-label={clearLabel} title={clearLabel}
-                  className={cn('border-rose-400 text-rose-500 hover:bg-rose-50 max-sm:w-9 max-sm:p-0 dark:border-rose-400 dark:hover:bg-rose-950/20', layout === 'map' && 'dark:border-white dark:text-white dark:hover:bg-white/10')}>
-                  <Trash2 className="h-3.5 w-3.5" /><span className="hidden sm:inline">{clearLabel}</span>
+                {activeFilters.length > 0 ? (
+                  <div
+                    role="group"
+                    aria-label={u('tracking.activeFilters', 'Active filters')}
+                    className="order-last flex h-9 min-w-0 basis-full items-center gap-2 rounded-xl bg-slate-50 px-2 dark:bg-slate-950/60 @min-[66rem]:order-none @min-[66rem]:ml-auto @min-[66rem]:max-w-fit @min-[66rem]:flex-[1_1_14rem]"
+                  >
+                    <span className="shrink-0 text-[10px] font-bold text-slate-500">{u('tracking.activeFilters', 'Active filters')}:</span>
+                    <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:thin]">
+                      {activeFilters.map(filter => (
+                        <button
+                          key={filter.key}
+                          type="button"
+                          onClick={filter.clear}
+                          className="flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full bg-sky-50 px-2.5 py-1 text-[10px] font-bold text-sky-600 hover:bg-sky-100 dark:bg-sky-950/30 dark:text-sky-300"
+                        >
+                          {filter.label}<X className="h-3 w-3" />
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={clearFilters}
+                      aria-label={clearLabel}
+                      title={clearLabel}
+                      className="flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full bg-rose-50 px-2.5 py-1 text-[10px] font-bold text-rose-600 hover:bg-rose-100 dark:bg-rose-950/30 dark:text-rose-300"
+                    >
+                      <Trash2 className="h-3 w-3" />{clearLabel}
+                    </button>
+                  </div>
+                ) : (
+                  <span className="ml-auto hidden h-9 items-center rounded-xl bg-slate-50 px-3 text-[10px] font-bold text-slate-400 dark:bg-slate-950/60 @min-[55rem]:flex">
+                    {u('tracking.noActiveFilters', 'No active filters')}
+                  </span>
+                )}
+                <HeaderButton
+                  variant="outline"
+                  onClick={() => setFiltersOpen(open => !open)}
+                  aria-expanded={filtersOpen}
+                  aria-label={filterLabel}
+                  title={filterLabel}
+                  className="ml-auto max-sm:w-9 max-sm:px-0 @min-[66rem]:ml-0"
+                >
+                  <Filter /><span className="hidden sm:inline">{filterLabel}</span>
                 </HeaderButton>
                 {layoutControls}
-
               </div>
-            </div>
-
-            {filtersOpen && <div className={cn('border-t px-4 py-3', layout === 'map' ? 'border-white/50 dark:border-white/40' : 'border-slate-100 dark:border-slate-800')}>
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-                <FilterSelect icon={Route} label={u('tracking.transportMode', 'Transport mode')} value={transportType} onChange={setTransportType} allLabel={u('tracking.allModes', 'All modes')} options={transportOptions} />
-                <FilterSelect icon={BriefcaseBusiness} label={u('tracking.service', 'Service')} value={service} onChange={setService} allLabel={u('tracking.allServices', 'All services')} options={serviceOptions} />
-                <FilterSelect icon={Container} label={u('tracking.equipment', 'Equipment')} value={equipment} onChange={setEquipment} allLabel={u('tracking.allEquipment', 'All equipment')} options={equipmentOptions} />
-                <FilterInput icon={MapPin} label={u('tracking.origin', 'Origin')} value={origin} onChange={setOrigin} placeholder={u('tracking.chooseOrigin', 'Choose origin')} />
-                <FilterInput icon={Navigation} label={u('tracking.destination', 'Destination')} value={destination} onChange={setDestination} placeholder={u('tracking.chooseDestination', 'Choose destination')} />
-                <div className="min-w-0" ref={dateCellRef}>
-                  <span className="mb-1.5 block text-[10px] font-bold text-slate-500">{u('tracking.date', 'Date')}</span>
-                  <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5">
-                    <DatePickerField value={dateFrom} onChange={setDateFrom} placeholder={u('tracking.from', 'From')} maxDate={dateTo} lang={lang} />
-                    <span className="text-slate-400">–</span>
-                    <DatePickerField value={dateTo} onChange={setDateTo} placeholder={u('tracking.to', 'To')} minDate={dateFrom} lang={lang} />
-                  </div>
-                </div>
-                <div className="col-span-2 grid grid-cols-[1fr_auto_1fr_80px] items-end gap-2"><FilterInput icon={BadgeEuro} label={u('tracking.priceRange', 'Price range')} value={minPrice} onChange={setMinPrice} placeholder={u('tracking.minPrice', 'Min price')} type="number" /><span className="mb-3 text-slate-400">–</span><FilterInput icon={BadgeEuro} label=" " value={maxPrice} onChange={setMaxPrice} placeholder={u('tracking.maxPrice', 'Max price')} type="number" /><FilterSelect icon={Coins} label=" " value={currency} onChange={setCurrency} allLabel="EUR" options={currencyOptions} /></div>
-                <FilterInput icon={Building2} label={u('tracking.carriersPartners', 'Carriers / Partners')} value={partner} onChange={setPartner} placeholder={u('tracking.choosePartner', 'Choose partner')} />
-                <FilterSelect icon={Tags} label={u('tracking.loadCharacteristics', 'Load characteristics')} value={characteristic} onChange={setCharacteristic} allLabel={u('tracking.allCharacteristics', 'All characteristics')} options={characteristicOptions} />
-                <FilterSelect icon={FileText} label="Incoterms" value={incoterm} onChange={setIncoterm} allLabel={u('tracking.allIncoterms', 'All incoterms')} options={incotermOptions} />
-                <div className="min-w-0" ref={moreFiltersRef}>
-                  <span className="mb-1.5 block text-[10px] font-bold text-transparent select-none">·</span>
-                  <button type="button" onClick={() => setMoreFiltersOpen((open) => !open)} className={cn('flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 text-xs font-bold', moreFiltersOpen || adrOnly || urgentOnly ? 'border-primary bg-primary/5 text-primary' : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300', layout === 'map' && 'dark:border-white dark:text-white')}><SlidersHorizontal className="h-3.5 w-3.5" />{u('tracking.moreFilters', 'More filters')}</button>
-                </div>
-              </div>
-              {moreFiltersOpen && (
-                <div className={cn('mt-3 flex flex-col gap-3 border-t pt-3', layout === 'map' ? 'border-white/50 dark:border-white/40' : 'border-slate-100 dark:border-slate-800')}>
-                  <div className="flex flex-wrap gap-2">
-                    <button type="button" onClick={() => setAdrOnly((value) => !value)} className={cn('flex h-9 items-center gap-2 rounded-lg border px-3 text-xs font-bold', adrOnly ? 'border-primary bg-primary/10 text-primary' : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300', layout === 'map' && 'dark:border-white dark:text-white')}><ShieldAlert className="h-3.5 w-3.5" />ADR</button>
-                    <button type="button" onClick={() => setUrgentOnly((value) => !value)} className={cn('flex h-9 items-center gap-2 rounded-lg border px-3 text-xs font-bold', urgentOnly ? 'border-primary bg-primary/10 text-primary' : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300', layout === 'map' && 'dark:border-white dark:text-white')}><Zap className="h-3.5 w-3.5" />{u('tracking.urgentOnly', 'Urgent')}</button>
-                    <button type="button" onClick={() => setInsuranceRequired((value) => !value)} className={cn('flex h-9 items-center gap-2 rounded-lg border px-3 text-xs font-bold', insuranceRequired ? 'border-primary bg-primary/10 text-primary' : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300', layout === 'map' && 'dark:border-white dark:text-white')}><ShieldCheck className="h-3.5 w-3.5" />{u('tracking.insuranceRequired', 'Insurance')}</button>
-                    <button type="button" onClick={() => setCustomsRequired((value) => !value)} className={cn('flex h-9 items-center gap-2 rounded-lg border px-3 text-xs font-bold', customsRequired ? 'border-primary bg-primary/10 text-primary' : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300', layout === 'map' && 'dark:border-white dark:text-white')}><Stamp className="h-3.5 w-3.5" />{u('tracking.customsRequired', 'Customs')}</button>
-                    <button type="button" onClick={() => setSecurityRequired((value) => !value)} className={cn('flex h-9 items-center gap-2 rounded-lg border px-3 text-xs font-bold', securityRequired ? 'border-primary bg-primary/10 text-primary' : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300', layout === 'map' && 'dark:border-white dark:text-white')}><Lock className="h-3.5 w-3.5" />{u('tracking.securityRequired', 'Security')}</button>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                    <div className="col-span-2 grid grid-cols-[1fr_auto_1fr] items-end gap-2">
-                      <FilterInput icon={Weight} label={u('tracking.weightRange', 'Weight (kg)')} value={weightMin} onChange={setWeightMin} placeholder={u('tracking.min', 'Min')} type="number" />
-                      <span className="mb-3 text-slate-400">–</span>
-                      <FilterInput icon={Weight} label=" " value={weightMax} onChange={setWeightMax} placeholder={u('tracking.max', 'Max')} type="number" />
-                    </div>
-                    <div className="col-span-2 grid grid-cols-[1fr_auto_1fr] items-end gap-2">
-                      <FilterInput icon={Box} label={u('tracking.volumeRange', 'Volume (m³)')} value={volumeMin} onChange={setVolumeMin} placeholder={u('tracking.min', 'Min')} type="number" />
-                      <span className="mb-3 text-slate-400">–</span>
-                      <FilterInput icon={Box} label=" " value={volumeMax} onChange={setVolumeMax} placeholder={u('tracking.max', 'Max')} type="number" />
-                    </div>
-                    <div className="col-span-2 grid grid-cols-[1fr_auto_1fr] items-end gap-2">
-                      <FilterInput icon={Layers} label={u('tracking.palletsRange', 'Pallets')} value={palletsMin} onChange={setPalletsMin} placeholder={u('tracking.min', 'Min')} type="number" />
-                      <span className="mb-3 text-slate-400">–</span>
-                      <FilterInput icon={Layers} label=" " value={palletsMax} onChange={setPalletsMax} placeholder={u('tracking.max', 'Max')} type="number" />
-                    </div>
-                    <div className="col-span-2 grid grid-cols-[1fr_auto_1fr] items-end gap-2">
-                      <FilterInput icon={Thermometer} label={u('tracking.temperatureRange', 'Temperature (°C)')} value={temperatureMin} onChange={setTemperatureMin} placeholder={u('tracking.min', 'Min')} type="number" allowNegative />
-                      <span className="mb-3 text-slate-400">–</span>
-                      <FilterInput icon={Thermometer} label=" " value={temperatureMax} onChange={setTemperatureMax} placeholder={u('tracking.max', 'Max')} type="number" allowNegative />
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>}
-          </div>
+            </Card>
+            {filtersOpen && (
+              <TrackingFilters lang={lang} filters={filters} update={update} onClear={clearFilters} />
+            )}
 
         {layout === 'table' && <TrackingLoadsTable lang={lang} rows={packages} loading={loadsResult.loading} onOpen={setOpenLoadId} />}
         {(layout === 'list' || layout === 'grid') && (loadsResult.loading ? <TrackingCardsSkeleton layout={layout} /> : <div className={cn(

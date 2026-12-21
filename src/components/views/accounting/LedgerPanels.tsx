@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Download, Plus, ShieldCheck } from 'lucide-react';
+import { Download, Plus } from 'lucide-react';
 
 import { api } from '../../../services/api';
 import { Button } from '../../ui/Button';
@@ -189,17 +189,6 @@ export function SettingsPanel({ acc, openForm }: PanelProps) {
   </Section>;
 }
 
-export function PermissionsPanel({ acc }: { acc: Accounting }) {
-  const { t, context, busy, run, send } = acc;
-  const [form, setForm] = useState<Row>({ user_id: context?.user_id ?? '', abilities: [] });
-  if (!context) return null;
-  return <Section title={t('permissions')} actions={<StatusBadge tone="info" icon={ShieldCheck}>{context.company?.name}</StatusBadge>}>
-    <form className="space-y-4 p-4" onSubmit={e => { e.preventDefault(); void run(() => send('permissions', { user_id: form.user_id, abilities: form.abilities })); }}>
-      <div className="max-w-xs"><FieldGrid acc={acc} keys={['user_id']} object={form} onChange={setForm} required columns="grid-cols-1" /></div>
-      <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-5">{context.available_abilities.map(a => <label key={a} className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold has-[:checked]:border-primary has-[:checked]:bg-primary/5 dark:border-slate-700"><input type="checkbox" checked={form.abilities.includes(a)} onChange={e => setForm({ ...form, abilities: e.target.checked ? [...form.abilities, a] : form.abilities.filter((v: string) => v !== a) })} />{t(a)}</label>)}</div>
-      <Button disabled={busy}>{t('grant')}</Button>
-    </form>
-  </Section>;
-}
+export { PermissionsPanel } from './CompanyPermissionsPanel';
 
 export const NotConfigured = ({ acc, openForm }: PanelProps) => <Notice tone="warn"><span className="mr-3">{acc.t('settings')}</span>{acc.can('setup') && <Button size="sm" onClick={() => openForm('settings', { jurisdiction: 'FBiH', base_currency: 'BAM', invoice_prefix: 'INV' })}>{acc.t('create')}</Button>}</Notice>;

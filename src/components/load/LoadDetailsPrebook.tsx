@@ -386,7 +386,9 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
 
     setIsBooking(true);
     try {
-      await api.loads.book(load.id, options);
+      await api.loads.book(load.id, {
+        ...options, companyId: isCompanyOperationsRole(role) ? companyIds[0] : options?.companyId,
+      });
       void showSuccess(u('reservation.submittedTitle', 'Reservation request sent'), u('reservation.submittedText', 'The customer must approve it before the load is assigned.'));
       onChanged?.();
       requestClose();

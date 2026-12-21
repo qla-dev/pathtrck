@@ -218,6 +218,10 @@ const LoadsBounds = ({ points }: { points: [number, number][] }) => {
 };
 
 type HomeFeedProps = {
+  details?: {
+    load: Load | null;
+    select: (load: Load | null) => void;
+  };
   lang: Language;
   role?: Role;
   userId?: number;
@@ -272,6 +276,7 @@ type HomeFeedProps = {
 };
 
 export const HomeFeed = ({
+  details,
   lang,
   role,
   userId,
@@ -326,7 +331,9 @@ export const HomeFeed = ({
 }: HomeFeedProps) => {
   const [layout, setLayout] = useState<FeedLayoutMode>('table');
   const [mapSource, setMapSource] = useState<MapSource>('normal');
-  const [selectedLoad, setSelectedLoad] = useState<Load | null>(null);
+  const [localLoad, setLocalLoad] = useState<Load | null>(null);
+  const selectedLoad = details ? details.load : localLoad;
+  const setSelectedLoad = details?.select ?? setLocalLoad;
   const [tariffCategories, setTariffCategories] = useState<TariffCategory[]>([]);
   const [isFilterBarOpen, setIsFilterBarOpen] = useState(true);
   const u = (key: string, fallback: string) => ui(lang, key, fallback);
@@ -383,8 +390,9 @@ export const HomeFeed = ({
   ] satisfies Array<{ value: FeedLayoutMode; icon: typeof List; label: string }>;
 
   return (
-    <div className="w-full min-w-0 space-y-3">
+    <div className="w-full min-w-0">
       <PageHeader
+        className={filterBar && isFilterBarOpen ? 'mb-2' : 'mb-3'}
         icon={Truck}
         title={loadsTitle}
         subtitle={`${sortedLoads.length} ${u('feed.filterBar.loadsLabel', 'loads')}`}
@@ -423,7 +431,7 @@ export const HomeFeed = ({
       />
 
       {filterBar && isFilterBarOpen && (
-        <div className="relative">
+        <div className="relative mb-3">
           <div
             aria-hidden={filterBarLoading || undefined}
             className={cn(

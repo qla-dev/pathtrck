@@ -1,3 +1,4 @@
+import { useWorkspace } from '../../workspace/useWorkspace';
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Activity, Boxes, BriefcaseBusiness, PackageCheck, ShieldCheck, Truck, UserRound, Warehouse } from "lucide-react";
 import { useFormRecovery } from "../../../hooks/useFormRecovery";
@@ -152,17 +153,22 @@ export type ProfileProps = {
   action?: ReactNode;
   subscription?: ReactNode;
   planName?: string;
+  navigation?: { page: ProfileTab | 'subscription'; open: (page: ProfileTab | 'subscription') => void };
   onVerificationChanged?: () => void;
 };
 
 export const useProfile = ({
-  role, lang, initialUser, onUserUpdated, profileRecord, profileKind, planName,
+  role, lang, initialUser, onUserUpdated, profileRecord, profileKind, planName, navigation,
 }: ProfileProps) => {
   const locale = lang === "hr" || lang === "sr" ? "bs" : lang === "de" || lang === "bs" ? lang : "en";
   const text = COPY[locale];
   const detailText = DETAIL_COPY[locale];
+  const { companyId, workspaceId } = useWorkspace();
   const profileLoadScope = useMemo<Record<string, number>>(() => {
-    if (!profileRecord || !profileKind) return {};
+    if (!profileRecord || !profileKind) {
+      return isCompanyOperationsRole(role) || role === 'warehouse' || role === 'finance'
+        ? { business_workspace_id: workspaceId } : {};
+    }
     const linkedUser = (profileRecord.user || profileRecord.owner || {}) as Record<string, unknown>;
     if (profileKind === "customer") {
       return { profile_customer_id: Number(profileRecord.id) };
@@ -175,7 +181,7 @@ export const useProfile = ({
       return driverUserId ? { profile_driver_user_id: driverUserId } : {};
     }
     return {};
-  }, [profileKind, profileRecord]);
+  }, [profileKind, profileRecord, role, workspaceId]);
   const loadStatusCounts = useApiList(api.loads.profileStatusCounts, profileLoadScope);
   const [user, setUser] = useState<ApiUser | null>(() =>
     profileRecord && profileKind
@@ -183,8 +189,15 @@ export const useProfile = ({
       : initialUser || null,
   );
   const [draft, setDraft] = useState<Partial<ProfileForm> | null>(null);
-  const [activeTab, setActiveTab] = useState<ProfileTab>("general");
-  const [section, setSection] = useState<"overview" | "subscription">("overview");
+  const [localTab, setLocalTab] = useState<ProfileTab>("general");
+  const [localSection, setLocalSection] = useState<"overview" | "subscription">("overview");
+  const activeTab = navigation && navigation.page !== "subscription" ? navigation.page : localTab;
+  const section = navigation ? navigation.page === "subscription" ? "subscription" : "overview" : localSection;
+  const setActiveTab = (tab: ProfileTab) => navigation ? navigation.open(tab) : setLocalTab(tab);
+  const setSection = (next: "overview" | "subscription") => {
+    if (!navigation) setLocalSection(next);
+    else if (next !== section) navigation.open(next === "subscription" ? "subscription" : "general");
+  };
   const [loading, setLoading] = useState(!profileRecord && !initialUser);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
@@ -217,8 +230,9 @@ export const useProfile = ({
 
   const effectiveRole: Role = profileKind === "driver" ? "driver" : profileKind === "warehouse" ? "warehouse" : profileKind === "company" ? "company" : profileKind === "customer" ? "user" : role;
   const detailKind: ProfileRecordKind | null = profileKind || (effectiveRole === "driver" ? "driver" : effectiveRole === "warehouse" ? "warehouse" : isCompanyOperationsRole(effectiveRole) || effectiveRole === "finance" ? "company" : effectiveRole === "user" ? "customer" : null);
-  const company = (user?.companies?.find(c => Number(c.owner_user_id) === Number(user.id)) || user?.companies?.[0] || undefined) as
-    CompanyProfile | undefined;
+  const company = (profileRecord
+    ? user?.companies?.find(c => Number(c.owner_user_id) === Number(user.id)) ?? user?.companies?.[0]
+    : user?.companies?.find(c => Number(c.id) === companyId)) as CompanyProfile | undefined;
   const companyMode = Boolean(
     company &&
     (isCompanyOperationsRole(effectiveRole) ||
@@ -318,7 +332,7 @@ export const useProfile = ({
     (recovered) => {
       if (!recovered.editing || !recovered.form) return;
       setDraft({ ...initial, ...recovered.form });
-      setActiveTab(recovered.activeTab ?? "general");
+      if (!navigation) setLocalTab(recovered.activeTab ?? "general");
     },
     { active: Boolean(draft), scopeReady: !profileRecord && !!initial && !loading },
   );

@@ -1,4 +1,6 @@
 import { SegmentedControl } from '../ui/SegmentedControl';
+import { useWorkspace } from '../workspace/useWorkspace';
+import { isCompanyOperationsRole } from '../../lib/roles';
 import { HeaderButton } from '../ui/HeaderButton';
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { fleetCopy } from '../fleet/fleetCopy';
@@ -168,6 +170,9 @@ const SceneSkeleton = ({ label }: { label: string }) => (
 
 export default function LoadPlanningView({ lang, userId, role, onOpenCrm }: { lang: Language; userId?: number; role?: Role; onOpenCrm?: (company: number, id: number) => void }) {
   const t = planningLabels(lang);
+  const { companyId, workspaceId } = useWorkspace();
+  const trackingWorkspace = isCompanyOperationsRole(role) || role === 'warehouse' || role === 'finance'
+    ? workspaceId : undefined;
   const [plan, setPlan] = useState<Plan>({ version: 1, name: '', equipment: { ...EQUIPMENT[0] }, cargo: [] });
   const [view, setView] = useState<SceneView>('overview');
   const [activeView, setActiveView] = useState<SceneView | null>('overview');
@@ -208,9 +213,9 @@ export default function LoadPlanningView({ lang, userId, role, onOpenCrm }: { la
   const [position, setPosition] = useState({ x: 0, y: 0, z: 0 });
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT), [draftKey, setDraftKey] = useState(0);
   const [trackingQuery, setTrackingQuery] = useState(''), [trackingLoads, setTrackingLoads] = useState<Record<string, unknown>[]>([]), [trackingState, setTrackingState] = useState<'loading' | 'idle' | 'error'>('idle');
-  useFormRecovery({module:'loads',formKey:'load-planning',recordKey:'workspace'},{plan,draft,adding,view,settingsTab,equipmentTab},recovered=>{setPlan((previous:any)=>restoreFormValue(previous,recovered.plan));setDraft((previous:any)=>restoreFormValue(previous,recovered.draft));setAdding((previous:any)=>restoreFormValue(previous,recovered.adding));setView((previous:any)=>restoreFormValue(previous,recovered.view));setSettingsTab((previous:any)=>restoreFormValue(previous,recovered.settingsTab));setEquipmentTab((previous:any)=>restoreFormValue(previous,recovered.equipmentTab));},{active:true});
+  useFormRecovery({module:'loads',formKey:'load-planning',recordKey:'workspace',companyId},{plan,draft,adding,view,settingsTab,equipmentTab},recovered=>{setPlan((previous:any)=>restoreFormValue(previous,recovered.plan));setDraft((previous:any)=>restoreFormValue(previous,recovered.draft));setAdding((previous:any)=>restoreFormValue(previous,recovered.adding));setView((previous:any)=>restoreFormValue(previous,recovered.view));setSettingsTab((previous:any)=>restoreFormValue(previous,recovered.settingsTab));setEquipmentTab((previous:any)=>restoreFormValue(previous,recovered.equipmentTab));},{active:true});
   const viewport = useRef<HTMLDivElement>(null), importInput = useRef<HTMLInputElement>(null);
-  const key = `freightbook-loading-plan-v1-${userId ?? 'guest'}`;
+  const key = `freightbook-loading-plan-v1-${userId ?? 'guest'}${companyId ? '-' + companyId : ''}`;
 
   useEffect(() => {
     if (!adding) return;
@@ -218,12 +223,12 @@ export default function LoadPlanningView({ lang, userId, role, onOpenCrm }: { la
     setTrackingState('loading');
     const timer = setTimeout(async () => {
       try {
-        const response = await api.loads.list({ tracking: true, for_storage: false, per_page: 50, sort: 'date_desc', statuses: CURRENT_STATUSES, tracking_search: trackingQuery.trim() || undefined });
+        const response = await api.loads.list({ tracking: true, business_workspace_id: trackingWorkspace, for_storage: false, per_page: 50, sort: 'date_desc', statuses: CURRENT_STATUSES, tracking_search: trackingQuery.trim() || undefined });
         if (active) { setTrackingLoads(response.data); setTrackingState('idle'); }
       } catch { if (active) setTrackingState('error'); }
     }, trackingQuery ? 300 : 0);
     return () => { active = false; clearTimeout(timer); };
-  }, [adding, trackingQuery]);
+  }, [adding, trackingQuery, trackingWorkspace]);
   // Entering the virtual workspace is intentionally a fresh planning session. Saved plans remain
   // available through Import, but should not replace the generic scene that opens from “Go virtual”.
   useEffect(() => {
@@ -236,12 +241,13 @@ export default function LoadPlanningView({ lang, userId, role, onOpenCrm }: { la
           rows.push(...response.data);
           if (page >= Number(response.meta?.last_page ?? 1)) break;
         }
-        if (active) setVehicles(rows.filter(v => !v.transport_type || v.transport_type === 'road'));
+        if (active) setVehicles(rows.filter(v => (!v.transport_type || v.transport_type === 'road')
+          && (!companyId || Number(v.company_id) === companyId || (!v.company_id && Number(v.owner_user_id) === userId))));
       } catch { if (active) setFleetError(true); }
     };
     void load();
     return () => { active = false; };
-  }, []);
+  }, [companyId, userId]);
 
   const e = plan.equipment, cargo = plan.cargo;
   const current = cargo.find(c => c.id === selected);
@@ -302,7 +308,7 @@ export default function LoadPlanningView({ lang, userId, role, onOpenCrm }: { la
     const positiveOrUndefined = (value: unknown) => (Number(value) > 0 ? Number(value) : undefined);
     try {
       if (side === 'warehouse') {
-        const response = await api.loadPlanning.warehouseRack({ page, per_page });
+        const response = await api.loadPlanning.warehouseRack({ page, per_page, company_id: companyId });
         const labelsById = new Map((response.data.warehouses ?? []).map(w => [text(w.id), `${text(w.name)} · ${Number(w.occupied_pallets ?? 0).toLocaleString()} ${t.rackPallets}`] as [string, string]));
         const items: RackItem[] = (response.data.items ?? []).map(row => {
           const load = (row.load ?? null) as Record<string, unknown> | null;
@@ -318,7 +324,7 @@ export default function LoadPlanningView({ lang, userId, role, onOpenCrm }: { la
         const meta = response.meta ?? {};
         setRacks(r => ({ ...r, warehouse: { items, page: Number(meta.current_page ?? page), lastPage: Number(meta.last_page ?? 1), total: Number(meta.total ?? items.length) } }));
       } else {
-        const response = await api.loadPlanning.trackingRack({ page, per_page });
+        const response = await api.loadPlanning.trackingRack({ page, per_page, business_workspace_id: trackingWorkspace });
         const meta = response.meta ?? {}, total = Number(meta.total ?? response.data.length);
         const items: RackItem[] = response.data.map(row => ({
           key: `t:${text(row.id)}`, side, title: text(row.title) || text(row.reference), group: 'tracking', groupLabel: `${t.tracking} · ${total.toLocaleString()}`,

@@ -1,3 +1,4 @@
+import { useWorkspace } from '../workspace/useWorkspace';
 import { HeaderButton } from '../ui/HeaderButton';
 import { lenaText, getLenaCatalog } from '../../lib/lenaCatalog';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -9,7 +10,7 @@ import { confirmAction, showError } from '../../lib/swal';
 import { ChatConversationPanel } from '../chat/ChatConversationPanel';
 import { ChatSidebar } from '../chat/ChatSidebar';
 import { Channel, Conversation } from '../chat/types';
-import { AI_DISPATCH_SUBJECT_PREFIX, ApiUser, api, BulkLoadRow } from '../../services/api';
+import { AI_DISPATCH_SUBJECT_PREFIX, api, BulkLoadRow } from '../../services/api';
 import { useApiList } from '../../hooks/useApiList';
 import { mapLoadStatus } from '../../lib/loadDetails';
 import { trPackageStatus } from '../../i18n';
@@ -40,10 +41,8 @@ type MessagesViewProps = {
   // Bumped by the parent's sidebar "LenaAI" button when the user clicks it while already on this
   // view - there's nowhere else for that click to navigate to, so it starts a new chat instead.
   newChatSignal?: number;
-  // Set by the parent right after some other flow (e.g. a first manual "Save as draft") creates a
-  // conversation of its own - selects it instead of leaving the generic chat list showing.
-  openConversationId?: string | null;
-  onConversationOpened?: () => void;
+  conversationId?: string;
+  onConversationChange?: (id: string | null) => void;
   // Actions offered by the out-of-messages card once the plan's LenaAI allowance is spent.
   onUpgrade?: () => void;
   onTopUp?: () => void;
@@ -127,7 +126,7 @@ const isDraftCreatedMessageBody = (body: string): boolean =>
 // "your draft was created" message carries a welcome- prefixed id too, but it is a real message.
 const isSyntheticWelcomeId = (id: string): boolean => id.startsWith('welcome-') && !id.startsWith('welcome-draft-');
 
-export const MessagesView = ({ lang, onOpenLoad, onBookLoad, onApplyLoadPrefill, onBulkImported, refreshSignal, newChatSignal, openConversationId, onConversationOpened, onUpgrade, onTopUp, onPinConversation, canUseTraining = false }: MessagesViewProps) => {
+export const MessagesView = ({ lang, onOpenLoad, onBookLoad, onApplyLoadPrefill, onBulkImported, refreshSignal, newChatSignal, conversationId: routedId, onConversationChange, onUpgrade, onTopUp, onPinConversation, canUseTraining = false }: MessagesViewProps) => {
   const u = (key: string, fallback: string) => ui(lang, key, fallback);
   const quickActionLabels = lenaText(lang).actions as Record<LenaQuickAction, string>;
   const generalWelcome = lenaText(lang).welcome.general;
@@ -140,8 +139,7 @@ export const MessagesView = ({ lang, onOpenLoad, onBookLoad, onApplyLoadPrefill,
     }
     void result.refresh();
   }, [refreshSignal]);
-  const [user, setUser] = useState<ApiUser | null>(null);
-  useEffect(() => { void api.auth.me().then(setUser); }, []);
+  const { user, companyId } = useWorkspace();
   // LenaAI runs on the plan's message allowance: with none left the AI is never called, here or in
   // the standalone overlay (see useLenaTokenBalance).
   const { outOfTokens, tokenResetAt, tokenPackageIcon, tokenPackageColor, blockedMessages, blockedMessagesFor, denyOutOfTokens } = useLenaTokenBalance({ userId: user?.id });
@@ -221,7 +219,11 @@ export const MessagesView = ({ lang, onOpenLoad, onBookLoad, onApplyLoadPrefill,
     };
   }), [result.items, user, lang, generalWelcome, mapServerMessage]);
   const [channelFilter, setChannelFilter] = useState<'all' | 'ai' | 'direct'>('all');
-  const [activeId, setActiveId] = useState(EMPTY_LENA_CONVERSATION_ID);
+  const [localId, setLocalId] = useState(EMPTY_LENA_CONVERSATION_ID);
+  const activeId = onConversationChange ? routedId ?? EMPTY_LENA_CONVERSATION_ID : localId;
+  const setActiveId = (id: string) => onConversationChange
+    ? onConversationChange(id === EMPTY_LENA_CONVERSATION_ID ? null : id)
+    : setLocalId(id);
   const [draft, setDraft] = useState('');
   const [aiReplying, setAiReplying] = useState(false);
   // True while an approved training image is being drawn (the chat shows an image placeholder).
@@ -236,7 +238,7 @@ export const MessagesView = ({ lang, onOpenLoad, onBookLoad, onApplyLoadPrefill,
   const startLenaCall = () => lenaCall?.startCall({
     lang,
     userId: Number(user?.id),
-    companyId: Number.isFinite(Number(user?.companies?.[0]?.id)) ? Number(user?.companies?.[0]?.id) : undefined,
+    companyId,
     conversationId: Number.isFinite(Number(activeConversation.id)) ? Number(activeConversation.id) : undefined,
     onConversationCreated: (id) => {
       // The thread list is fetched, and switching to an id it has not seen yet falls through to the
@@ -809,9 +811,8 @@ export const MessagesView = ({ lang, onOpenLoad, onBookLoad, onApplyLoadPrefill,
     if (!user) return null;
     setCreatingNewConversation(true);
     try {
-      const companyId = Number(user.companies?.[0]?.id);
       const created = await api.conversations.create({
-        company_id: Number.isFinite(companyId) ? companyId : undefined,
+        company_id: companyId,
         created_by_user_id: user.id,
         channel: 'inapp',
         subject: LENA_AI_GENERAL_SUBJECT,
@@ -894,14 +895,6 @@ export const MessagesView = ({ lang, onOpenLoad, onBookLoad, onApplyLoadPrefill,
     setChannelFilter('ai');
     setActiveId(EMPTY_LENA_CONVERSATION_ID);
   }, [newChatSignal]);
-
-  useEffect(() => {
-    if (!openConversationId) return;
-    setChannelFilter('ai');
-    setActiveId(openConversationId);
-    setPendingNewConversation(null);
-    onConversationOpened?.();
-  }, [openConversationId]);
 
   const handleDeleteConversation = async (conversationId: string) => {
     const confirmed = await confirmAction({

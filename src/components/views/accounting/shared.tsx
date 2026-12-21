@@ -1,3 +1,4 @@
+import { useWorkspace } from '../../workspace/useWorkspace';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Hash, ListFilter } from 'lucide-react';
 
@@ -9,6 +10,24 @@ import { Label, TextField } from '../../modals/AddWarehouseModal/fields';
 import { accountingText } from '../accountingCopy';
 
 export type Row = Record<string, any>;
+export type PermissionMember = { id: number; name: string; email: string; abilities: string[] };
+
+export function usePermissionMembers(company: number) {
+  const [members, setMembers] = useState<PermissionMember[]>([]);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    let live = true;
+    api.accounting.get<PermissionMember[]>(company, 'permissions')
+      .then(({ data }) => { if (live) setMembers(data); })
+      .catch(reason => { if (live) setError(reason.message); })
+      .finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
+  }, [company]);
+  const updated = (member: PermissionMember) => setMembers(rows => rows.map(row => row.id === member.id ? member : row));
+  return { members, error, loading, updated };
+}
+
 export type Translate = (key: string) => string;
 export type Context = { personal?: boolean; abilities: string[]; available_abilities: string[]; can_manage_permissions: boolean; configured: boolean; company: Row; user_id: number };
 export type Data = { settings: Row | null; accounts: Row[]; periods: Row[]; rules: Row[]; jobs: Row[]; entries: Row[]; bank: Row[]; invoices: Row[]; allocations: Row[]; advances: Row[]; estimates: Row[]; audit: Row[]; balances: Row[]; deliveries: Row[]; job_margins: Row[]; partners: Row[] };
@@ -43,7 +62,7 @@ export const downloadCsv = (rows: Row[], name: string) => {
 /** Company, permissions and overview data of the accounting API, shared by Accounting and Smart POS. */
 export function useAccounting(lang: Language) {
   const t: Translate = useCallback((key: string) => accountingText(lang, key), [lang]);
-  const [companies, setCompanies] = useState<Row[]>([]); const [company, setCompany] = useState(0);
+  const { workspaceId: company, displayName } = useWorkspace();
   const companyRef = useRef(company); companyRef.current = company;
   const [context, setContext] = useState<Context | null>(null); const [data, setData] = useState<Data>(emptyData);
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false); const [loading, setLoading] = useState(true);
@@ -56,18 +75,6 @@ export function useAccounting(lang: Language) {
     if (companyRef.current === company) setData(overview);
   }, [company]);
   useEffect(() => {
-    let live = true;
-    api.accounting.workspaces().then(r => {
-      if (!live) return;
-      setCompanies(r.data);
-      setCompany(r.data[0]?.id ?? 0);
-      if (!r.data.length) setLoading(false);
-    }).catch(e => {
-      if (live) { fail(e); setLoading(false); }
-    });
-    return () => { live = false; };
-  }, [fail]);
-  useEffect(() => {
     if (!company) return;
     let live = true;
     setContext(null); setData(emptyData); setError(''); setLoading(true);
@@ -78,7 +85,7 @@ export function useAccounting(lang: Language) {
   const run = async (fn: () => Promise<unknown>) => { if (busy) return false; setBusy(true); setError(''); try { await fn(); await refresh(); return true; } catch (e) { fail(e); return false; } finally { setBusy(false); } };
   const send = (path: string, payload: unknown, method = 'POST') => api.accounting.send<Row>(company, path, payload, method);
 
-  return { t, companies, company, setCompany, context, data, error, setError, busy, loading, can, fail, refresh, run, send };
+  return { t, company, displayName, context, data, error, setError, busy, loading, can, fail, refresh, run, send };
 }
 export type Accounting = ReturnType<typeof useAccounting>;
 

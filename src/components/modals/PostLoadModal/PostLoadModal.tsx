@@ -1,3 +1,5 @@
+import { isCompanyOperationsRole } from '../../../lib/roles';
+import { useWorkspace } from '../../workspace/useWorkspace';
 import {useFormRecovery,restoreFormValue} from '../../../hooks/useFormRecovery';
 import { bodyRequirementLabel } from '../../fleet/vehicleRegistry';
 import { linkedLastMileDraft, roadCargo } from './linkedRoadDraft';
@@ -91,7 +93,7 @@ import { useOutsideClick } from '../../../hooks/useOutsideClick';
 import { searchLocations } from '../../../services/locationSearch';
 import { Button } from '../../ui/Button';
 import { IconSelect } from '../../ui/IconSelect';
-import { AI_DISPATCH_SUBJECT_PREFIX, api, ApiError, ApiUser, HsCodeMatch, LoadScanResult } from '../../../services/api';
+import { AI_DISPATCH_SUBJECT_PREFIX, api, ApiError, HsCodeMatch, LoadScanResult } from '../../../services/api';
 import { CustomerSelect, customerOptionFromRecord, type CustomerOption } from '../../customer/CustomerSelect';
 import { HsCodeChip } from '../../hs/HsCodeChip';
 import { INVALID_FIELD_CLASS, describeApiErrors, stepForField, validateDraft, type ValidationIssues } from './validation';
@@ -301,7 +303,7 @@ export const PostLoadModal = ({ isOpen, onClose, lang, opsCompanyId, editLoadId 
   const [draftId, setDraftId] = useState<string | number | null>(initialDraftId);
   const [savingDraft, setSavingDraft] = useState(false);
   const [draftSavedAt, setDraftSavedAt] = useState<Date | null>(null);
-  const [currentUser, setCurrentUser] = useState<ApiUser | null>(null);
+  const { user: currentUser, companyId, workspaceId } = useWorkspace();
   const [addWarehouseOpen, setAddWarehouseOpen] = useState(false);
   const [ownedWarehouses, setOwnedWarehouses] = useState<OwnedWarehouse[]>([]);
   const [publishOpen, setPublishOpen] = useState(false);
@@ -316,19 +318,11 @@ export const PostLoadModal = ({ isOpen, onClose, lang, opsCompanyId, editLoadId 
   const publicationLock = useRef(false);
   const receiptLoad = useRef<Record<string, unknown> | null>(null);
   useEffect(() => {
-    if (!isOpen) return;
-    let cancelled = false;
-    void api.auth.me().then((user) => { if (!cancelled) setCurrentUser(user); }).catch(() => {
-      if (!cancelled) { setPublishResourcesError(true); setPublishResourcesLoading(false); }
-    });
-    return () => { cancelled = true; };
-  }, [isOpen]);
-  useEffect(() => {
     if (!isOpen || !currentUser) return undefined;
     let cancelled = false;
     setPublishResourcesLoading(true);
     setPublishResourcesError(false);
-    void Promise.all([api.warehouse.overview(), api.vehicles.list({ per_page: 500 })]).then(([response, vehicles]) => {
+    void Promise.all([api.warehouse.overview({ company_id: companyId }), api.vehicles.list({ per_page: 500 })]).then(([response, vehicles]) => {
       if (cancelled) return;
       const rows = Array.isArray(response.data.warehouses) ? response.data.warehouses : [];
       setOwnedWarehouses(rows.map((row) => ({
@@ -340,9 +334,10 @@ export const PostLoadModal = ({ isOpen, onClose, lang, opsCompanyId, editLoadId 
         latitude: String(row.latitude ?? ''),
         longitude: String(row.longitude ?? ''),
       })).filter((row) => row.id > 0));
-      const companyIds = new Set((currentUser.companies || []).map(company => Number(company.id)));
-      setPublishVehicles(vehicles.data.filter(row => Number(row.owner_user_id) === currentUser.id
-        || companyIds.has(Number(row.company_id))
+      setPublishVehicles(vehicles.data.filter(row => isCompanyOperationsRole(currentUser.role?.name)
+        ? (Number(row.company_id) === companyId || (!row.company_id && Number(row.owner_user_id) === currentUser.id))
+        : Number(row.owner_user_id) === currentUser.id
+        || companyId === Number(row.company_id)
         || Number(row.assigned_driver_user_id) === currentUser.id
         || (Array.isArray(row.permitted_users) && row.permitted_users.some(user => Number(user.id) === currentUser.id)))
         .filter(row=>!row.dispatch_blocked&&['active','available','idle','in_use','depot'].includes(String(row.status||'available')))
@@ -350,7 +345,7 @@ export const PostLoadModal = ({ isOpen, onClose, lang, opsCompanyId, editLoadId 
     }).catch(() => { if (!cancelled) setPublishResourcesError(true); })
       .finally(() => { if (!cancelled) setPublishResourcesLoading(false); });
     return () => { cancelled = true; };
-  }, [isOpen, currentUser, publishResourcesVersion]);
+  }, [isOpen, currentUser, companyId, publishResourcesVersion]);
   const hsSearchRef = useRef<HTMLDivElement>(null);
   useOutsideClick(hsSearchRef, () => setHsSuggestions([]), hsSuggestions.length > 0);
 
@@ -538,7 +533,7 @@ export const PostLoadModal = ({ isOpen, onClose, lang, opsCompanyId, editLoadId 
   const addressMapStop = addressMap ? stopsOfSide(draft, addressMap.side)[addressMap.index] ?? null : null;
   // Set while a stop named only by city is being geocoded, which the distance stripe waits out.
   const [recalculatingRoute, setRecalculatingRoute] = useState(false);
-  const recovery28=useFormRecovery({module:"loads",formKey:"PostLoadModal",recordKey:String(editLoadId||initialDraftId||'new'),companyId:opsCompanyId||crmCompanyId||undefined,resource:"loads",resourceId:Number(editLoadId)||undefined,baseVersion:originalRecordHash.current,submitPaths:[`^/loads(?:/${editLoadId})?$`,`^/accounting/${opsCompanyId}/ops/orders$`]},{opsKind,step,draft,scannedDocuments,draftId,publishDestination,publishVehicleId,publishLastMile},recovered=>{setOpsKind((previous:any)=>restoreFormValue(previous,recovered.opsKind));setStep((previous:any)=>restoreFormValue(previous,recovered.step));setDraft((previous:any)=>restoreFormValue(previous,recovered.draft));setScannedDocuments((previous:any)=>restoreFormValue(previous,recovered.scannedDocuments));setDraftId((previous:any)=>restoreFormValue(previous,recovered.draftId));setPublishDestination((previous:any)=>restoreFormValue(previous,recovered.publishDestination));setPublishVehicleId((previous:any)=>restoreFormValue(previous,recovered.publishVehicleId));setPublishLastMile((previous:any)=>restoreFormValue(previous,recovered.publishLastMile));},{active:isOpen,scopeReady:!isLoadingExisting});
+  const recovery28=useFormRecovery({module:"loads",formKey:"PostLoadModal",recordKey:String(editLoadId||initialDraftId||'new'),companyId:opsCompanyId||crmCompanyId||workspaceId||undefined,resource:"loads",resourceId:Number(editLoadId)||undefined,baseVersion:originalRecordHash.current,submitPaths:[`^/loads(?:/${editLoadId})?$`,`^/accounting/${opsCompanyId}/ops/orders$`]},{opsKind,step,draft,scannedDocuments,draftId,publishDestination,publishVehicleId,publishLastMile},recovered=>{setOpsKind((previous:any)=>restoreFormValue(previous,recovered.opsKind));setStep((previous:any)=>restoreFormValue(previous,recovered.step));setDraft((previous:any)=>restoreFormValue(previous,recovered.draft));setScannedDocuments((previous:any)=>restoreFormValue(previous,recovered.scannedDocuments));setDraftId((previous:any)=>restoreFormValue(previous,recovered.draftId));setPublishDestination((previous:any)=>restoreFormValue(previous,recovered.publishDestination));setPublishVehicleId((previous:any)=>restoreFormValue(previous,recovered.publishVehicleId));setPublishLastMile((previous:any)=>restoreFormValue(previous,recovered.publishLastMile));},{active:isOpen,scopeReady:!isLoadingExisting});
 
   // The whole trip as the crow flies, leg by leg, with a detour factor on top. It is arithmetic
   // over coordinates, so it is instant and always available - but it is not a road.
@@ -961,9 +956,8 @@ export const PostLoadModal = ({ isOpen, onClose, lang, opsCompanyId, editLoadId 
         // conversation - give it one now so the user can keep chatting about it afterward.
         if (!sourceConversationId && currentUser) {
           try {
-            const companyId = Number((currentUser.companies?.[0] as { id?: number } | undefined)?.id);
             const created = await api.conversations.create({
-              company_id: Number.isFinite(companyId) ? companyId : undefined,
+              company_id: companyId,
               created_by_user_id: currentUser.id,
               channel: 'inapp',
               subject: `${AI_DISPATCH_SUBJECT_PREFIX}${draft.loadTitle || u('postLoadModal.draftFallbackTitle', '')}`,
@@ -1043,7 +1037,7 @@ export const PostLoadModal = ({ isOpen, onClose, lang, opsCompanyId, editLoadId 
       const payload = { ...buildLoadPayload(draft), ...crmLink };
       const response = editLoadId
         ? await api.loads.update(editLoadId, payload)
-        : await api.loads.create({ ...payload, status: tracking ? 'pending' : 'posted', published_at: tracking ? null : new Date().toISOString(), ...(tracking ? { vehicle_id: Number(publishVehicleId), must_be_trackable: true } : {}) });
+        : await api.loads.create({ ...payload, company_id: companyId ?? null, status: tracking ? 'pending' : 'posted', published_at: tracking ? null : new Date().toISOString(), ...(tracking ? { vehicle_id: Number(publishVehicleId), must_be_trackable: true } : {}) });
       // Publishing a load built through the LenaAI canvas finally links the conversation that
       // built it to the real load record, and turns canvas mode off — the next message in that
       // conversation then automatically gets full load-scoped Q&A (DispatchChatController branches
@@ -1082,7 +1076,7 @@ export const PostLoadModal = ({ isOpen, onClose, lang, opsCompanyId, editLoadId 
     setRejected(null);
     try {
       const payload = { ...buildWarehouseLoadPayload(draft), ...crmLink };
-      const response = await api.loads.create(payload);
+      const response = await api.loads.create({ ...payload, company_id: companyId ?? null });
       onSaved?.(response.data);
       onClose();
       void showSuccess(
@@ -1114,11 +1108,13 @@ export const PostLoadModal = ({ isOpen, onClose, lang, opsCompanyId, editLoadId 
       const response = receiptLoad.current ? { data: receiptLoad.current } : await api.loads.create({
         ...(draft.transportType === 'warehouse' ? buildWarehouseLoadPayload(draft) : buildLoadPayload(draft)),
         ...crmLink,
+        company_id: companyId ?? null,
         status: 'pending',
         published_at: null,
       });
       receiptLoad.current = response.data;
       await api.warehouseMovements.create({
+        company_id: companyId,
         warehouse_id: Number(draft.warehouseId),
         load_id: Number(response.data.id),
         direction: 'inbound',
@@ -1255,9 +1251,8 @@ export const PostLoadModal = ({ isOpen, onClose, lang, opsCompanyId, editLoadId 
       const draftResponse = await api.loadDrafts.create(buildDraftPayload(transportDraft));
       const newDraftId = draftResponse.data.id as string | number;
 
-      const companyId = Number((currentUser.companies?.[0] as { id?: number } | undefined)?.id);
       const conversationResponse = await api.conversations.create({
-        company_id: Number.isFinite(companyId) ? companyId : undefined,
+        company_id: companyId,
         created_by_user_id: currentUser.id,
         channel: 'inapp',
         subject: `${AI_DISPATCH_SUBJECT_PREFIX}${u('postLoadModal.warehouseTransportSuffix', '')} - ${draft.loadTitle || u('postLoadModal.draftFallbackTitle', '')}`,
@@ -1307,9 +1302,8 @@ export const PostLoadModal = ({ isOpen, onClose, lang, opsCompanyId, editLoadId 
       const draftResponse = await api.loadDrafts.create(buildDraftPayload(lastMileDraft));
       const newDraftId = draftResponse.data.id as string | number;
 
-      const companyId = Number((currentUser.companies?.[0] as { id?: number } | undefined)?.id);
       const conversationResponse = await api.conversations.create({
-        company_id: Number.isFinite(companyId) ? companyId : undefined,
+        company_id: companyId,
         created_by_user_id: currentUser.id,
         channel: 'inapp',
         subject: `${AI_DISPATCH_SUBJECT_PREFIX}${u('postLoadModal.lastMileSubjectPrefix', '')} - ${draft.loadTitle || u('postLoadModal.draftFallbackTitle', '')}`,
@@ -3073,11 +3067,11 @@ export const PostLoadModal = ({ isOpen, onClose, lang, opsCompanyId, editLoadId 
         vehicles={publishVehicles} vehicleId={publishVehicleId} onVehicle={setPublishVehicleId}
         loading={publishResourcesLoading} resourceError={publishResourcesError}
         onRetry={() => setPublishResourcesVersion(value => value + 1)}
-        onCreateWarehouse={() => setAddWarehouseOpen(true)} onCreateVehicle={() => setAddVehicleOpen(true)}
+        onCreateWarehouse={() => setAddWarehouseOpen(true)} onCreateVehicle={!companyId && isCompanyOperationsRole(currentUser?.role?.name) ? undefined : () => setAddVehicleOpen(true)}
         busy={isSubmitting} locked={Boolean(receiptLoad.current)} error={submitError}
         onClose={() => setPublishOpen(false)} onConfirm={() => void confirmPublication()}
       />
-      <RegisterVehicleModal open={addVehicleOpen} lang={lang} ownerUserId={currentUser?.id}
+      <RegisterVehicleModal open={addVehicleOpen} lang={lang} ownerUserId={currentUser?.id} companyId={companyId}
         onClose={() => setAddVehicleOpen(false)}
         onCreated={record => {
           const vehicle = { id: Number(record.id), name: String(record.registration_number || record.name || record.id) };
@@ -3088,6 +3082,7 @@ export const PostLoadModal = ({ isOpen, onClose, lang, opsCompanyId, editLoadId 
         }}
       />
       <AddWarehouseModal
+        companyId={companyId}
         open={addWarehouseOpen}
         lang={lang}
         onClose={() => setAddWarehouseOpen(false)}

@@ -1,7 +1,7 @@
 import { HeaderButton } from '../ui/HeaderButton';
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BellRing, Building2, CalendarClock, CheckCheck, Handshake, Link2, Plus, RefreshCw, Target, TrendingUp, Trophy, Truck, UserRound } from 'lucide-react';
+import { BellRing, CalendarClock, CheckCheck, Handshake, Link2, Plus, RefreshCw, Target, TrendingUp, Trophy, Truck, UserRound } from 'lucide-react';
 
 import type { Language } from '../../types';
 import { api } from '../../services/api';
@@ -31,7 +31,7 @@ const startOfYear = () => `${today().slice(0, 4)}-01-01`;
 // crm_document_id, the booked shipment becomes a work order, and the CRM stage then follows the shipment.
 export function CrmView({ lang, onSendToTracking,initialDocumentId,initialCompanyId }: { lang: Language;initialDocumentId?:number;initialCompanyId?:number; onSendToTracking?: (document: Row) => void }) {
   const acc = useAccounting(lang);
-  const { t, companies, company, setCompany, context, loading, can, fail } = acc;
+  const { t, company, displayName, context, loading, can, fail } = acc;
   const [tab, setTab] = useState('pipeline');
   const [data, setData] = useState<Row | null>(null); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   const [filters, setFilters] = useState<Row>({ stage: '', search: '', from: startOfYear(), to: today() });
@@ -53,7 +53,6 @@ export function CrmView({ lang, onSendToTracking,initialDocumentId,initialCompan
   const run = async (fn: () => Promise<unknown>) => { if (busy) return false; setBusy(true); setError(''); try { await fn(); await load(); return true; } catch (e) { setError(e instanceof Error ? e.message : String(e)); return false; } finally { setBusy(false); } };
   const send = (path: string, payload: unknown, method = 'POST') => api.accounting.send<Row>(company, path, payload, method);
   const openDetail = (doc: Row) => void api.accounting.get<Row>(company, `crm/documents/${doc.id}`).then(r => {if(currentCompany.current===company)setDetail(r.data);}).catch(e => {if(currentCompany.current===company)setError(e instanceof Error ? e.message : String(e));});
-  useEffect(()=>{if(initialCompanyId&&companies.some(c=>Number(c.id)===initialCompanyId)&&company!==initialCompanyId)setCompany(initialCompanyId);},[initialCompanyId,companies,company]);
   useEffect(()=>{if(initialDocumentId&&company&&allowed&&(!initialCompanyId||company===initialCompanyId))void api.accounting.get<Row>(company,`crm/documents/${initialDocumentId}`).then(r=>setDetail(r.data)).catch(fail);},[initialDocumentId,initialCompanyId,company,allowed]);
   const documents: Row[] = data?.documents ?? [];
   const counts: Record<string, number> = data?.stage_counts ?? {};
@@ -83,14 +82,12 @@ export function CrmView({ lang, onSendToTracking,initialDocumentId,initialCompan
   ];
 
   const actions = <>
-    {companies.length > 1 && <div className="w-56"><IconSelect value={String(company)} onChange={v => setCompany(Number(v))} icon={Building2} ariaLabel={t('company')} placeholder={t('company')} disabled={busy}
-      options={companies.map(c => ({ value: String(c.id), label: c.personal ? t('personalWorkspace') : c.name, icon: Building2 }))} /></div>}
     {allowed && data?.pantheon && <HeaderButton variant="outline" disabled={busy} onClick={() => void run(async () => setSyncResult((await send('crm/sync', {})).data))}><RefreshCw className={busy ? "animate-spin" : undefined} />{t('crm_sync')}</HeaderButton>}
     {allowed && <HeaderButton onClick={() => setLead({ stage: 'lead', currency: 'BAM', issued_on: today() })}><Plus />{t('crm_new_lead')}</HeaderButton>}
   </>;
 
   return <div className="space-y-3">
-    <PageHeader icon={Handshake} tone="primary" title={t('crm')} subtitle={context?.company?.name ? `${context.company.name} · ${t('crmSubtitle')}` : t('crmSubtitle')}
+    <PageHeader icon={Handshake} tone="primary" title={t('crm')} subtitle={displayName ? `${displayName} · ${t('crmSubtitle')}` : t('crmSubtitle')}
       actions={actions} filters={['pipeline', 'crm_documents', 'crm_report', 'crm_follow_ups'].map(k => ({ id: k, label: t(k) }))} activeFilter={tab} onFilterChange={id => setTab(String(id))}
       stats={allowed && data ? stats : undefined} />
     {(error || acc.error) && <Notice tone="bad">{error || acc.error}</Notice>}

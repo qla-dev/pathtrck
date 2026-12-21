@@ -28,8 +28,10 @@ import { trLoadStatus, ui } from '../../i18n';
 import { Card } from '../ui/Card';
 import { PageHeader } from '../ui/PageHeader';
 import { getCompanyOverviewCopy } from './companyOverviewCopy';
-import { useEffect, useMemo, useState } from 'react';
-import { ApiUser, api } from '../../services/api';
+import { useMemo } from 'react';
+import { useWorkspace } from '../workspace/useWorkspace';
+import { Notice } from '../ui/Notice';
+import { api } from '../../services/api';
 import { useApiList } from '../../hooks/useApiList';
 import { EuropeHeatMap } from './AdminOverviewView';
 
@@ -49,7 +51,26 @@ const groupCount = (rows: Array<Record<string, unknown>>, key: string, fallback:
   return Array.from(values, ([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
 };
 
-export const CompanyWorkspaceView = ({ lang, onPostLoad }: { lang: Language; onPostLoad?: () => void }) => {
+type CompanyProps = { lang: Language; onPostLoad?: () => void };
+
+export function CompanyWorkspaceView(props: CompanyProps) {
+  const { companyId, displayName } = useWorkspace();
+  if (companyId) return <CompanyOverview {...props} companyId={companyId} displayName={displayName} />;
+
+  const hint = {
+    en: 'Select a company in the account menu to view its overview.',
+    de: 'Wähle im Kontomenü ein Unternehmen aus, um die Übersicht zu öffnen.',
+    bs: 'Za pregled firme odaberi kompaniju u meniju računa.',
+    hr: 'Za pregled tvrtke odaberi tvrtku u izborniku računa.',
+    sr: 'За преглед фирме изабери компанију у менију налога.',
+  };
+  return <div className="space-y-3">
+    <PageHeader icon={Building2} title={getCompanyOverviewCopy(props.lang).title} subtitle={displayName} />
+    <Notice>{hint[props.lang as keyof typeof hint] ?? hint.en}</Notice>
+  </div>;
+}
+
+const CompanyOverview = ({ lang, onPostLoad, companyId, displayName }: CompanyProps & { companyId: number; displayName: string }) => {
   const copy = getCompanyOverviewCopy(lang);
   const u = (key: string, fallback: string) => ui(lang, key, fallback);
   const featureCopy = ({
@@ -58,29 +79,17 @@ export const CompanyWorkspaceView = ({ lang, onPostLoad }: { lang: Language; onP
     de: { coverage: 'Routenabdeckung', coverageSub: 'Aktive Ziele aus Ihren Ladungen', alerts: 'Betriebswarnungen', noAlerts: 'Keine aktiven Betriebsrisiken', unassigned: 'Nicht zugewiesene aktive Ladungen', maintenance: 'Fahrzeuge in Wartung', overdue: 'Überfällige Rechnungen', countries: 'Zielländer' },
   } as const)[lang === 'bs' || lang === 'de' ? lang : 'en'];
   const vehicles = useApiList(api.vehicles.list, { per_page: 500 });
-  const loads = useApiList(api.loads.list, { per_page: 500 });
+  const loads = useApiList(api.loads.list, { per_page: 500, profile_company_id: companyId });
   const routes = useApiList(api.routes.list, { per_page: 500 });
-  const memberships = useApiList(api.companyMemberships.list, { per_page: 500 });
+  const memberships = useApiList(api.companyMemberships.list, { per_page: 500, company_id: companyId });
   const events = useApiList(api.trackingEvents.list, { per_page: 500 });
-  const invoices = useApiList(api.invoices.list, { per_page: 500 });
-  const [user, setUser] = useState<ApiUser | null>(null);
-  const [userLoading, setUserLoading] = useState(true);
-  useEffect(() => {
-    let active = true;
-    void api.auth.me()
-      .then((currentUser) => { if (active) setUser(currentUser); })
-      .catch(() => { if (active) setUser(null); })
-      .finally(() => { if (active) setUserLoading(false); });
-    return () => { active = false; };
-  }, []);
-  const coverageLoading = loads.loading || userLoading;
-  const company = (user?.companies?.[0] || {}) as Record<string, unknown>;
-  const companyId = Number(company.id || 0);
-  const companyVehicles = vehicles.items.filter((row) => !companyId || Number(row.company_id) === companyId);
-  const companyLoads = loads.items.filter((row) => !companyId || Number(row.company_id) === companyId);
+  const invoices = useApiList(api.invoices.list, { per_page: 500, company_id: companyId });
+  const coverageLoading = loads.loading;
+  const companyVehicles = vehicles.items.filter((row) => Number(row.company_id) === companyId);
+  const companyLoads = loads.items.filter((row) => Number(row.company_id) === companyId);
   const companyRoutes = routes.items.filter((row) => companyLoads.some((load) => Number(load.id) === Number(row.load_id)));
-  const companyMembers = memberships.items.filter((row) => !companyId || Number(row.company_id) === companyId);
-  const companyInvoices = invoices.items.filter((row) => !companyId || !row.company_id || Number(row.company_id) === companyId);
+  const companyMembers = memberships.items.filter((row) => Number(row.company_id) === companyId);
+  const companyInvoices = invoices.items.filter((row) => Number(row.company_id) === companyId);
   const activeLoads = companyLoads.filter((row) => ['booked', 'in_delivery'].includes(String(row.status).toLowerCase()));
   const today = new Date().toISOString().slice(0, 10);
   const revenue = companyInvoices.filter((row) => String(row.issued_at || row.created_at || '').slice(0, 10) === today).reduce((sum, row) => sum + Number(row.total || 0), 0);
@@ -157,7 +166,7 @@ export const CompanyWorkspaceView = ({ lang, onPostLoad }: { lang: Language; onP
     <PageHeader
       icon={Building2}
       title={copy.title}
-      subtitle={copy.subtitle}
+      subtitle={`${displayName} · ${copy.subtitle}`}
       badge={<>
         <span className="flex items-center gap-1 text-[11px] font-bold uppercase text-emerald-600 dark:text-emerald-400"><Radio className="h-3 w-3 animate-pulse" />{copy.live}</span>
         <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">{companyVehicles.length} assets · {activeLoads.length} active loads</span>

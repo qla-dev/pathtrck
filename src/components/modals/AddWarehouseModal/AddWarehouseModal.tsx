@@ -140,6 +140,7 @@ const daysUntil = (value: string) => {
 };
 
 export const AddWarehouseModal = ({
+  companyId,
   open,
   lang,
   onClose,
@@ -150,6 +151,7 @@ export const AddWarehouseModal = ({
   open: boolean;
   lang: Language;
   onClose: () => void;
+  companyId?: number;
   onCreated?: (warehouse: Record<string, unknown>) => void;
   warehouse?: Record<string, unknown> | null;
   onUpdated?: (warehouse: Record<string, unknown>) => void;
@@ -161,7 +163,7 @@ export const AddWarehouseModal = ({
   const [invalid, setInvalid] = useState<Set<string>>(new Set());
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const recovery29=useFormRecovery({module:"warehouses",formKey:"AddWarehouseModal",recordKey:String(warehouse?.id||'new'),resource:"warehouses",resourceId:Number(warehouse?.id)||undefined,baseVersion:String(warehouse?.draft_record_hash||'')||undefined,submitPaths:[`^/warehouses(?:/${warehouse?.id})?$`]},{step,draft,visited},recovered=>{setStep((previous:any)=>restoreFormValue(previous,recovered.step));setDraft((previous:any)=>restoreFormValue(previous,recovered.draft));setVisited((previous:any)=>restoreFormValue(previous,recovered.visited));},{active:open,scopeReady:true});
+  const recovery29=useFormRecovery({module:"warehouses",formKey:"AddWarehouseModal",companyId,recordKey:String(warehouse?.id||'new'),resource:"warehouses",resourceId:Number(warehouse?.id)||undefined,baseVersion:String(warehouse?.draft_record_hash||'')||undefined,submitPaths:[`^/warehouses(?:/${warehouse?.id})?$`]},{step,draft,visited},recovered=>{setStep((previous:any)=>restoreFormValue(previous,recovered.step));setDraft((previous:any)=>restoreFormValue(previous,recovered.draft));setVisited((previous:any)=>restoreFormValue(previous,recovered.visited));},{active:open,scopeReady:true});
 
   const fileInputs = useRef<Partial<Record<RequiredDocumentId, HTMLInputElement | null>>>({});
 
@@ -261,7 +263,7 @@ export const AddWarehouseModal = ({
         saved = await api.warehouses.update(String(warehouse.id), payload);
         onUpdated?.(saved.data);
       } else {
-        saved = await api.warehouses.create(payload);
+        saved = await api.warehouses.create({ ...payload, company_id: companyId });
         onCreated?.(saved.data);
       }
       setDraft(createWarehouseDraft());

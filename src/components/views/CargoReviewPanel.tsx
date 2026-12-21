@@ -1,71 +1,211 @@
-import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
-import { useCallback, useEffect, useState } from 'react';
+import { ClipboardCheck, FileCheck2 } from 'lucide-react';
 import type { Language } from '../../types';
-import { api } from '../../services/api';
+import { Label, TextareaField, TextField } from '../modals/AddWarehouseModal/fields';
 import { Button } from '../ui/Button';
+import { Card } from '../ui/Card';
 import { Notice } from '../ui/Notice';
+import { StatusBadge, type StatusTone } from '../ui/StatusBadge';
+import { DocumentReceipt, EvidenceFields, IntakeDocuments, ReceiptStatus, useDocumentCopy, type DocumentSources } from './DocumentReceipt';
 import { OrderDocumentPicker } from './OrderDocumentPicker';
 import { OpsLanguage, useOpsCopy } from './opsCopy';
+import { useCargoReview, type CargoReviewOptions, type CargoReviewState } from './useCargoReview';
 
-type Row=Record<string,any>;
-const field='w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900';
-const fields:Record<string,[string,string]>={goods_type:['Vrsta robe','Goods description'],cargo_type:['Tip tereta','Cargo type'],weight_kg:['Težina (kg)','Weight (kg)'],volume_m3:['Zapremina (m³)','Volume (m³)'],pallets:['Broj paleta','Pallet count'],quantity_measure:['Količina / pakovanje','Quantity / packaging'],length_m:['Dužina (m)','Length (m)'],width_m:['Širina (m)','Width (m)'],height_m:['Visina (m)','Height (m)']};
+type Props = CargoReviewOptions & DocumentSources & { lang?: Language };
+type Row = Record<string, any>;
+const fields: Record<string, [string, string, string]> = {
+  goods_type: ['Vrsta robe', 'Goods description', 'Warenart'],
+  cargo_type: ['Tip tereta', 'Cargo type', 'Ladungsart'],
+  weight_kg: ['Težina (kg)', 'Weight (kg)', 'Gewicht (kg)'],
+  volume_m3: ['Zapremina (m³)', 'Volume (m³)', 'Volumen (m³)'],
+  pallets: ['Broj paleta', 'Pallet count', 'Palettenanzahl'],
+  quantity_measure: ['Količina / pakovanje', 'Quantity / packaging', 'Menge / Verpackung'],
+  length_m: ['Dužina (m)', 'Length (m)', 'Länge (m)'],
+  width_m: ['Širina (m)', 'Width (m)', 'Breite (m)'],
+  height_m: ['Visina (m)', 'Height (m)', 'Höhe (m)'],
+};
 
-export function CargoReviewPanel(props:{company?:number;order?:number;workspace?:number;portalOrder?:number;documentIntake?:boolean;lang?:Language;initialDocumentRole?:'ci'|'pl';onChange?:()=>void}) {
- const {lang}=useOpsCopy();
- return <OpsLanguage.Provider value={props.lang||lang}><CargoReviewContent {...props}/></OpsLanguage.Provider>;
+export function CargoReviewPanel(props: Props) {
+  const { lang } = useOpsCopy();
+  return <OpsLanguage.Provider value={props.lang || lang}><CargoReviewContent {...props} /></OpsLanguage.Provider>;
 }
-function CargoReviewContent({company,order,workspace,portalOrder,documentIntake=false,initialDocumentRole='ci',onChange}:{company?:number;order?:number;workspace?:number;portalOrder?:number;documentIntake?:boolean;initialDocumentRole?:'ci'|'pl';onChange?:()=>void}) {
- const {lang}=useOpsCopy(),regional=['bs','hr','sr'].includes(lang),c=(bs:string,en:string)=>regional?bs:en;
- const [data,setData]=useState<Row|null>(null),[actual,setActual]=useState<Row>({}),[total,setTotal]=useState(''),[basis,setBasis]=useState(''),[reason,setReason]=useState('');
- const [documentRole,setDocumentRole]=useState<'ci'|'pl'|'cmr'|'pod'|'other'>(initialDocumentRole);
- const [ci,setCi]=useState(''),[pl,setPl]=useState(''),[received,setReceived]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[expanded,setExpanded]=useState(false);
-  const recovery18=useFormRecovery({module:"orders",formKey:"CargoReviewContent",recordKey:String(order||workspace||portalOrder),companyId:company||undefined,submitPaths:[`^/transport-orders/${portalOrder||order}/(?:cargo-review|receive)$`,`^/shipment-workspaces/${workspace}/cargo-review$`]},{actual,total,basis,reason,documentRole,ci,pl,received},recovered=>{setActual((previous:any)=>restoreFormValue(previous,recovered.actual));setTotal((previous:any)=>restoreFormValue(previous,recovered.total));setBasis((previous:any)=>restoreFormValue(previous,recovered.basis));setReason((previous:any)=>restoreFormValue(previous,recovered.reason));setDocumentRole((previous:any)=>restoreFormValue(previous,recovered.documentRole));setCi((previous:any)=>restoreFormValue(previous,recovered.ci));setPl((previous:any)=>restoreFormValue(previous,recovered.pl));setReceived((previous:any)=>restoreFormValue(previous,recovered.received));},{active:true,scopeReady:true});
 
- const request=useCallback(async(body?:Row)=>{
-  if(portalOrder||(documentIntake&&order))return api.transportOrders.review(Number(portalOrder||order),body);
-  if(workspace)return api.shipmentWorkspaces.cargoReview(workspace,body);
-  if(!company||!order)throw new Error('Missing shipment reference.');
-  return body?api.accounting.send<Row>(company,`ops/orders/${order}/cargo-review`,body):api.accounting.get<Row>(company,`ops/orders/${order}/cargo-review`);
- },[company,order,workspace,portalOrder,documentIntake]);
- const apply=(next:Row)=>{setData(next);setActual(next.current||{});setTotal(next.agreed_total||'');const receipt=next.document_intake?.receipt;if(receipt?.document_ids){setCi(String(receipt.document_ids[0]));setPl(String(receipt.document_ids[1]));}};
- const load=useCallback(async()=>{setError('');try{apply((await request()).data);}catch(e){setError(e instanceof Error?e.message:String(e));}},[request]);
- useEffect(()=>{void load();},[load]);
- const run=async(action:string)=>{if(!data||busy)return;setBusy(true);setError('');try{
-  const body:Row={action,revision:data.revision,load_fingerprint:data.load_fingerprint,reason};
-  if(action==='report')Object.assign(body,{ci_document_id:Number(ci),pl_document_id:Number(pl),documents_received:received,actual:Object.fromEntries(Object.entries(actual).map(([key,value])=>[key,value===''?null:value])),proposed_total:total,pricing_basis:basis});
-  apply((await request(body)).data);setReason('');setReceived(false);setExpanded(false);onChange?.();
- }catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}};
- if(!data?.available)return error?<Notice tone="bad">{error}</Notice>:null;
- const review=data.review||{},pending=['pending_customer','rejected','review_required'].includes(review.status),docs:Row[]=data.documents||[];
- return <section className={`space-y-3 rounded-2xl border p-4 ${pending?'border-rose-300 bg-rose-50 dark:bg-rose-950/20':'border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900'}`}>
-  <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-bold">{documentIntake?c('Prijem i provjera dokumentacije','Receive and review documents'):c('Komercijalna faktura i pakirna lista · provjera robe i cijene','Commercial invoice and packing list · cargo and price review')}</h3><p className="text-xs text-slate-500">{c('Provjera prema dokumentima; izmjena ugovorenih uslova traži potvrdu kupca.','Review against the documents. Changes to agreed terms require customer acceptance.')}</p></div><Button type="button" size="sm" variant="outline" disabled={busy} onClick={()=>void load()}>{c('Osvježi','Refresh')}</Button></div>
-  {error&&<Notice tone="bad">{error}</Notice>}
-  {documentIntake&&<div className="space-y-3"><Notice tone={data.document_intake?.review_complete?'info':'warn'}>{data.document_intake?.review_complete?c('Dokumentacija je zaprimljena i provjerena.','Documents have been received and reviewed.'):data.document_intake?.receipt_valid?c('Prijem potvrđen. Slijedi provjera podataka i uslova.','Receipt confirmed. Review the cargo details and terms next.'):c('Kupac dostavlja komercijalnu fakturu i pakirnu listu. Odgovorna osoba zatim potvrđuje prijem i provjerava podatke.','The customer supplies the commercial invoice and packing list. The assigned operator then confirms receipt and reviews the data.')}</Notice>
-  {data.can_upload&&<><label className="grid gap-1 text-sm">{c('Vrsta dokumenta','Document type')}<select className={field} value={documentRole} onChange={e=>setDocumentRole(e.target.value as typeof documentRole)}>{[['ci','Commercial invoice (CI)'],['pl','Packing list (PL)'],['cmr','CMR'],['pod','POD'],['other',c('Ostalo','Other')]].map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><OrderDocumentPicker company={company||0} order={order||0} portalOrder={Number(portalOrder||order||data.order_id)} documentRole={documentRole} documents={docs} value={[]} selectable={false} onChange={()=>{}} onDocuments={documents=>{setData({...data,documents});void load();onChange?.();}} onBusy={setBusy} disabled={busy}/></>}
-  {!data.can_upload&&docs.length>0&&<div className="space-y-1">{docs.map(doc=><button key={doc.id} className="block text-sm text-sky-700 underline dark:text-sky-300" onClick={()=>void api.transportOrders.document(Number(portalOrder||order||data.order_id),doc.id,doc.name).catch(e=>setError(e.message))}>{doc.name}</button>)}</div>}
-  {data.can_receive&&!data.document_intake?.receipt_valid&&<><div className="grid gap-3 sm:grid-cols-2">{[['ci',c('Komercijalna faktura','Commercial invoice')],['pl',c('Pakirna lista','Packing list')]].map(([key,label])=><label className="grid gap-1 text-sm" key={key}>{label}<select className={field} value={key==='ci'?ci:pl} onChange={e=>key==='ci'?setCi(e.target.value):setPl(e.target.value)}><option value="">{c('Izaberi dokument','Select document')}</option>{docs.map(doc=><option key={doc.id} value={doc.id}>{doc.name}</option>)}</select></label>)}</div><Button size="sm" disabled={busy||!ci||!pl||ci===pl} onClick={async()=>{setBusy(true);setError('');try{await api.transportOrders.action(Number(portalOrder||order||data.order_id),'receive',{revision:data.intake_revision,ci_document_id:Number(ci),pl_document_id:Number(pl)});await load();onChange?.();}catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}}}>{c('Potvrdi prijem komercijalne fakture i pakirne liste','Confirm receipt of commercial invoice and packing list')}</Button></>}
-  </div>}
+function CargoReviewContent(props: Props) {
+  const { company, order, files, orderDocuments, source, documentIntake } = props;
+  const state = useCargoReview(props);
+  const { busy, error, data, load, expanded, setExpanded, reason, setReason, run } = state;
+  const c = useDocumentCopy();
+  const review = data?.review || {};
+  const { canReceive } = state;
+  const pending = ['pending_customer', 'rejected', 'review_required'].includes(review.status);
 
-  {pending&&<Notice tone="bad">{c('HITNO: nastavak operacija je blokiran do prihvatanja podataka i cijene.','URGENT: operations are on hold until the customer accepts the cargo data and price.')}{review.status==='rejected'&&` ${c('Kupac je odbio prijedlog; pružalac treba dostaviti novi.','The customer rejected the proposal. The provider must submit a revised proposal.')}`}</Notice>}
-  {data.agreed_total!=null&&<p className="text-sm">{c('Trenutno ugovoreno','Current agreed total')}: <strong>{data.agreed_total} {data.currency}</strong></p>}
-  {review.revision>0&&<div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 text-sm dark:border-slate-700 dark:bg-slate-900"><p className="font-semibold">{c('Prijedlog','Proposal')} #{review.revision} · {({pending_customer:c('Čeka kupca','Awaiting customer'),accepted:c('Prihvaćeno','Accepted'),rejected:c('Odbijeno','Rejected'),verified:c('Dokumenti odgovaraju','Documents match'),review_required:c('Dokazi izmijenjeni — ponovni pregled','Evidence changed — new review required')} as Row)[review.status]}</p>
-   <p>{c('Prethodna cijena → predložena ukupna cijena','Previous total → proposed total')}: <strong>{review.previous_total} → {review.proposed_total} {review.currency}</strong></p><p>{c('Osnov obračuna','Pricing basis')}: {review.pricing_basis}</p><p>{c('Razlog','Reason')}: {review.reason}</p>
-   {Object.entries(review.changes||{}).map(([key,change])=><p key={key}>{fields[key]?.[regional?0:1]||key}: <strong>{String((change as Row).before??'—')} → {String((change as Row).after??'—')}</strong></p>)}
-   <p className="text-xs text-slate-500">{c('Komercijalna faktura i pakirna lista · dokumenti','Commercial invoice and packing list · evidence')}: {(review.document_ids||[]).map((id:number)=>docs.find(doc=>Number(doc.id)===id)?.name||`#${id}`).join(' · ')}</p>
-   <p className="text-xs text-slate-500">{c('Prijavio korisnik','Reported by user')} #{review.reported_by} · {review.reported_at}{review.decided_by&&` · ${c('Odluka korisnika','Decision by user')} #${review.decided_by} · ${review.decided_at}`}</p>
-  </div>}
-  {data.can_confirm&&<div className="space-y-2"><label className="grid gap-1 text-sm">{c('Napomena uz odluku','Decision note')}<textarea className={field} value={reason} onChange={e=>setReason(e.target.value)}/></label><div className="flex flex-wrap gap-2"><Button type="button" disabled={busy||reason.trim().length<5} onClick={()=>void run('approve')}>{c('Prihvati podatke i ukupnu cijenu','Accept cargo data and total price')}</Button><Button type="button" variant="outline" disabled={busy||reason.trim().length<5} onClick={()=>void run('reject')}>{c('Odbij prijedlog','Reject proposal')}</Button></div></div>}
-  {data.can_report&&<><Button type="button" size="sm" variant="outline" disabled={busy} onClick={()=>setExpanded(!expanded)}>{c('Pregledaj komercijalnu fakturu i pakirnu listu ili predloži korekciju','Review commercial invoice and packing list or propose an amendment')}</Button>{expanded&&<div className="space-y-3">
-   {!documentIntake&&company&&order&&<OrderDocumentPicker company={company} order={order} documents={docs} value={[]} selectable={false} onChange={()=>{}} onDocuments={documents=>setData({...data,documents})} onBusy={setBusy} disabled={busy}/>}
-   <div className="grid gap-3 sm:grid-cols-2">{[['ci',c('Komercijalna faktura (CI)','Commercial invoice (CI)')],['pl',c('Pakirna lista (PL)','Packing list (PL)')]].map(([key,label])=><label key={key} className="grid gap-1 text-sm">{label}<select className={field} disabled={busy} value={key==='ci'?ci:pl} onChange={e=>key==='ci'?setCi(e.target.value):setPl(e.target.value)}><option value="">{c('Izaberi dokument','Select document')}</option>{docs.map(doc=><option key={doc.id} value={doc.id}>{doc.name}</option>)}</select></label>)}</div>
-   <p className="text-xs text-slate-500">{c('Unesite stvarne podatke iz komercijalne fakture i pakirne liste. Dokumenti se ne čitaju automatski.','Enter the actual cargo details from the commercial invoice and packing list. Documents are not read automatically.')}</p>
-   <div className="grid gap-3 sm:grid-cols-3">{Object.entries(fields).map(([key,labels])=><label key={key} className="grid gap-1 text-xs">{labels[regional?0:1]}<input className={field} disabled={busy} type={['goods_type','cargo_type','quantity_measure'].includes(key)?'text':'number'} min="0" step={key==='pallets'?'1':'any'} value={actual[key]??''} onChange={e=>setActual({...actual,[key]:e.target.value})}/></label>)}</div>
-   <div className="grid gap-3 sm:grid-cols-2"><label className="grid gap-1 text-sm">{c('Predložena ukupna cijena','Proposed total price')} ({data.currency})<input className={field} type="number" min="0.01" step="0.01" value={total} onChange={e=>setTotal(e.target.value)}/></label><label className="grid gap-1 text-sm">{c('Osnov obračuna / promjene cijene','Pricing basis / reason for the price change')}<input className={field} value={basis} onChange={e=>setBasis(e.target.value)} placeholder={c('npr. stvarna težina × ugovorena tarifa','e.g., actual weight × agreed rate')}/></label></div>
-   <label className="grid gap-1 text-sm">{c('Razlog provjere ili korekcije','Reason for the review or amendment')}<textarea className={field} value={reason} onChange={e=>setReason(e.target.value)}/></label>
-   <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={received} onChange={e=>setReceived(e.target.checked)}/>{c('Potvrđujem prijem i provjeru komercijalne fakture i pakirne liste.','I confirm that the commercial invoice and packing list have been received and reviewed.')}</label>
-   <Button type="button" disabled={busy||!received||!ci||!pl||ci===pl||reason.trim().length<5||basis.trim().length<3||Number(total)<=0} onClick={()=>void run('report')}>{c('Potvrdi provjeru / pošalji prijedlog kupcu','Confirm review / send proposal to customer')}</Button>
-  </div>}</>}
-  <p className="text-xs text-slate-500">{c('Izvorna ponuda ostaje u historiji. Prihvaćena korekcija mijenja ugovorenu cijenu posla; fakturisanje i knjiženje ostaju u Računovodstvu.','The original offer stays in the history. An accepted amendment changes the agreed job price; invoicing and posting remain in Accounting.')}</p>
- </section>;
+  return (
+    <>
+      {documentIntake && <IntakeDocuments state={state} company={company} order={order}
+        files={files} orderDocuments={orderDocuments} source={source} />}
+      {error && <Notice tone="bad">{error}</Notice>}
+      {data?.available && (
+        <Card className="@container/review min-w-0 shadow-none" contentClassName="space-y-3 p-3"
+          title={
+            <h3 className="flex items-center gap-2 font-bold">
+              <ClipboardCheck className="h-4 w-4 shrink-0 text-primary" />
+              {documentIntake ? c('Prijem i provjera', 'Receipt and review', 'Empfang und Prüfung')
+                : c('Provjera robe i cijene', 'Cargo and price review', 'Waren- und Preisprüfung')}
+            </h3>
+          }
+          headerAction={documentIntake ? <ReceiptStatus state={state} /> : (
+            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void load()}>
+              {c('Osvježi', 'Refresh', 'Aktualisieren')}
+            </Button>
+          )}
+        >
+          {pending && (
+            <Notice tone="bad">
+              {c('Operacije su zaustavljene do prihvatanja podataka i cijene.',
+                'Operations are on hold until the customer accepts the cargo data and price.',
+                'Die Abläufe sind bis zur Annahme der Angaben und des Preises ausgesetzt.')}
+              {review.status === 'rejected' && ' ' + c('Kupac je odbio prijedlog. Potreban je novi prijedlog.',
+                'The customer rejected the proposal. A revised proposal is required.',
+                'Der Kunde hat den Vorschlag abgelehnt. Ein neuer Vorschlag ist erforderlich.')}
+            </Notice>
+          )}
+          {documentIntake && <DocumentReceipt state={state} />}
+          {review.revision > 0 && <ReviewSummary review={review} docs={state.docs} />}
+          {(data.agreed_total != null || data.can_report || canReceive) && (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+              {data.agreed_total != null && (
+                <p>{c('Ugovorena cijena', 'Agreed total', 'Vereinbarter Preis')}
+                  <strong className="ml-2 text-sm text-slate-800 dark:text-white">{data.agreed_total} {data.currency}</strong>
+                </p>
+              )}
+              {canReceive && (
+                <Button type="button" size="sm" className="gap-1.5 shadow-none" disabled={busy || !state.validPair} onClick={() => void run('receive')}>
+                  <FileCheck2 className="h-4 w-4" />
+                  {c('Potvrdi prijem', 'Confirm receipt', 'Empfang bestätigen')}
+                </Button>
+              )}
+              {data.can_report && (
+                <Button type="button" size="sm" variant="outline" aria-expanded={expanded} disabled={busy} onClick={() => setExpanded(!expanded)}>
+                  {expanded ? c('Zatvori provjeru', 'Close review', 'Prüfung schließen')
+                    : c('Provjeri robu i cijenu', 'Review cargo and price', 'Waren und Preis prüfen')}
+                </Button>
+              )}
+            </div>
+          )}
+          {data.can_confirm && (
+            <div className="space-y-2">
+              <label className="block">
+                <Label>{c('Napomena uz odluku', 'Decision note', 'Anmerkung zur Entscheidung')}</Label>
+                <TextareaField value={reason} onChange={setReason} maxLength={2000} />
+              </label>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" disabled={busy || reason.trim().length < 5} onClick={() => void run('approve')}>
+                  {c('Prihvati podatke i ukupnu cijenu', 'Accept cargo data and total price', 'Angaben und Gesamtpreis akzeptieren')}
+                </Button>
+                <Button type="button" variant="outline" disabled={busy || reason.trim().length < 5} onClick={() => void run('reject')}>
+                  {c('Odbij prijedlog', 'Reject proposal', 'Vorschlag ablehnen')}
+                </Button>
+              </div>
+            </div>
+          )}
+          {data.can_report && expanded && <ReviewForm state={state} options={props} />}
+          {((data.can_report && expanded) || data.can_confirm || review.revision > 0) && (
+            <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">
+              {c('Kupac potvrđuje promjenu ugovorene cijene. Izvorna ponuda ostaje u historiji, a fakturisanje i knjiženje u Računovodstvu.',
+                'The customer must accept price changes. The original offer stays in the history. Invoicing and posting remain in Accounting.',
+                'Preisänderungen erfordern die Zustimmung des Kunden. Das ursprüngliche Angebot bleibt im Verlauf. Rechnungen und Buchungen bleiben in der Buchhaltung.')}
+            </p>
+          )}
+        </Card>
+      )}
+    </>
+  );
+}
+
+function ReviewSummary({ review, docs }: { review: Row; docs: Row[] }) {
+  const c = useDocumentCopy();
+  const statuses: Record<string, [StatusTone, string]> = {
+    pending_customer: ['warn', c('Čeka kupca', 'Awaiting customer', 'Wartet auf Kunden')],
+    accepted: ['ok', c('Prihvaćeno', 'Accepted', 'Akzeptiert')],
+    rejected: ['bad', c('Odbijeno', 'Rejected', 'Abgelehnt')],
+    verified: ['ok', c('Dokumenti odgovaraju', 'Documents match', 'Dokumente stimmen überein')],
+    review_required: ['warn', c('Ponoviti provjeru', 'Review again', 'Erneut prüfen')],
+  };
+  const status = statuses[review.status];
+  return (
+    <div className="space-y-1.5 text-sm [overflow-wrap:anywhere]">
+      <div className="flex flex-wrap items-center gap-2 font-semibold">
+        {c('Prijedlog', 'Proposal', 'Vorschlag')} #{review.revision}
+        {status && <StatusBadge tone={status[0]}>{status[1]}</StatusBadge>}
+      </div>
+      <p>{c('Prethodna i predložena cijena', 'Previous and proposed totals', 'Bisheriger und vorgeschlagener Preis')} · <strong>{review.previous_total} → {review.proposed_total} {review.currency}</strong></p>
+      <p>{c('Osnov obračuna', 'Pricing basis', 'Preisgrundlage')} · {review.pricing_basis}</p>
+      <p>{c('Razlog', 'Reason', 'Grund')} · {review.reason}</p>
+      {Object.entries<Row>(review.changes || {}).map(([key, change]) => (
+        <p key={key}>{fields[key] ? c(...fields[key]) : key} · <strong>{String(change.before ?? '—')} → {String(change.after ?? '—')}</strong></p>
+      ))}
+      <p className="text-xs text-slate-500">
+        {c('Dokazi', 'Evidence', 'Nachweise')} · {(review.document_ids || []).map((id: number) => docs.find(doc => Number(doc.id) === id)?.name || '#' + id).join(' · ')}
+      </p>
+      <p className="text-xs text-slate-500">
+        {c('Prijavio korisnik', 'Reported by user', 'Gemeldet von Benutzer')} #{review.reported_by} · {review.reported_at}
+        {review.decided_by && ` · ${c('Odluka korisnika', 'Decision by user', 'Entscheidung von Benutzer')} #${review.decided_by} · ${review.decided_at}`}
+      </p>
+    </div>
+  );
+}
+
+function ReviewForm({ state, options }: { state: CargoReviewState; options: CargoReviewOptions }) {
+  const { documentIntake, company, order } = options;
+  const { data, docs, busy, setBusy, actual, setActual, total, setTotal, basis, setBasis,
+    reason, setReason, received, setReceived, validPair, updateDocuments, run } = state;
+  const c = useDocumentCopy();
+  return (
+    <div className="space-y-3 border-t border-slate-100 pt-3 dark:border-slate-800">
+      {!documentIntake && company && order && (
+        <OrderDocumentPicker company={company} order={order} documents={docs} value={[]} selectable={false}
+          onChange={() => {}} onDocuments={updateDocuments} onBusy={setBusy} disabled={busy} />
+      )}
+      <EvidenceFields state={state} />
+      <p className="text-xs text-slate-500">
+        {c('Ručno unesite podatke iz komercijalne fakture i pakirne liste. Izmjena ugovorenih uslova traži potvrdu kupca.',
+          'Enter the actual invoice and packing list details manually. Changes to agreed terms require customer acceptance.',
+          'Angaben aus Handelsrechnung und Packliste manuell eingeben. Änderungen erfordern die Zustimmung des Kunden.')}
+      </p>
+      <div className="grid gap-3 @sm/review:grid-cols-2 @2xl/review:grid-cols-3">
+        {Object.entries(fields).map(([key, labels]) => (
+          <label key={key} className="min-w-0">
+            <Label>{c(...labels)}</Label>
+            <TextField disabled={busy} type={['goods_type', 'cargo_type', 'quantity_measure'].includes(key) ? 'text' : 'number'}
+              min="0" step={key === 'pallets' ? '1' : 'any'} value={actual[key] ?? ''}
+              onChange={event => setActual({ ...actual, [key]: event.target.value })} />
+          </label>
+        ))}
+      </div>
+      <div className="grid gap-3 @lg/review:grid-cols-2">
+        <label>
+          <Label>{c('Predložena ukupna cijena', 'Proposed total price', 'Vorgeschlagener Gesamtpreis')} ({data?.currency})</Label>
+          <TextField type="number" min="0.01" step="0.01" value={total} onChange={event => setTotal(event.target.value)} />
+        </label>
+        <label>
+          <Label>{c('Osnov obračuna / promjene cijene', 'Pricing basis / reason for the price change', 'Preisgrundlage / Änderungsgrund')}</Label>
+          <TextField value={basis} onChange={event => setBasis(event.target.value)}
+            placeholder={c('npr. stvarna težina × ugovorena tarifa', 'e.g., actual weight × agreed rate', 'z. B. Gewicht × vereinbarter Tarif')} />
+        </label>
+      </div>
+      <label className="block">
+        <Label>{c('Razlog provjere ili korekcije', 'Reason for the review or amendment', 'Grund für Prüfung oder Korrektur')}</Label>
+        <TextareaField value={reason} onChange={setReason} maxLength={2000} />
+      </label>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={received} onChange={event => setReceived(event.target.checked)} />
+        {c('Potvrđujem prijem i provjeru komercijalne fakture i pakirne liste.',
+          'I confirm that the commercial invoice and packing list have been received and reviewed.',
+          'Ich bestätige Empfang und Prüfung der Handelsrechnung und Packliste.')}
+      </label>
+      <Button type="button" disabled={busy || !received || !validPair || reason.trim().length < 5 || basis.trim().length < 3 || !(Number(total) > 0)}
+        onClick={() => void run('report')}>
+        {c('Potvrdi provjeru / pošalji prijedlog kupcu', 'Confirm review / send proposal to customer', 'Prüfung bestätigen / Vorschlag senden')}
+      </Button>
+    </div>
+  );
 }

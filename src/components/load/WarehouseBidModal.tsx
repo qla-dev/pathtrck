@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useWorkspace } from '../workspace/useWorkspace';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Boxes,
@@ -170,6 +171,7 @@ export const WarehouseBidModal = ({
   onClose,
   onSubmit,
 }: WarehouseBidModalProps) => {
+  const { companyId } = useWorkspace();
   const u = (key: string, fallback: string) => ui(lang, key, fallback);
   const [warehouses, setWarehouses] = useState<Array<Record<string, unknown>>>([]);
   const [addWarehouseOpen, setAddWarehouseOpen] = useState(false);
@@ -196,7 +198,7 @@ export const WarehouseBidModal = ({
     let active = true;
     (async () => {
       try {
-        const response = await api.warehouses.list({ per_page: 100 });
+        const response = await api.warehouses.list({ per_page: 100, company_id: readOnly ? undefined : companyId });
         if (!active) return;
         setWarehouses(readOnly
           ? response.data
@@ -206,7 +208,7 @@ export const WarehouseBidModal = ({
       }
     })();
     return () => { active = false; };
-  }, [open, readOnly, userId]);
+  }, [open, readOnly, userId, companyId]);
 
   // Existing bids can open with a warehouse already selected. Once that profile arrives, normalize
   // the draft exactly as an explicit warehouse selection would, without mutating read-only views.
@@ -712,6 +714,7 @@ export const WarehouseBidModal = ({
           </div>
 
           <AddWarehouseModal
+            companyId={companyId}
             open={addWarehouseOpen}
             lang={lang}
             onClose={() => setAddWarehouseOpen(false)}

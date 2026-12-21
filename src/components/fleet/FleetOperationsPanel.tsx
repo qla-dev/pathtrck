@@ -1,3 +1,4 @@
+import { useWorkspace } from '../workspace/useWorkspace';
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bell, ClipboardCheck, Plus } from 'lucide-react';
@@ -12,9 +13,12 @@ import { fleetCopy, fleetField as field, eventLabel, fleetEventText } from './fl
 import { HandoverVehiclePicker } from './HandoverVehiclePicker';
 
 export type FleetRow=Record<string,any>;
-export function useFleetScope(preferred?: number) {
+export function useFleetScope() {
+  const { companyId } = useWorkspace();
   const [companies, setCompanies] = useState<{ id: number; name: string }[]>([]);
-  const [company, setCompany] = useState(0);
+  // A vehicle detail can belong to an external fleet. The module itself follows the account.
+  const [recordCompany, setRecordCompany] = useState<number>();
+  const company = companies.find(row => row.id === (recordCompany ?? companyId))?.id ?? 0;
   const [companyContext, setCompanyContext] = useState<{ company: number; data: FleetRow } | null>(null);
   const [error, setError] = useState('');
 
@@ -23,11 +27,9 @@ export function useFleetScope(preferred?: number) {
     api.fleetOperations.companies().then(({ data }) => {
       if (!active) return;
       setCompanies(data);
-      const preferredCompany = data.find(row => row.id === preferred);
-      setCompany(preferredCompany?.id || data[0]?.id || 0);
     }).catch(error => { if (active) setError(error.message); });
     return () => { active = false; };
-  }, [preferred]);
+  }, []);
 
   const currentCompany = useRef(company);
   currentCompany.current = company;
@@ -51,7 +53,7 @@ export function useFleetScope(preferred?: number) {
   }, [company]);
 
   const context = companyContext?.company === company ? companyContext.data : null;
-  return { companies, company, setCompany, context, error, setError, refresh };
+  return { companies, company, setRecordCompany, context, error, setError, refresh };
 }
 
 export async function openFleetFile(company:number,file:FleetRow,legacy=false){

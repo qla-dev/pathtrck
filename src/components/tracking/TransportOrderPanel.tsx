@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { ClipboardCheck, FileText, ListChecks, Users, Route, CalendarClock } from 'lucide-react';
 import { useFormRecovery, restoreFormValue } from '../../hooks/useFormRecovery';
-import { api } from '../../services/api';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Notice } from '../ui/Notice';
@@ -32,7 +31,7 @@ const eventLabels: Record<string, string> = {
 
 export const transportOrderTabs = [
   { value: 'operations', label: 'Status pošiljke', icon: ClipboardCheck },
-  { value: 'documents', label: 'Dokumenti i radnje', icon: FileText },
+  { value: 'documents', label: 'Dokumenti', icon: FileText },
   { value: 'compliance', label: 'Transportne obaveze i operacije', icon: ListChecks },
   { value: 'participants', label: 'Učesnici', icon: Users },
   { value: 'flow', label: 'Dionice i posebne usluge', icon: Route },
@@ -52,6 +51,7 @@ export type ShipmentOrderTarget = {
 type Props = {
   company: number;
   detail: Row;
+  files?: Row[];
   members: Row[];
   busy: boolean;
   error: string;
@@ -65,7 +65,7 @@ type Props = {
   onOpenCrm?: (company: number, id: number) => void;
 };
 
-export function TransportOrderPanel({ company, detail, members, busy, error, section, setSection, statusContent, standaloneTabs, onBack, reload, act, onOpenCrm }: Props) {
+export function TransportOrderPanel({ company, detail, files, members, busy, error, section, setSection, statusContent, standaloneTabs, onBack, reload, act, onOpenCrm }: Props) {
   const { t } = useOpsCopy();
   const order = detail.order;
   const intake = order.intake;
@@ -73,7 +73,6 @@ export function TransportOrderPanel({ company, detail, members, busy, error, sec
   const editable = !['closed', 'cancelled'].includes(order.status);
   const [event, setEvent] = useState({ event_type: 'note', note: '' });
   const [reason, setReason] = useState('');
-  const [documentError, setDocumentError] = useState('');
   const [schedule, setSchedule] = useState({
     planned_start_at: order.planned_start_at?.slice(0, 10) || '',
     planned_end_at: order.planned_end_at?.slice(0, 10) || '',
@@ -91,33 +90,8 @@ export function TransportOrderPanel({ company, detail, members, busy, error, sec
     setSchedule(previous => restoreFormValue(previous, recovered.schedule));
   }, { active: true, scopeReady: Boolean(company) });
 
-  const download = async (doc: Row) => {
-    setDocumentError('');
-    try {
-      await api.transportOrders.document(order.id, doc.id, doc.name);
-    } catch (error) {
-      setDocumentError(error instanceof Error ? error.message : String(error));
-    }
-  };
-
-  return (
-    <Card
-      className="shadow-none"
-      title={
-        <div>
-          <p>{order.reference} &middot; {order.title}</p>
-          <p className="mt-1 text-xs font-normal text-slate-500">
-            {[order.customer_name, detail.workspace && `${t('Pošiljka')} ${detail.workspace.reference}`].filter(Boolean).join(' · ')}
-          </p>
-        </div>
-      }
-      headerAction={onBack && <Button size="sm" variant="outline" onClick={onBack}>{t('Zatvori')}</Button>}
-      contentClassName="space-y-4 p-3 sm:p-5"
-    >
-      {standaloneTabs && (
-        <Tabs value={section} onChange={setSection} label={t('Transportni nalog')}
-          items={transportOrderTabs.map(({ value, label, icon }) => ({ value, label: t(label), icon }))} />
-      )}
+  const content = (
+    <div className="min-w-0 space-y-3">
       {error && <Notice tone="bad">{error}</Notice>}
       {section === 'operations' && order.status === 'closed' && (
         <Card className="border-amber-300 shadow-none" contentClassName="space-y-3 p-4">
@@ -154,29 +128,25 @@ export function TransportOrderPanel({ company, detail, members, busy, error, sec
           </Button>
         </Notice>
       )}
-      {documentError && <Notice tone="bad">{documentError}</Notice>}
-      {section === 'documents' && (intake || detail.documents.length > 0) && (
-        <Card className="shadow-none" contentClassName="space-y-1 p-3 text-sm">
-          {intake && <>
-            <p>{t('Izvor')}: {t(sources[intake.source] || intake.source || '—')} &middot; {t(transportModes[intake.department] || detail.flow.transport_type)}</p>
-            {intake.external_reference && <p>{t('Eksterna referenca')}: {intake.external_reference}</p>}
-            {intake.route && <p>{intake.route.from} &rarr; {intake.route.to}</p>}
-            {intake.cargo && <p>{intake.cargo.goods_type} &middot; {intake.cargo.weight_kg || '—'} kg &middot; {intake.cargo.volume_m3 || '—'} m&sup3;</p>}
-            {intake.form_data && <IntakeShipmentSummary value={intake.form_data} />}
-          </>}
-          {detail.documents.map((doc: Row) => (
-            <p key={doc.id}>
-              {doc.role === 'cmr' && 'CMR · '}
-              <button type="button" className="cursor-pointer break-all text-sky-700 underline dark:text-sky-300" onClick={() => void download(doc)}>
-                {doc.name}
-              </button>
-            </p>
-          ))}
-        </Card>
+      {section === 'documents' && (
+        <CargoReviewPanel company={company} order={order.id} documentIntake onChange={reload}
+          files={files} orderDocuments={detail.documents}
+          source={intake && (
+            <div className="space-y-1 text-xs text-slate-500 [overflow-wrap:anywhere] dark:text-slate-400">
+              <p>{[
+                t(sources[intake.source] || intake.source || '—'),
+                t(transportModes[intake.department] || detail.flow?.transport_type || '—'),
+                intake.external_reference && `${t('Eksterna referenca')} ${intake.external_reference}`,
+              ].filter(Boolean).join(' · ')}</p>
+              {intake.route && <p>{intake.route.from} &rarr; {intake.route.to}</p>}
+              {intake.cargo && <p>{intake.cargo.goods_type} &middot; {intake.cargo.weight_kg || '—'} kg &middot; {intake.cargo.volume_m3 || '—'} m&sup3;</p>}
+              {intake.form_data && <IntakeShipmentSummary value={intake.form_data} />}
+            </div>
+          )}
+        />
       )}
 
       {section === 'operations' && (statusContent || <Notice tone="info"><OpsStatus status={order.status} /></Notice>)}
-      {section === 'documents' && <CargoReviewPanel company={company} order={order.id} documentIntake onChange={reload} />}
       {section === 'participants' && <SupplyChainAccess order={order.id} />}
       {section === 'flow' && !inquiry && (
         <TransportFlowPanel company={company} order={order.id} flow={detail.flow} settlement={detail.settlement}
@@ -187,51 +157,51 @@ export function TransportOrderPanel({ company, detail, members, busy, error, sec
           company={company} order={order.id} members={members} readOnly={!editable || inquiry} onChange={reload} />
       )}
       {section === 'events' && (
-        <div className="space-y-4">
-          <Card title={t('Operativni događaji')} className="shadow-none" contentClassName="p-0">
+        <Card title={t('Operativni događaji')} className="shadow-none" contentClassName="p-0">
             <RecordTable<Row> dense rows={detail.events} empty={t('Nema podataka.')} columns={[
               { key: 'occurred_at', header: t('Datum'), className: 'whitespace-nowrap' },
               { key: 'event_type', header: t('Događaj'), render: entry => t(eventLabels[entry.event_type] || entry.event_type) },
               { key: 'note', header: t('Napomena') },
             ]} />
-          </Card>
-          {editable && !inquiry && (
-            <div className="grid items-end gap-3 sm:grid-cols-2">
-              <div><Label>{t('Događaj')}</Label>
-                <SelectField aria-label={t('Događaj')} value={event.event_type}
-                  onChange={e => setEvent({ ...event, event_type: e.target.value })}>
-                  {Object.entries(eventLabels).filter(([key]) => key !== 'booked').map(([key, label]) => (
-                    <option key={key} value={key}>{t(label)}</option>
-                  ))}
-                </SelectField>
+          <div className="space-y-3 border-t border-slate-100 p-3 dark:border-slate-800">
+            {editable && !inquiry && (
+              <div className="grid items-end gap-3 sm:grid-cols-2">
+                <div><Label>{t('Događaj')}</Label>
+                  <SelectField aria-label={t('Događaj')} value={event.event_type}
+                    onChange={e => setEvent({ ...event, event_type: e.target.value })}>
+                    {Object.entries(eventLabels).filter(([key]) => key !== 'booked').map(([key, label]) => (
+                      <option key={key} value={key}>{t(label)}</option>
+                    ))}
+                  </SelectField>
+                </div>
+                <label><Label>{t('Napomena')}</Label>
+                  <TextField value={event.note} onChange={e => setEvent({ ...event, note: e.target.value })} />
+                </label>
+                <Button className="justify-self-start" disabled={busy} onClick={() => act('/events', event)}>
+                  {t('Sačuvaj događaj')}
+                </Button>
               </div>
-              <label><Label>{t('Napomena')}</Label>
-                <TextField value={event.note} onChange={e => setEvent({ ...event, note: e.target.value })} />
+            )}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label><Label>{t('Planirani početak')}</Label>
+                <TextField type="date" value={schedule.planned_start_at} disabled={!editable || inquiry}
+                  onChange={e => setSchedule({ ...schedule, planned_start_at: e.target.value })} />
               </label>
-              <Button className="justify-self-start" disabled={busy} onClick={() => act('/events', event)}>
-                {t('Sačuvaj događaj')}
-              </Button>
+              <label><Label>{t('Planirani završetak')}</Label>
+                <TextField type="date" value={schedule.planned_end_at} disabled={!editable || inquiry}
+                  onChange={e => setSchedule({ ...schedule, planned_end_at: e.target.value })} />
+              </label>
             </div>
-          )}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label><Label>{t('Planirani početak')}</Label>
-              <TextField type="date" value={schedule.planned_start_at} disabled={!editable || inquiry}
-                onChange={e => setSchedule({ ...schedule, planned_start_at: e.target.value })} />
-            </label>
-            <label><Label>{t('Planirani završetak')}</Label>
-              <TextField type="date" value={schedule.planned_end_at} disabled={!editable || inquiry}
-                onChange={e => setSchedule({ ...schedule, planned_end_at: e.target.value })} />
-            </label>
+            {editable && !inquiry && (
+              <Button disabled={busy} onClick={() => act('', {
+                planned_start_at: schedule.planned_start_at || null,
+                planned_end_at: schedule.planned_end_at || null,
+              }, 'PATCH')}>
+                {t('Sačuvaj raspored')}
+              </Button>
+            )}
           </div>
-          {editable && !inquiry && (
-            <Button disabled={busy} onClick={() => act('', {
-              planned_start_at: schedule.planned_start_at || null,
-              planned_end_at: schedule.planned_end_at || null,
-            }, 'PATCH')}>
-              {t('Sačuvaj raspored')}
-            </Button>
-          )}
-        </div>
+        </Card>
       )}
       {section === 'operations' && editable && !inquiry && (
         <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-800">
@@ -239,6 +209,28 @@ export function TransportOrderPanel({ company, detail, members, busy, error, sec
           <Button size="sm" disabled={busy || !detail.settlement.can_finish} onClick={() => act('/close', {})}>{t('Završi nalog')}</Button>
         </div>
       )}
+    </div>
+  );
+
+  if (!standaloneTabs) return content;
+
+  return (
+    <Card
+      className="shadow-none"
+      title={
+        <div>
+          <p>{order.reference} &middot; {order.title}</p>
+          <p className="mt-1 text-xs font-normal text-slate-500">
+            {[order.customer_name, detail.workspace && `${t('Pošiljka')} ${detail.workspace.reference}`].filter(Boolean).join(' · ')}
+          </p>
+        </div>
+      }
+      headerAction={onBack && <Button size="sm" variant="outline" onClick={onBack}>{t('Zatvori')}</Button>}
+      contentClassName="space-y-4 p-3 sm:p-5"
+    >
+      <Tabs value={section} onChange={setSection} label={t('Transportni nalog')}
+          items={transportOrderTabs.map(({ value, label, icon }) => ({ value, label: t(label), icon }))} />
+      {content}
     </Card>
   );
 }

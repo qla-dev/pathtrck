@@ -58,7 +58,7 @@ type Props = {
   warehouses: OwnedWarehouse[]; warehouseId: string; onWarehouse: (warehouse: OwnedWarehouse) => void;
   vehicles: PublishVehicle[]; vehicleId: string; onVehicle: (id: string) => void;
   loading: boolean; resourceError: boolean; onRetry: () => void;
-  onCreateWarehouse: () => void; onCreateVehicle: () => void;
+  onCreateWarehouse: () => void; onCreateVehicle?: () => void;
   busy: boolean; locked?: boolean; error: string; onClose: () => void; onConfirm: () => void;
 };
 
@@ -113,7 +113,7 @@ export const PublishPropery = (props: Props) => {
             !props.loading && !props.resourceError && !props.warehouses.length ? { label: text.createWarehouse, onClick: props.onCreateWarehouse } : undefined)}
           {props.destination === 'warehouse' && <Select aria-label={text.chooseWarehouse} value={props.warehouseId} disabled={props.busy || props.locked} onChange={event => { const warehouse = props.warehouses.find(w => String(w.id) === event.target.value); if (warehouse) props.onWarehouse(warehouse); }}><option value="">{text.chooseWarehouse}</option>{props.warehouses.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</Select>}
           {option('tracking', text.tracking, props.storage ? text.storageTracking : props.vehicles.length ? text.trackingHint : text.noFleet, Radar, props.storage || props.loading || props.resourceError || !props.vehicles.length,
-            !props.storage && !props.loading && !props.resourceError && !props.vehicles.length ? { label: text.createVehicle, onClick: props.onCreateVehicle } : undefined)}
+            props.onCreateVehicle && !props.storage && !props.loading && !props.resourceError && !props.vehicles.length ? { label: text.createVehicle, onClick: props.onCreateVehicle } : undefined)}
           {props.destination === 'tracking' && <Select aria-label={text.chooseVehicle} value={props.vehicleId} disabled={props.busy} onChange={event => props.onVehicle(event.target.value)}><option value="">{text.chooseVehicle}</option>{props.vehicles.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}</Select>}
         </div>
         {props.loading && <p role="status" className="text-xs text-slate-500">{text.loading}</p>}

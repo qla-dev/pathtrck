@@ -1,5 +1,6 @@
 import { HeaderButton } from '../ui/HeaderButton';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useWorkspace } from '../workspace/useWorkspace';
+import { useMemo, useState, type ReactNode } from 'react';
 import { ArrowDownToLine, Banknote, CheckCircle2, CircleDollarSign, Clock3, Eye, FilePlus2, Loader2, Plus, Printer, ReceiptText, Search, ShieldCheck, TriangleAlert, Upload, WalletCards, X } from 'lucide-react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
@@ -10,7 +11,7 @@ import { Card } from '../ui/Card';
 import { PageHeader } from '../ui/PageHeader';
 import { DataTable } from '../ui/DataTable';
 import { InlineDataState } from '../ui/InlineDataState';
-import { api, type ApiUser } from '../../services/api';
+import { api } from '../../services/api';
 import { useApiList } from '../../hooks/useApiList';
 import { ARCHIVE, DocumentUploadCard } from './LoadDocumentsPanel';
 import { LoadSelect, type LoadSelectOption } from '../load/LoadSelect';
@@ -75,10 +76,12 @@ const FinanceModal = ({ title, subtitle, onClose, children }: { title: string; s
 
 export const FinanceView = ({ lang, onOpenAccounting }: { lang: Language; onOpenAccounting?: () => void }) => {
   const copy = COPY[lang === 'bs' || lang === 'de' ? lang : lang === 'hr' || lang === 'sr' ? 'bs' : 'en'];
-  const result = useApiList(api.invoices.list, { per_page: 500 });
-  const loadsResult = useApiList(api.loads.list, { per_page: 500 });
+  const { user, companyId, displayName } = useWorkspace();
+  const isElevatedAdmin = user?.role?.name === 'superadmin' || user?.role?.name === 'master';
+  const selectedCompany = isElevatedAdmin ? undefined : companyId;
+  const result = useApiList(api.invoices.list, { per_page: 500, company_id: selectedCompany });
+  const loadsResult = useApiList(api.loads.list, { per_page: 500, profile_company_id: selectedCompany });
   const invoiceDocuments = useApiList(api.documents.list, { type: 'INVOICE', per_page: 500 });
-  const [user, setUser] = useState<ApiUser | null>(null);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<'All' | InvoiceStatus>('All');
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -89,11 +92,8 @@ export const FinanceView = ({ lang, onOpenAccounting }: { lang: Language; onOpen
   const [invoiceLoading, setInvoiceLoading] = useState(false);
   const [actionError, setActionError] = useState('');
 
-  useEffect(() => { void api.auth.me().then(setUser); }, []);
-  const isElevatedAdmin = user?.role?.name === 'superadmin' || user?.role?.name === 'master';
-  const companyIds = useMemo(() => new Set((user?.companies || []).map((company) => Number(company.id))), [user?.companies]);
-  const scopedInvoiceRows = useMemo(() => isElevatedAdmin ? result.items : result.items.filter((row) => companyIds.has(Number(row.company_id))), [companyIds, isElevatedAdmin, result.items]);
-  const scopedLoadRows = useMemo(() => isElevatedAdmin ? loadsResult.items : loadsResult.items.filter((row) => companyIds.has(Number(row.company_id))), [companyIds, isElevatedAdmin, loadsResult.items]);
+  const scopedInvoiceRows = useMemo(() => isElevatedAdmin ? result.items : result.items.filter((row) => companyId === Number(row.company_id)), [companyId, isElevatedAdmin, result.items]);
+  const scopedLoadRows = useMemo(() => isElevatedAdmin ? loadsResult.items : loadsResult.items.filter((row) => companyId === Number(row.company_id)), [companyId, isElevatedAdmin, loadsResult.items]);
 
   const invoices = useMemo<Invoice[]>(() => scopedInvoiceRows.map((row) => {
     const load = (row.freight_load || {}) as Record<string, unknown>;
@@ -119,7 +119,7 @@ export const FinanceView = ({ lang, onOpenAccounting }: { lang: Language; onOpen
   const currencyTotals = (rows: Invoice[], getAmount: (invoice: Invoice) => number = i => i.amount) => { const totals: Record<string, number> = {}; rows.forEach(i => { totals[i.currency] = (totals[i.currency] || 0) + getAmount(i); }); return Object.entries(totals).map(([currency, amount]) => formatMoney(amount, currency, lang)).join(' / ') || formatMoney(0, 'EUR', lang); };
   const loadOptions = useMemo<LoadSelectOption[]>(() => scopedLoadRows.map((load) => { const stops = Array.isArray(load.stops) ? load.stops as Array<Record<string, unknown>> : []; const route = [stops[0]?.city, stops.at(-1)?.city].filter(Boolean).map(String).join(' → '); return { id: String(load.id), label: `${String(load.public_id || load.title || `Load ${load.id}`)}${route ? ` · ${route}` : ''}` }; }), [scopedLoadRows]);
   const scopedLoadIds = useMemo(() => new Set(scopedLoadRows.map((load) => Number(load.id))), [scopedLoadRows]);
-  const uploadedInvoiceCount = isElevatedAdmin ? invoiceDocuments.total : invoiceDocuments.items.filter((document) => scopedLoadIds.has(Number(document.load_id)) || Number(document.uploaded_by_user_id) === Number(user?.id)).length;
+  const uploadedInvoiceCount = isElevatedAdmin ? invoiceDocuments.total : invoiceDocuments.items.filter((document) => scopedLoadIds.has(Number(document.load_id)) || companyId === Number(document.company_id)).length;
   const cashFlowData = useMemo(() => Array.from({ length: 30 }, (_, offset) => { const date = new Date(); date.setHours(0, 0, 0, 0); date.setDate(date.getDate() - (29 - offset)); const key = date.toISOString().slice(0, 10); return { key, day: date.toLocaleDateString(dateLocale(lang), { day: '2-digit', month: '2-digit' }), value: activeInvoices.reduce((sum, invoice) => sum + (invoice.accountingManaged ? invoice.paymentActivity.filter(p => p.date === key && p.currency === 'EUR').reduce((total, p) => total + (p.direction === 'incoming' ? p.amount : -p.amount), 0) : invoice.currency === 'EUR' && invoice.paidRaw.slice(0, 10) === key ? invoice.amount : 0), 0) }; }), [lang, activeInvoices]);
   const cashFlow = cashFlowData.reduce((total, day) => total + day.value, 0);
 
@@ -137,7 +137,7 @@ export const FinanceView = ({ lang, onOpenAccounting }: { lang: Language; onOpen
   ];
 
   return <div className="space-y-3">
-    <PageHeader icon={CircleDollarSign} title={copy.title} subtitle={copy.subtitle} badge={<span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400"><ShieldCheck className="h-3.5 w-3.5" />{copy.access}</span>} actions={<>{onOpenAccounting && <HeaderButton variant="outline" onClick={onOpenAccounting}>{accountingText(lang, 'title')}</HeaderButton>}<HeaderButton variant="outline" onClick={() => { setActionError(''); setUploadOpen(true); }}><Upload />{copy.uploadInvoice}</HeaderButton><HeaderButton onClick={showGenerator}><Plus />{copy.newInvoice}</HeaderButton></>} stats={metrics} />
+    <PageHeader icon={CircleDollarSign} title={copy.title} subtitle={isElevatedAdmin ? copy.subtitle : `${displayName} · ${copy.subtitle}`} badge={<span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400"><ShieldCheck className="h-3.5 w-3.5" />{copy.access}</span>} actions={<>{onOpenAccounting && <HeaderButton variant="outline" onClick={onOpenAccounting}>{accountingText(lang, 'title')}</HeaderButton>}<HeaderButton variant="outline" onClick={() => { setActionError(''); setUploadOpen(true); }}><Upload />{copy.uploadInvoice}</HeaderButton><HeaderButton onClick={showGenerator}><Plus />{copy.newInvoice}</HeaderButton></>} stats={metrics} />
 
     <section className="grid gap-3 xl:grid-cols-12">
       <Card className="shadow-none xl:col-span-7" contentClassName="flex h-full flex-col"><p className="text-sm font-black text-slate-900 dark:text-white">{copy.quick}</p><div className="mt-3 grid gap-3 md:grid-cols-3">

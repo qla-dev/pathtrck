@@ -1,11 +1,11 @@
 import { HeaderButton } from '../ui/HeaderButton';
+import { workspaceText } from '../workspace/workspaceCopy';
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { useMemo, useState } from 'react';
-import { BookCheck, BookOpen, Building2, Clock3, FilePlus2, HandCoins, Plus, ReceiptText, RefreshCw, ShieldCheck, Truck, WalletCards } from 'lucide-react';
+import { BookCheck, BookOpen, Clock3, FilePlus2, HandCoins, Plus, ReceiptText, RefreshCw, ShieldCheck, Truck, WalletCards } from 'lucide-react';
 
 import type { Language } from '../../types';
 import { Card } from '../ui/Card';
-import { IconSelect } from '../ui/IconSelect';
 import { InlineDataState } from '../ui/InlineDataState';
 import { Notice } from '../ui/Notice';
 import { PageHeader, type PageHeaderStat } from '../ui/PageHeader';
@@ -26,7 +26,7 @@ const sumBy = (rows: Row[], pick: (r: Row) => unknown) => Object.entries(rows.re
 export function AccountingView({ lang, mode = 'accounting' }: { lang: Language; mode?: 'accounting' | 'pos' }) {
   const pos = mode === 'pos';
   const acc = useAccounting(lang);
-  const { t, companies, company, setCompany, context, data, loading, busy, error, can, run, refresh, send } = acc;
+  const { t, company, displayName, context, data, loading, busy, error, can, run, refresh, send } = acc;
   const [tab, setTab] = useState(pos ? 'outgoing' : 'incoming');
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [formName, setFormName] = useState(''); const [form, setForm] = useState<Row>({});
@@ -77,8 +77,6 @@ export function AccountingView({ lang, mode = 'accounting' }: { lang: Language; 
   const invoiceTab = ['incoming', 'outgoing'].includes(activeTab);
   const canCreate = invoiceTab && can('prepare') && context?.configured;
   const actions = <>
-    {companies.length > 1 && <div className="w-56"><IconSelect value={String(company)} onChange={v => { setCompany(Number(v)); setSelectedId(null); }} icon={Building2} ariaLabel={t('company')} placeholder={t('company')} disabled={busy}
-      options={companies.map(c => ({ value: String(c.id), label: c.personal ? t('personalWorkspace') : c.name, icon: Building2 }))} /></div>}
     <HeaderButton iconOnly variant="outline" disabled={busy || !company} onClick={() => void run(refresh)} aria-label={t('refresh')}><RefreshCw /></HeaderButton>
     {canCreate && activeTab === 'outgoing' && <HeaderButton variant="outline" onClick={() => openForm('fromJob')}><Truck />{t('fromJob')}</HeaderButton>}
     {canCreate && <HeaderButton onClick={() => pos ? setTerminal(true) : editInvoice()}>{pos ? <Plus /> : <FilePlus2 />}{t(pos ? 'newReceipt' : 'newIncoming')}</HeaderButton>}
@@ -86,7 +84,7 @@ export function AccountingView({ lang, mode = 'accounting' }: { lang: Language; 
 
   const panelProps = { acc, openForm };
   return <div className="space-y-3">
-    <PageHeader icon={pos ? ReceiptText : BookOpen} tone={pos ? 'violet' : 'emerald'} title={t(pos ? 'smartPos' : 'title')} subtitle={context?.company?.name ? `${context.company.name} · ${t(pos ? (context.personal ? 'pos_personal_subtitle' : 'smartPosSubtitle') : 'subtitle')}` : t(pos ? 'smartPosSubtitle' : 'subtitle')}
+    <PageHeader icon={pos ? ReceiptText : BookOpen} tone={pos ? 'violet' : 'emerald'} title={t(pos ? 'smartPos' : 'title')} subtitle={displayName ? `${displayName} · ${t(pos ? (context?.personal ? 'pos_personal_subtitle' : 'smartPosSubtitle') : 'subtitle')}` : t(pos ? 'smartPosSubtitle' : 'subtitle')}
       badge={context?.personal
         ? (pos && <StatusBadge tone="muted">{t('pos_device_unavailable')}</StatusBadge>)
         : context && <StatusBadge tone="ok" icon={ShieldCheck}>{context.abilities.length} {t('permissions')}</StatusBadge>}
@@ -97,7 +95,9 @@ export function AccountingView({ lang, mode = 'accounting' }: { lang: Language; 
     {loading ? <Card className="shadow-none" contentClassName="p-0"><InlineDataState loading empty="" /></Card>
       : !company ? null
       : <>
-        {!can('view') && !(pos && can('pos')) && <Notice tone="warn">{t('noAccess')}</Notice>}
+        {context && !can('view') && !(pos && can('pos')) && <Notice tone="warn">
+          {context.can_manage_permissions ? t('noAccess') : workspaceText(lang, 'requestAccess')}
+        </Notice>}
         {can('view') && !context?.configured && activeTab !== 'catalog' && <NotConfigured {...panelProps} />}
         {activeTab === 'catalog' && can('view') &&
           <CatalogPanel key={company} company={company} t={t} canEdit={can('prepare') || can('setup')} personal={context?.personal} />}

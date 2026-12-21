@@ -32,7 +32,7 @@ export function TrackingLoadsTable({ lang, rows, loading, onOpen }: {
       </StatusBadge> },
   ];
   return <Card className="mt-3 shadow-none" contentClassName="p-0">
-    <RecordTable columns={columns} rows={rows} loading={loading} minWidth="min-w-[1008px] table-fixed [&_th]:truncate"
+    <RecordTable stickyHeader columns={columns} rows={rows} loading={loading} minWidth="min-w-[1008px] table-fixed [&_th]:truncate"
       empty={t('tracking.noPackagesFound', 'No tracking items found for this filter.')} onRowClick={row => onOpen(row.id)} />
   </Card>;
 }

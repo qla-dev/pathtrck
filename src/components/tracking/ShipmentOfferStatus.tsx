@@ -44,7 +44,7 @@ export const ShipmentOfferStatus = ({ workspace, lang, onUpdated }: Props) => {
   };
 
   return (
-    <div className="flex min-w-0 items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 px-2.5 py-1.5">
+    <div className="flex min-w-0 items-center gap-2 rounded-2xl border border-primary/20 bg-primary/5 px-2.5 py-1.5">
       <label htmlFor={`offer-status-${workspace.id}`} className="shrink-0 text-[10px] font-black uppercase tracking-wider text-primary">
         {text.offerStatus}
       </label>
@@ -53,7 +53,7 @@ export const ShipmentOfferStatus = ({ workspace, lang, onUpdated }: Props) => {
         value={String(acceptedOffer.status || 'accepted')}
         disabled={saving}
         onChange={(event) => void updateStatus(event.target.value)}
-        className="h-9 min-w-0 flex-1 cursor-pointer rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold text-slate-800 outline-none focus:border-primary disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+        className="h-9 min-w-0 flex-1 cursor-pointer rounded-xl border border-slate-200 bg-white px-2 text-xs font-bold text-slate-800 outline-none focus:border-primary disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
       >
         {!statuses.includes(String(acceptedOffer.status)) && (
           <option value={String(acceptedOffer.status || 'accepted')}>{titleCase(acceptedOffer.status || 'accepted')}</option>

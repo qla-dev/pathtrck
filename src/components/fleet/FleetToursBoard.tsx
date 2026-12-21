@@ -19,12 +19,12 @@ import { FleetToursMap } from './FleetToursMap';
 import { TourImport } from './TourImport';
 import { TourLoadEditor } from './TourLoadEditor';
 
-export function FleetToursBoard({ lang, preferredCompany, layout = 'table', toolbar, onOpenLoad }: {
-  lang: Language; preferredCompany?: number; layout?: 'table' | 'list' | 'grid' | 'map'; toolbar?: ReactNode;
+export function FleetToursBoard({ lang, layout = 'table', toolbar, onOpenLoad }: {
+  lang: Language; layout?: 'table' | 'list' | 'grid' | 'map'; toolbar?: ReactNode;
   onOpenLoad?: (id: string) => void;
 }) {
   const t = fleetCopy(lang);
-  const scope = useFleetScope(preferredCompany);
+  const scope = useFleetScope();
   const { company, context } = scope;
   const [filters, setFilters] = useState({ from: todayLocal(), to: todayLocal(), depot_id: '', partner: '', status: '', search: '' });
   const [page, setPage] = useState(1);
@@ -130,11 +130,7 @@ export function FleetToursBoard({ lang, preferredCompany, layout = 'table', tool
     {toolbar}
     {scope.error && !editing && !reopening && <Notice tone="bad">{scope.error}</Notice>}
     <Card className="shadow-none">
-      <div className="grid gap-2 sm:grid-cols-3 xl:grid-cols-7">
-        {scope.companies.length > 1 && <label><Label>{t('Kompanija')}</Label>
-          <SelectField aria-label={t('Kompanija')} value={company} onChange={e => scope.setCompany(Number(e.target.value))}>
-            {scope.companies.map(row => <option value={row.id} key={row.id}>{row.name}</option>)}
-          </SelectField></label>}
+      <div className="grid gap-2 sm:grid-cols-3 xl:grid-cols-6">
         <label><Label>{t('Od')}</Label><TextField type="date" value={filters.from} onChange={e => filter('from', e.target.value)} /></label>
         <label><Label>{t('Do')}</Label><TextField type="date" value={filters.to} onChange={e => filter('to', e.target.value)} /></label>
         <label><Label>{t('Depo i grad')}</Label>

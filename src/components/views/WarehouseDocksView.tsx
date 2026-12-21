@@ -1,3 +1,4 @@
+import { useWorkspace } from '../workspace/useWorkspace';
 import { HeaderButton } from '../ui/HeaderButton';
 import { useEffect, useMemo, useState } from 'react';
 import Flatpickr from 'react-flatpickr';
@@ -105,6 +106,7 @@ const DockMovementsSkeleton = ({ layout }: { layout: 'list' | 'grid' }) => (
  */
 export const WarehouseDocksView = ({ lang, onReceiveGoods, onOpenLoad, refreshSignal = 0 }: { lang: Language; onReceiveGoods?: () => void; onOpenLoad?: (movement: DockMovement) => void; refreshSignal?: number }) => {
   const u = (key: string, fallback: string) => ui(lang, key, fallback);
+  const { companyId, displayName } = useWorkspace();
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [direction, setDirection] = useState<'all' | Direction>('all');
@@ -115,6 +117,7 @@ export const WarehouseDocksView = ({ lang, onReceiveGoods, onOpenLoad, refreshSi
   // the card shows at a glance where the table makes you track across columns for it.
   const [layout, setLayout] = useState<'list' | 'grid'>('grid');
   const movementsResult = useApiList(api.warehouseMovements.list, {
+    company_id: companyId,
     per_page: 200,
     date_from: dateFrom || undefined,
     date_to: dateTo || undefined,
@@ -130,7 +133,7 @@ export const WarehouseDocksView = ({ lang, onReceiveGoods, onOpenLoad, refreshSi
   const [facilities, setFacilities] = useState<Array<{ id: string; name: string }>>([]);
   useEffect(() => {
     let cancelled = false;
-    void api.warehouses.list({ per_page: 200 })
+    void api.warehouses.list({ per_page: 200, company_id: companyId })
       .then((response) => {
         if (cancelled) return;
         setFacilities(response.data.map((row) => ({ id: String(row.id), name: String(row.name || `#${row.id}`) })));
@@ -141,7 +144,7 @@ export const WarehouseDocksView = ({ lang, onReceiveGoods, onOpenLoad, refreshSi
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [companyId]);
 
   const movements = useMemo<DockMovement[]>(() => movementsResult.items.map((row) => {
     const warehouse = (row.warehouse || {}) as Record<string, unknown>;
@@ -272,7 +275,7 @@ export const WarehouseDocksView = ({ lang, onReceiveGoods, onOpenLoad, refreshSi
       <PageHeader
         icon={ArrowDownToLine}
         title={u('nav.myDocks', 'My docks')}
-        subtitle={u('warehouseDocks.subtitle', 'Everything booked in and out of your docks.')}
+        subtitle={companyId ? displayName : u('warehouseDocks.subtitle', 'Everything booked in and out of your docks.')}
         actions={onReceiveGoods && (
           <HeaderButton onClick={onReceiveGoods}>
             <Plus />
