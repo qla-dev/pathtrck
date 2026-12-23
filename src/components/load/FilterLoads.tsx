@@ -193,12 +193,14 @@ const StorageDatePicker = ({
   value,
   onChange,
   lang,
+  placeholder = 'dd.mm.yyyy',
   minDate,
   maxDate,
 }: {
   value: string;
   onChange?: (value: string) => void;
   lang: Language;
+  placeholder?: string;
   minDate?: string;
   maxDate?: string;
 }) => (
@@ -217,7 +219,7 @@ const StorageDatePicker = ({
         maxDate,
       }}
       onChange={(_, dateStr) => onChange?.(dateStr)}
-      placeholder="dd.mm.yyyy"
+      placeholder={placeholder}
       className="h-9 w-full cursor-pointer rounded-lg border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-700 outline-none transition-colors focus:border-primary focus:ring-1 focus:ring-primary/30 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
     />
   </span>
@@ -806,12 +808,10 @@ export const FilterLoads = (props: FilterLoadsProps) => {
     <div className="w-full min-w-0 space-y-2">
       <div className="grid grid-cols-2 items-end gap-2 lg:flex [&_input]:placeholder:text-xs">
         <label className="col-span-2 block min-w-0 flex-1">
-          <span className="mb-2 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
-            {u('feed.filterBar.trackingNumber', 'Tracking number')}
-          </span>
-          <div className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/30 dark:border-slate-700 dark:bg-slate-950">
+          <div className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 transition-colors focus-within:border-primary dark:border-slate-700 dark:bg-slate-950">
             <Hash className="h-4 w-4 shrink-0 text-slate-400" />
             <input
+              aria-label={u('feed.filterBar.trackingNumber', 'Tracking number')}
               value={trackingSearch}
               onChange={(event) => onTrackingSearchChange(event.target.value)}
               placeholder={u('feed.filterBar.searchTrackingNumber', 'Search FB tracking number...')}
@@ -820,17 +820,15 @@ export const FilterLoads = (props: FilterLoadsProps) => {
           </div>
         </label>
 
-        <label ref={startFieldRef} className={cn("relative block min-w-0 flex-1", variant === "storage" && "col-span-2")}>
-          <span className="mb-2 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
-            {variant === 'storage' ? u('feed.storage.location', 'Warehouse location') : u('feed.filterBar.pickup', 'Pickup')}
-          </span>
-          <div className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/30 dark:border-slate-700 dark:bg-slate-950">
+        <label ref={startFieldRef} className={cn('relative col-span-2 block min-w-0 flex-1', variant === 'transport' && 'sm:col-span-1')}>
+          <div className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 transition-colors focus-within:border-primary dark:border-slate-700 dark:bg-slate-950">
             <Search className="h-4 w-4 shrink-0 text-slate-400" />
             <input
+              aria-label={variant === 'storage' ? u('feed.storage.location', 'Warehouse location') : u('feed.filterBar.pickup', 'Pickup')}
               value={startLocation}
               onChange={(event) => onStartLocationChange(event.target.value)}
               onFocus={startSearch.open}
-              placeholder={variant === 'storage' ? u('feed.storage.searchLocation', 'Search warehouse location...') : u('feed.filterBar.searchCity', 'Search city...')}
+              placeholder={variant === 'storage' ? u('feed.storage.searchLocation', 'Search warehouse location...') : u('feed.filterBar.searchPickupCity', 'Search pickup city…')}
               className="min-w-0 w-full border-0 bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400 dark:text-slate-200"
             />
             {startSearch.loading && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />}
@@ -856,17 +854,15 @@ export const FilterLoads = (props: FilterLoadsProps) => {
           )}
         </label>
 
-        {variant === 'transport' && <label ref={endFieldRef} className="relative block min-w-0 flex-1">
-          <span className="mb-2 block text-[10px] font-bold uppercase tracking-wide text-slate-500">
-            {u('feed.filterBar.delivery', 'Delivery')}
-          </span>
-          <div className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 transition-colors focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/30 dark:border-slate-700 dark:bg-slate-950">
+        {variant === 'transport' && <label ref={endFieldRef} className="relative col-span-2 block min-w-0 flex-1 sm:col-span-1">
+          <div className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 transition-colors focus-within:border-primary dark:border-slate-700 dark:bg-slate-950">
             <MapPin className="h-4 w-4 shrink-0 text-slate-400" />
             <input
+              aria-label={u('feed.filterBar.delivery', 'Delivery')}
               value={endLocation}
               onChange={(event) => onEndLocationChange(event.target.value)}
               onFocus={endSearch.open}
-              placeholder={u('feed.filterBar.searchCity', 'Search city...')}
+              placeholder={u('feed.filterBar.searchDeliveryCity', 'Search delivery city…')}
               className="min-w-0 w-full border-0 bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400 dark:text-slate-200"
             />
             {endSearch.loading && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />}
@@ -895,12 +891,12 @@ export const FilterLoads = (props: FilterLoadsProps) => {
         {variant === 'storage' && (
           <div className="col-span-2 grid min-w-0 flex-[1.2] grid-cols-2 gap-2">
             <label>
-              <span className="mb-2 block text-[10px] font-bold uppercase tracking-wide text-slate-500">{u('feed.storage.availableFrom', 'Available from')}</span>
-              <StorageDatePicker value={storageStartFrom} onChange={onStorageStartFromChange} lang={lang} maxDate={storageStartTo || undefined} />
+              <span className="sr-only">{u('feed.storage.availableFrom', 'Available from')}</span>
+              <StorageDatePicker placeholder={u('feed.storage.availableFrom', 'Available from')} value={storageStartFrom} onChange={onStorageStartFromChange} lang={lang} maxDate={storageStartTo || undefined} />
             </label>
             <label>
-              <span className="mb-2 block text-[10px] font-bold uppercase tracking-wide text-slate-500">{u('feed.storage.availableTo', 'Available to')}</span>
-              <StorageDatePicker value={storageStartTo} onChange={onStorageStartToChange} lang={lang} minDate={storageStartFrom || undefined} />
+              <span className="sr-only">{u('feed.storage.availableTo', 'Available to')}</span>
+              <StorageDatePicker placeholder={u('feed.storage.availableTo', 'Available to')} value={storageStartTo} onChange={onStorageStartToChange} lang={lang} minDate={storageStartFrom || undefined} />
             </label>
           </div>
         )}
@@ -923,7 +919,7 @@ export const FilterLoads = (props: FilterLoadsProps) => {
         </button>
       </div>
 
-      <FilterDropdownRow lang={lang} pills={pills} onClear={onClear} />
+      {pills.length > 0 && <FilterDropdownRow lang={lang} pills={pills} onClear={onClear} />}
     </div>
   );
 };

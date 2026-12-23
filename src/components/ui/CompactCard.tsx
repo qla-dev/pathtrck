@@ -1,3 +1,4 @@
+import { IconTile } from './IconTile';
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/cn';
@@ -20,9 +21,9 @@ export const CompactCard = ({ children, icon: Icon, tone, selected, onClick, cla
   );
   const content = <>
     <div className="min-w-0">{children}</div>
-    <span className={cn('ml-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg', tone)}>
+    <IconTile className={cn('ml-2 size-7', tone)}>
       <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-    </span>
+    </IconTile>
   </>;
 
   return onClick

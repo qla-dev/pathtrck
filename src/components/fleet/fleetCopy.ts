@@ -3,6 +3,9 @@ import { registryEn } from './vehicleRegistryCopy';
 import { handoverEn, handoverDe } from './handoverCopy';
 
 const en: Record<string,string> = {
+ 'Gore': 'Up',
+ 'Dolje': 'Down',
+ 'Uvezi ture':'Import tours','Status tereta i dnevne ture':'Load status and daily tours',
  'Tabela': 'Table',
  'Izvor uvoza': 'Import source',
  'Datoteka ili ručni unos': 'File or manual entry',
@@ -14,6 +17,7 @@ const en: Record<string,string> = {
  'Pomjeri gore': 'Move up',
  'Pomjeri dolje': 'Move down',
  'Ukloni teret': 'Remove load',
+ 'Vozač i vozilo': 'Driver and vehicle',
  'Sačuvaj terete': 'Save loads',
  'Nema lokacija tereta za prikaz tura na mapi.': 'No load locations to show on the map.',
  'Promjena dodjele ponovo otvara turu radi provjere.': 'Changing the assignment reopens the tour for review.',
@@ -69,6 +73,20 @@ const en: Record<string,string> = {
  'Nema pristupa floti.':'No fleet access.','Nazad na listu':'Back to list','Primopredaja ne završava turu.':'Handover does not complete the tour.',
 };
 const de: Record<string,string> = {
+ 'Akcije': 'Aktionen',
+ 'Uredi': 'Bearbeiten',
+ 'Pregled': 'Ansehen',
+ 'Gore': 'Hoch',
+ 'Dolje': 'Runter',
+ 'Dodjela': 'Zuweisen',
+ 'Vozač i vozilo': 'Fahrer und Fahrzeug',
+ 'Izaberi vozača': 'Fahrer auswählen',
+ 'Link partnera': 'Partnerlink',
+ 'Razlog promjene': 'Grund für die Änderung',
+ 'Ponovo otvori': 'Wieder öffnen',
+ 'Završi turu': 'Tour abschließen',
+ 'Partnerov sistem': 'Partnersystem',
+ 'Uvezi ture':'Touren importieren','Status tereta i dnevne ture':'Sendungsstatus und Tagestouren','Arhiva po danima':'Tagesarchiv',
  'Tabela': 'Tabelle',
  'Izvor uvoza': 'Importquelle',
  'Datoteka ili ručni unos': 'Datei oder manuelle Eingabe',

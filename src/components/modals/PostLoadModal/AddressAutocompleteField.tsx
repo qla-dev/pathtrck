@@ -4,6 +4,7 @@ import { cn } from '../../../lib/cn';
 import { useLocationAutocomplete } from '../../../hooks/useLocationAutocomplete';
 import { useOutsideClick } from '../../../hooks/useOutsideClick';
 import { LocationSearchResult } from '../../../services/locationSearch';
+import { TextField } from '../AddWarehouseModal/fields';
 import { Input } from './FormFields';
 
 export const AddressAutocompleteField = ({
@@ -15,6 +16,7 @@ export const AddressAutocompleteField = ({
   mapButtonLabel,
   mapButtonIcon: MapButtonIcon = MapPin,
   accentClassName,
+  compact,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -24,7 +26,9 @@ export const AddressAutocompleteField = ({
   mapButtonLabel: string;
   mapButtonIcon?: LucideIcon;
   accentClassName: string;
+  compact?: boolean;
 }) => {
+  const AddressField = compact ? TextField : Input;
   const { results, loading, isOpen, open, close, select } = useLocationAutocomplete(value);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -41,7 +45,7 @@ export const AddressAutocompleteField = ({
 
   return (
     <div ref={containerRef} className="relative">
-      <Input
+      <AddressField
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onFocus={open}
@@ -68,7 +72,7 @@ export const AddressAutocompleteField = ({
         type="button"
         onClick={onOpenMap}
         aria-label={mapButtonLabel}
-        className={cn('absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg hover:bg-primary/10', accentClassName)}
+        className={cn('absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg hover:bg-primary/10', compact && 'h-8 w-8', accentClassName)}
       >
         <MapButtonIcon className="h-5 w-5" />
       </button>
@@ -95,4 +99,3 @@ export const AddressAutocompleteField = ({
     </div>
   );
 };
-

@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Building2, Hash, LoaderCircle, MapPin, Plane, PlaneTakeoff, Radio, Ship, Tag, Truck, X, type LucideIcon } from 'lucide-react';
@@ -170,8 +171,8 @@ const vesselView = (details: VesselDetails, text: Text): View => {
 };
 
 const Body = ({ view }: { view: View }) => <>
-  <div className="flex items-center gap-3">
-    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">{view.icon}</span>
+  <div className="flex items-center gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+    <IconTile className="size-12 rounded-xl">{view.icon}</IconTile>
     <div className="min-w-0 flex-1">
       {/* The name keeps clear of the close button; the status shares the line below it. */}
       <p className="flex items-center gap-2 pr-6 text-lg font-black leading-tight text-slate-900 dark:text-white">

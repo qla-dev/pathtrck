@@ -3,7 +3,7 @@ import { Ship } from 'lucide-react';
 import { cn } from '../../../lib/cn';
 import { useOutsideClick } from '../../../hooks/useOutsideClick';
 import { SEA_PORTS, SeaPort } from '../../../data/seaPorts';
-import { Input } from './FormFields';
+import { TextField } from '../AddWarehouseModal/fields';
 
 const normalize = (value: string) => value.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
@@ -48,7 +48,7 @@ export const PortAutocompleteField = ({
 
   return (
     <div ref={containerRef} className="relative">
-      <Input
+      <TextField
         value={value}
         onChange={(event) => {
           onChange(event.target.value);

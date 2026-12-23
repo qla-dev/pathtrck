@@ -256,10 +256,10 @@ export const WarehouseOverviewView = ({
     onLinked={() => { setScope('all'); setReloadKey(value => value + 1); }} />;
 
   if (!loading && (!data || (data.warehouses || []).length === 0)) {
-    return <>
+    return <div className="flex min-h-[calc(100dvh-6rem)] flex-col gap-3">
       <PageHeader icon={WarehouseIcon} title={u('warehouseView.title', 'My warehouse')} subtitle={displayName} />
       {unassigned}
-      <Card contentClassName="p-8 text-center">
+      <Card className="flex flex-1 flex-col" contentClassName="flex flex-1 flex-col items-center justify-center p-8 text-center">
         <WarehouseIcon className="mx-auto h-10 w-10 text-slate-400" />
         <p className="mt-3 font-black text-slate-900 dark:text-white">{networkView ? u('warehouses.empty', 'No warehouses found.') : u('warehouseView.emptyTitle', 'No warehouse set up yet')}</p>
         <p className="mt-1 text-sm text-slate-500">{networkView ? u('warehouses.subtitle', 'Browse storage facilities, capacity and coverage.') : u('warehouseView.emptySubtitle', 'Contact support to set up your warehouse facility.')}</p>
@@ -267,7 +267,7 @@ export const WarehouseOverviewView = ({
       </Card>
       {createModal}
       {editModal}
-    </>;
+    </div>;
   }
 
   // Match Company Overview: paint the complete dashboard immediately, then hydrate every metric

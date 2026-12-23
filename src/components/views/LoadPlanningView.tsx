@@ -1,3 +1,6 @@
+import { formSubtitle } from '../../lib/formSubtitles';
+import { FormHeading } from '../ui/FormHeading';
+import { IconTile } from '../ui/IconTile';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { isCompanyOperationsRole } from '../../lib/roles';
@@ -551,7 +554,7 @@ export default function LoadPlanningView({ lang, userId, role, onOpenCrm }: { la
         </Card>}
 
         {settingsTab === 'cargo' && <Card className="shadow-none" contentClassName="p-3">
-          <CardHeading icon={Box} tone="text-sky-500" title={<>{t.shipments} <span className="ml-1 rounded-md bg-sky-50 px-1.5 py-0.5 text-[11px] text-sky-600 dark:bg-sky-500/10">{cargo.length}</span></>}>
+          <CardHeading subtitle={formSubtitle(lang, 'planItems')} icon={Box} tone="text-sky-500" title={<>{t.shipments} <span className="ml-1 rounded-md bg-sky-50 px-1.5 py-0.5 text-[11px] text-sky-600 dark:bg-sky-500/10">{cargo.length}</span></>}>
             <Button size="sm" className="gap-1.5 rounded-full" onClick={openAdd}><Plus className="h-4 w-4" />{t.add}</Button>
           </CardHeading>
           {!cargo.length ? (
@@ -607,7 +610,7 @@ export default function LoadPlanningView({ lang, userId, role, onOpenCrm }: { la
         </Card>}
 
         {settingsTab === 'utilization' && <Card className="shadow-none" contentClassName="p-3">
-          <CardHeading icon={Gauge} tone="text-emerald-500" title={t.utilization} />
+          <CardHeading subtitle={formSubtitle(lang, 'utilization')} icon={Gauge} tone="text-emerald-500" title={t.utilization} />
           <div className="mt-3 flex items-center gap-4">
             <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full" style={{ background: `conic-gradient(#0ea5e9 ${Math.min(volumePercent, 100)}%, rgba(148,163,184,.2) 0)` }}>
               <div className="flex h-[76px] w-[76px] flex-col items-center justify-center rounded-full bg-white dark:bg-slate-900">
@@ -627,7 +630,7 @@ export default function LoadPlanningView({ lang, userId, role, onOpenCrm }: { la
         </Card>}
 
         {settingsTab === 'sequence' && <Card className="shadow-none" contentClassName="p-3">
-          <CardHeading icon={ListOrdered} tone="text-amber-500" title={t.sequence} />
+          <CardHeading subtitle={formSubtitle(lang, 'sequence')} icon={ListOrdered} tone="text-amber-500" title={t.sequence} />
           <ol aria-label={t.sequence} className="mt-2 max-h-72 divide-y divide-slate-100 overflow-auto dark:divide-slate-800">
             {cargo.map((c, i) => (
               <li key={c.id} className="flex items-center gap-2 py-1.5 text-xs">
@@ -647,7 +650,9 @@ export default function LoadPlanningView({ lang, userId, role, onOpenCrm }: { la
           <SmallModal fullscreen labelledBy="load-planning-add" onClose={() => setAdding(false)} className="max-w-2xl">
             <form onSubmit={addCargo} className="space-y-4">
               <div className="flex items-center justify-between gap-3">
-                <h2 id="load-planning-add" className="text-base font-black text-slate-900 dark:text-white">{t.add}</h2>
+                <FormHeading subtitle={formSubtitle(lang, 'planCargo')}>
+                  <h2 id="load-planning-add" className="text-base font-black text-slate-900 dark:text-white">{t.add}</h2>
+                </FormHeading>
                 <div className="flex shrink-0 items-center gap-1.5">
 
                   <button type="button" onClick={() => setAdding(false)} aria-label={t.cancel} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><X className="h-4 w-4" /></button>
@@ -743,7 +748,7 @@ export default function LoadPlanningView({ lang, userId, role, onOpenCrm }: { la
                 <div className="divide-y divide-slate-100 dark:divide-slate-800">
                   {(racks[rackPick.side]?.items ?? []).map(item => (
                     <button key={item.key} type="button" onClick={() => setRackPick(item)} className={cn('flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-slate-50 dark:hover:bg-slate-900', item.key === rackPick.key && 'bg-sky-50 dark:bg-sky-950/30')}>
-                      <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300"><Box className="h-3.5 w-3.5" /></span>
+                      <IconTile className="size-7 bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300"><Box className="h-3.5 w-3.5" /></IconTile>
                       <span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold text-slate-800 dark:text-slate-100">{item.title}</span><span className="block truncate text-[11px] text-slate-500">{item.reference || item.route || item.groupLabel}</span></span>
                       <span className="shrink-0 text-[10px] font-bold uppercase text-slate-400">{item.pallets || 0} pallets</span>
                     </button>

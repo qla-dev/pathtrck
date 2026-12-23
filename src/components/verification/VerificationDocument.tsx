@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import { useState, type ReactNode } from 'react';
 import { CheckCircle2, Eye, FileText, Hash, Loader2, Trash2, Upload } from 'lucide-react';
 import { ui } from '../../i18n';
@@ -56,9 +57,9 @@ export function VerificationDocument({
 
   return (
     <Card className="shadow-none" contentClassName="flex h-full flex-col gap-3 p-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex min-w-32 flex-1 items-start gap-2 text-primary">
-          <FileText className="size-4 shrink-0" />
+      <div className="flex flex-wrap items-center justify-between gap-2 -mx-4 border-b border-slate-200 px-4 pb-3 dark:border-slate-800">
+        <div className="flex min-w-32 flex-1 items-center gap-2 text-primary">
+          <IconTile><FileText className="size-4" /></IconTile>
           <h3 className="text-xs font-black uppercase tracking-wider [overflow-wrap:anywhere]">{label}{required && '\u00a0*'}</h3>
         </div>
         <StatusBadge tone={required || satisfied ? 'info' : 'muted'} icon={satisfied ? CheckCircle2 : undefined}
@@ -81,9 +82,9 @@ export function VerificationDocument({
           <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp" aria-label={label}
             disabled={blocked} className="sr-only"
             onChange={e => { add(e.currentTarget.files); e.currentTarget.value = ''; }} />
-          <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <IconTile className="size-10 rounded-xl">
             {busy ? <Loader2 className="size-5 animate-spin" /> : <Upload className="size-5" />}
-          </span>
+          </IconTile>
           <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
             {busy ? u('uploading', 'Uploading...') : u('dropHere', 'Drop a file or click to browse')}
           </span>

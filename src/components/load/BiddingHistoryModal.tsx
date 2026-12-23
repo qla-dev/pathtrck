@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { History, Repeat, X } from 'lucide-react';
@@ -42,9 +43,9 @@ export const BiddingHistoryModal = ({ open, lang, load, offerId, offers, onClose
         >
           <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-3 dark:border-slate-800">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-primary text-white shadow-lg shadow-primary/20">
+              <IconTile className="size-9 rounded-2xl bg-primary text-white shadow-lg shadow-primary/20">
                 <History className="h-4 w-4" />
-              </div>
+              </IconTile>
               <div className="min-w-0">
                 <p className="truncate font-black text-slate-900 dark:text-white">{u('Bidding history', 'Bidding history')}</p>
                 <p className="truncate text-xs font-semibold uppercase tracking-wider text-primary">{load.trackingNumber || '—'}</p>

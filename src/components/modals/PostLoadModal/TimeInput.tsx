@@ -1,5 +1,5 @@
 import { Clock3 } from 'lucide-react';
-import { Input } from './FormFields';
+import { TextField } from '../AddWarehouseModal/fields';
 import { formatTimeMask } from './timeMask';
 
 export const TimeInput = ({
@@ -12,7 +12,7 @@ export const TimeInput = ({
   placeholder: string;
 }) => (
   <div className="relative">
-    <Input
+    <TextField
       value={value}
       onChange={(event) => onChange(formatTimeMask(event.target.value))}
       inputMode="numeric"

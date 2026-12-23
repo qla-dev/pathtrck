@@ -1,3 +1,5 @@
+import { formSubtitle } from '../../lib/formSubtitles';
+import { IconTile } from '../ui/IconTile';
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { podCopy, podFailureReason } from './ChecklistPodModal';
@@ -857,9 +859,8 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
           {!shipmentNotes.loading && shipmentNotes.items.length === 0 && <p className="text-sm text-slate-500">{u('notes.empty', 'No notes for this load yet.')}</p>}
         </div>
       </Card>
-      <Card className="shadow-none" contentClassName="p-3">
-        <h2 className="font-black text-slate-900 dark:text-white">{u('notes.new', 'New note')}</h2>
-        <div className="mt-4 space-y-3">
+      <Card subtitle={formSubtitle(lang, 'note')} className="shadow-none" title={<h2 className="font-black">{u('notes.new', 'New note')}</h2>}>
+        <div className="space-y-3">
           <input value={noteTitle} onChange={(event) => setNoteTitle(event.target.value)} placeholder={u('notes.titlePlaceholder', 'Note title')} className="h-10 w-full rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-primary dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
           <textarea value={noteText} onChange={(event) => setNoteText(event.target.value)} placeholder={u('notes.bodyPlaceholder', 'Write a note for this load...')} rows={6} className="w-full resize-y rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-primary dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
           {noteError && <p className="text-xs font-semibold text-rose-600">{noteError}</p>}
@@ -1345,7 +1346,7 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
             <div className="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-3 bg-slate-50 dark:bg-slate-900/60">
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-primary inline-flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <IconTile><Sparkles className="w-3.5 h-3.5" /></IconTile>
                   {u('AI Return Engine', 'AI Return Engine')}
                 </p>
                 <p className="text-xs text-slate-500 mt-1">
@@ -1462,16 +1463,16 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
       )}
 
       {rightTab === 'invoice' && (
-        <Card title={u('tracking.invoiceDocuments', 'Invoice documents')}>
+        <Card subtitle={formSubtitle(lang, 'invoiceFiles')} title={u('tracking.invoiceDocuments', 'Invoice documents')}>
           <div className="space-y-3">
             <p className="text-sm text-slate-600 dark:text-slate-300">
               {u('tracking.invoiceHelp', 'Generate a printable payment document for the selected shipment.')}
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-2xl border border-slate-200 dark:border-slate-700 p-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                <IconTile className="size-11 rounded-2xl">
                   <FileText className="h-5 w-5" />
-                </div>
+                </IconTile>
                 <p className="mt-4 font-bold text-slate-900 dark:text-white">{u('tracking.proformaInvoice', 'Pro forma invoice')}</p>
                 <p className="mt-1 text-xs text-slate-500">{u('tracking.proformaHelp', 'Open a pro forma invoice ready for PDF printing.')}</p>
                 <Button className="mt-4 w-full gap-2" disabled={!selectedPackage.id || invoiceLoading !== null} onClick={() => openInvoice('predracun')}>
@@ -1480,9 +1481,9 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
                 </Button>
               </div>
               <div className="rounded-2xl border border-slate-200 dark:border-slate-700 p-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600">
+                <IconTile className="size-11 rounded-2xl bg-emerald-500/10 text-emerald-600">
                   <Printer className="h-5 w-5" />
-                </div>
+                </IconTile>
                 <p className="mt-4 font-bold text-slate-900 dark:text-white">{u('tracking.a4Invoice', 'A4 invoice')}</p>
                 <p className="mt-1 text-xs text-slate-500">{u('tracking.a4InvoiceHelp', 'Open the final A4 invoice with a PDF button in the header.')}</p>
                 <Button variant="outline" className="mt-4 w-full gap-2" disabled={!selectedPackage.id || invoiceLoading !== null} onClick={() => openInvoice('a4-faktura')}>
@@ -1497,13 +1498,13 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
       )}
 
       {rightTab === 'reports' && (
-        <Card title={u('tracking.reportsTitle', 'Reports and Tachograph')}>
+        <Card subtitle={formSubtitle(lang, 'reports')} title={u('tracking.reportsTitle', 'Reports and Tachograph')}>
           <div className="space-y-5">
             <div className="rounded-2xl border border-slate-200 dark:border-slate-700 p-3">
-              <div className="flex items-start gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <div className="flex items-center gap-3 border-b border-slate-200 dark:border-slate-800 -mx-3 px-3 pb-3">
+                <IconTile className="size-11 rounded-2xl">
                   <Upload className="h-5 w-5" />
-                </div>
+                </IconTile>
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-bold uppercase tracking-wider text-primary">
                     {u('tracking.tachographUpload', 'Upload tachograph file (.DDD)')}
@@ -1511,30 +1512,30 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
                   <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
                     {u('tracking.tachographHelp', 'Attach the original tachograph export file for compliance and trip auditing.')}
                   </p>
-                  <label className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-200 transition-colors hover:border-primary/40 hover:bg-slate-50 dark:hover:bg-slate-800">
-                    <Upload className="h-4 w-4" />
-                    {u('tracking.chooseDddFile', 'Choose .DDD file')}
-                    <input
-                      type="file"
-                      accept=".ddd,.DDD"
-                      className="sr-only"
-                      onChange={(event) => setTachographFile(event.target.files?.[0] ?? null)}
-                    />
-                  </label>
-                  <p className="mt-3 text-xs text-slate-500">
-                    {tachographFile
-                      ? `${u('tracking.selectedFile', 'Selected file')}: ${tachographFile.name}`
-                      : u('tracking.noTachographFile', 'No tachograph file uploaded yet.')}
-                  </p>
                 </div>
               </div>
+              <label className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-200 transition-colors hover:border-primary/40 hover:bg-slate-50 dark:hover:bg-slate-800">
+                <Upload className="h-4 w-4" />
+                {u('tracking.chooseDddFile', 'Choose .DDD file')}
+                <input
+                  type="file"
+                  accept=".ddd,.DDD"
+                  className="sr-only"
+                  onChange={(event) => setTachographFile(event.target.files?.[0] ?? null)}
+                />
+              </label>
+              <p className="mt-3 text-xs text-slate-500">
+                {tachographFile
+                  ? `${u('tracking.selectedFile', 'Selected file')}: ${tachographFile.name}`
+                  : u('tracking.noTachographFile', 'No tachograph file uploaded yet.')}
+              </p>
             </div>
 
             <div className="rounded-2xl border border-slate-200 dark:border-slate-700 p-3">
-              <div className="flex items-start gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600">
+              <div className="flex items-center gap-3 border-b border-slate-200 dark:border-slate-800 -mx-3 px-3 pb-3">
+                <IconTile className="size-11 rounded-2xl bg-emerald-500/10 text-emerald-600">
                   <FileSpreadsheet className="h-5 w-5" />
-                </div>
+                </IconTile>
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-bold uppercase tracking-wider text-emerald-600">
                     {u('tracking.driverReports', 'Driver reports')}
@@ -1542,20 +1543,20 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
                   <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
                     {u('tracking.driverReportsHelp', 'Export route reports in Excel-compatible format with vehicle, trip, mileage, stops, driver breaks, arrival time and delays.')}
                   </p>
-                  <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                    {reportRows.slice(2).map(([label, value]) => (
-                      <div key={label} className="rounded-xl bg-slate-50 dark:bg-slate-900/60 px-3 py-2">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
-                        <p className="mt-1 text-sm font-semibold text-slate-800 dark:text-slate-100">{value}</p>
-                      </div>
-                    ))}
-                  </div>
-                  <Button onClick={exportRouteReport} className="mt-4">
-                    <FileSpreadsheet className="mr-2 h-4 w-4" />
-                    {u('tracking.exportExcelReport', 'Export route report')}
-                  </Button>
                 </div>
               </div>
+              <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                {reportRows.slice(2).map(([label, value]) => (
+                  <div key={label} className="rounded-xl bg-slate-50 dark:bg-slate-900/60 px-3 py-2">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
+                    <p className="mt-1 text-sm font-semibold text-slate-800 dark:text-slate-100">{value}</p>
+                  </div>
+                ))}
+              </div>
+              <Button onClick={exportRouteReport} className="mt-4">
+                <FileSpreadsheet className="mr-2 h-4 w-4" />
+                {u('tracking.exportExcelReport', 'Export route report')}
+              </Button>
             </div>
           </div>
         </Card>

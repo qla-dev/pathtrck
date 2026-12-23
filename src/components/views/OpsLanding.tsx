@@ -73,8 +73,8 @@ export function OpsLanding({ orders, queue, user, members, filters, onFilters, o
     { title: 'Blokade i čekanja', match: (task: OpsTask) => !taskDue(task) || (taskDue(task).slice(0,10) > today && ['blocked','waiting_external'].includes(task.item.status)), style: 'text-amber-700 dark:text-amber-300' },
     { title: 'Sljedeći rokovi', match: (task: OpsTask) => taskDue(task).slice(0,10) > today && !['blocked','waiting_external'].includes(task.item.status), style: 'text-slate-700 dark:text-slate-300' },
   ];
-  return <section className="space-y-4">
-    {queue.error && <Notice tone="warn"><div className="flex flex-wrap items-center gap-2">{queue.error}<Button size="sm" variant="outline" onClick={onRefresh}>{t('Osvježi')}</Button></div></Notice>}
+  return <section className="space-y-2">
+    {queue.error && <><Notice tone="warn">{queue.error}</Notice><div className="flex flex-wrap items-center gap-2"><Button size="sm" variant="outline" onClick={onRefresh}>{t('Osvježi')}</Button></div></>}
     {!daily && (
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         {metrics.map(({ id, label, icon, match }) => (
@@ -119,7 +119,7 @@ export function OpsLanding({ orders, queue, user, members, filters, onFilters, o
             {!items.length && <p className="text-xs text-slate-500">{t('Nema stavki.')}</p>}
           </section>;
         })}</div> :
-        <><div className="overflow-x-auto"><DataTable className="min-w-[780px] text-sm">
+        <><div className="overflow-x-auto"><DataTable className="min-w-[780px]">
           <thead><tr>{['Nalog / upit', 'Klijent', 'Status', 'Sljedeća radnja', 'Odgovoran', 'Rok radnje'].map(label => <th scope="col" key={label}>{t(label)}</th>)}</tr></thead>
           <tbody>{rows.map(row => {
             const candidates = tasksByOrder.get(Number(row.id)) || [];
@@ -130,7 +130,7 @@ export function OpsLanding({ orders, queue, user, members, filters, onFilters, o
             const inquiry = row.intake?.kind === 'inquiry';
             const section = task ? taskSection(task) : inquiry ? 'operations' : 'overview';
             return <tr key={row.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/60">
-              <td><button type="button" className="font-bold text-sky-700 hover:underline dark:text-sky-300" onClick={() => onOpen(row.id, 'operations')}>{row.reference}</button>
+              <td><button type="button" className="font-mono text-xs font-bold text-primary hover:underline" onClick={() => onOpen(row.id, 'operations')}>{row.reference}</button>
                 <span className="ml-2 text-xs text-slate-500">{[t(transportModes[row.intake?.department || row.transport_type] || row.transport_type || '—'), t(sources[(row.intake?.source || 'manual') as keyof typeof sources] || '—')].join(' · ')}</span>
                 <p title={routeLabel(row) || row.title} className="max-w-72 truncate text-xs text-slate-600 dark:text-slate-300">{routeLabel(row) || row.title}</p>
               </td>

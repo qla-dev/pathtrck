@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { CheckCircle2, Gavel, X } from 'lucide-react';
@@ -51,9 +52,9 @@ export const CounterOfferReviewModal = ({
             exit={{ opacity: 0, y: 12, scale: 0.98 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-3 py-2.5 dark:border-slate-800">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-3 py-2.5 dark:border-slate-800">
               <div className="flex min-w-0 items-center gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-violet-500 text-white shadow-lg shadow-violet-500/20"><Gavel className="h-5 w-5" /></span>
+                <IconTile className="size-11 rounded-2xl bg-violet-500 text-white shadow-lg shadow-violet-500/20"><Gavel className="h-5 w-5" /></IconTile>
                 <div className="min-w-0">
                   <p className="font-black text-slate-900 dark:text-white">{u('Counter offer received', 'Counter offer received')}</p>
                   <p className="truncate text-xs font-semibold uppercase tracking-wider text-primary">{load.trackingNumber || '—'}</p>

@@ -12,6 +12,23 @@ setDraftTransport(async(path,options)=>{
 });
 const ready=async(e:any)=>{for(let i=0;i<30&&!e.ready;i++)await new Promise(r=>setTimeout(r,1));assert.equal(e.ready,true);};
 after(()=>setDraftSession(0));
+test('returning to the same vehicle before the first autosave keeps the pending changes', async () => {
+  setDraftSession(76);
+  const context = { module: 'vehicles', formKey: 'status-depot', recordKey: 'status-41', companyId: 1 };
+  const initial = { reason: '' };
+  const draft = attachDraft(context, initial, () => {});
+  await ready(draft);
+  observeDraft(draft, { reason: 'Kontrola statusa' }, true, context);
+  draft.active = false;
+  assert.equal(draft.revision, 0);
+  const restored = new Promise(resolve => {
+    const reopened = attachDraft(context, initial, resolve);
+    observeDraft(reopened, initial, true, context);
+  });
+  assert.deepEqual(await restored, { reason: 'Kontrola statusa' });
+  await flushDraft(draft);
+  assert.equal(rows.get(draft.id).payload.reason, 'Kontrola statusa');
+});
 test('each module persists one complete state snapshot and isolates its form context',async()=>{
  setDraftSession(71);
  for(const module of ['vehicles','drivers','invoices','loads','customers','carriers','orders','contracts','expenses','maintenance','fuel','documents']){

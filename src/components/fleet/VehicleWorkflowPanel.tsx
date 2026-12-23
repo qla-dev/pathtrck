@@ -4,7 +4,10 @@ import type {Language} from '../../types';
 import {api} from '../../services/api';
 import {Button} from '../ui/Button';
 import {Notice} from '../ui/Notice';
-import {DataTable} from '../ui/DataTable';
+import { Eye } from 'lucide-react';
+import { ui } from '../../i18n';
+import { RecordTable } from '../ui/RecordTable';
+import { TableActionButton } from '../ui/TableActionButton';
 import {fleetField as field} from './fleetCopy';
 type Row=Record<string,any>;
 export function VehicleWorkflowPanel({company,vehicle,lang,canReview,canService,onChanged}:{company:number;vehicle:Row;lang:Language;canReview:boolean;canService:boolean;onChanged:()=>void}) {
@@ -32,5 +35,20 @@ export function VehicleWorkflowPanel({company,vehicle,lang,canReview,canService,
 export function FleetWorkflowAlerts({company,lang,onOpen,depot}:{company:number;lang:Language;depot?:string;onOpen:(id:number)=>void}) {
  const bs=['bs','hr','sr'].includes(lang),[data,setData]=useState<Row|null>(null),[page,setPage]=useState(1),[error,setError]=useState('');
  useEffect(()=>{let live=true;api.fleetOperations.get(company,`workflow-alerts?page=${page}&depot_id=${encodeURIComponent(depot||'' )}`).then(r=>{if(live)setData(r.data);}).catch(e=>{if(live)setError(e.message);});return()=>{live=false;};},[company,page,depot]);
- return <div className="space-y-3">{error&&<Notice tone="bad">{error}</Notice>}<Notice>{bs?'Rokovi u narednih 30 dana, dostignuta kilometraža i dokumenti koji čekaju pregled.':'Deadlines within 30 days, reached mileage and documents awaiting review.'}</Notice><div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800"><DataTable><thead><tr>{(bs?['Vozilo','Obaveza','Rok','Odgovorna osoba','Akcije']:['Vehicle','Task','Deadline','Responsible person','Actions']).map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{data?.data.map((r:Row)=><tr key={r.id}><td>{r.registration_number}</td><td>{r.title}</td><td>{r.due_on||'—'}{r.due_mileage!=null?` · ${r.due_mileage} km`:''}</td><td>{r.responsible_name||'—'}</td><td><Button variant="outline" size="sm" onClick={()=>onOpen(r.vehicle_id)}>{bs?'Pregled':'Open'}</Button></td></tr>)}</tbody></DataTable></div>{data&&!data.data.length&&<p className="text-xs text-slate-500">{bs?'Nema podsjetnika u ovom obuhvatu.':'No reminders in this scope.'}</p>}<div className="flex justify-end gap-2"><Button variant="outline" size="sm" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>←</Button><span>{page} / {data?.last_page||1}</span><Button variant="outline" size="sm" disabled={!data||page>=data.last_page} onClick={()=>setPage(p=>p+1)}>→</Button></div></div>;
+ return <div className="space-y-3">{error&&<Notice tone="bad">{error}</Notice>}<Notice static>{bs?'Rokovi u narednih 30 dana, dostignuta kilometraža i dokumenti koji čekaju pregled.':'Deadlines within 30 days, reached mileage and documents awaiting review.'}</Notice>
+   <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
+     <RecordTable<Row> rows={data?.data ?? []} loading={!data && !error}
+       empty={bs ? 'Nema podsjetnika u ovom obuhvatu.' : 'No reminders in this scope.'}
+       columns={[
+         { key: 'registration_number', header: bs ? 'Vozilo' : 'Vehicle' },
+         { key: 'title', header: bs ? 'Obaveza' : 'Task' },
+         { key: 'due_on', header: bs ? 'Rok' : 'Deadline', render: r => (r.due_on || '—') + (r.due_mileage != null ? ` · ${r.due_mileage} km` : '') },
+         { key: 'responsible_name', header: bs ? 'Odgovorna osoba' : 'Responsible person' },
+         { key: 'actions', header: ui(lang, 'Action', 'Action'), align: 'right', render: r => (
+           <TableActionButton icon={Eye} label={ui(lang, 'shipmentDetails.view', 'View')} onClick={() => onOpen(r.vehicle_id)} />
+         ) },
+       ]}
+     />
+   </div>
+   <div className="flex justify-end gap-2"><Button variant="outline" size="sm" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>←</Button><span>{page} / {data?.last_page||1}</span><Button variant="outline" size="sm" disabled={!data||page>=data.last_page} onClick={()=>setPage(p=>p+1)}>→</Button></div></div>;
 }

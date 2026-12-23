@@ -1,19 +1,17 @@
+import { formSubtitle } from '../../../lib/formSubtitles';
 import { Loader2, Mail, Search, Send, UserRoundCog } from 'lucide-react';
 import { Label, TextField } from '../../modals/AddWarehouseModal/fields';
 import { Button } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { IconSelect } from '../../ui/IconSelect';
-import { Notice } from '../../ui/Notice';
 import type { TeamRole } from './team';
-import { roleTasks } from './copy';
 import type { CompanyTeam } from './useCompanyTeam';
 
 export function TeamInvite({ team }: { team: CompanyTeam }) {
   const { t, role, roleOptions, busy, userSearch, setUserSearch, email, setEmail, candidates } = team;
   const selected = roleOptions.find(option => option.value === role);
-  return <Card className="shadow-none">
-    <h2 className="text-sm font-black">{t('invite')}</h2>
-    <form className="mt-4 grid items-start gap-4 md:grid-cols-2" onSubmit={event => {
+  return <Card subtitle={formSubtitle(team.lang, 'invite')} className="shadow-none" title={<h2 className="font-black">{t('invite')}</h2>}>
+    <form className="grid items-start gap-4 md:grid-cols-2" onSubmit={event => {
       event.preventDefault();
       void team.assign(null, role);
     }}>
@@ -42,7 +40,6 @@ export function TeamInvite({ team }: { team: CompanyTeam }) {
           <IconSelect ariaLabel={t('role')} icon={UserRoundCog} value={role} options={roleOptions} disabled={busy}
             onChange={value => team.setRole(value as TeamRole)} placeholder={t('role')} />
         </div>
-        {selected && <Notice>{roleTasks(role, team.lang).join(' · ')}</Notice>}
         <Button type="submit" disabled={busy || !selected || !email.trim()} className="gap-2">
           <Send className="size-4" />{t('send')}
         </Button>

@@ -1,3 +1,4 @@
+import { IconTile } from './IconTile';
 import { CheckCircle2, type LucideIcon } from 'lucide-react';
 import { Card } from './Card';
 import { cn } from '../../lib/cn';
@@ -18,8 +19,8 @@ export function RolePermissionsCard({
   shell: string;
 }) {
   return <Card className={cn('shadow-none', shell)} contentClassName="p-5">
-    <div className="flex items-center gap-3">
-      <div className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl', tone)}><Icon className="h-5 w-5" /></div>
+    <div className="flex items-center gap-3 border-b border-slate-200 dark:border-slate-800 -mx-5 px-5 pb-4">
+      <IconTile className={cn('size-11 rounded-2xl', tone)}><Icon className="h-5 w-5" /></IconTile>
       <div className="min-w-0">
         <p className="font-black text-slate-900 dark:text-white">{title}</p>
         <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{permissions.length} {permissionsLabel}</p>

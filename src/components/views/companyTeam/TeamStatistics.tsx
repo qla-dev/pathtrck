@@ -10,9 +10,8 @@ export function TeamStatistics({ team }: { team: CompanyTeam }) {
     name: t(status), value: members.filter(row => row.status === status).length,
   })).filter(row => row.value > 0);
   return <section className="grid gap-3 xl:grid-cols-12">
-    <Card className="shadow-none xl:col-span-7">
-      <h2 className="text-sm font-black">{t('roleStats')}</h2>
-      <div className="mt-3 h-64">
+    <Card className="shadow-none xl:col-span-7" title={<h2 className="font-black">{t('roleStats')}</h2>}>
+      <div className="h-64">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={roles} layout="vertical" margin={{ left: 20, right: 12 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" opacity={0.35} horizontal={false} />
@@ -24,9 +23,8 @@ export function TeamStatistics({ team }: { team: CompanyTeam }) {
         </ResponsiveContainer>
       </div>
     </Card>
-    <Card className="shadow-none xl:col-span-5">
-      <h2 className="text-sm font-black">{t('statusStats')}</h2>
-      <div className="mt-3 h-64">
+    <Card className="shadow-none xl:col-span-5" title={<h2 className="font-black">{t('statusStats')}</h2>}>
+      <div className="h-64">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie data={statuses} dataKey="value" nameKey="name" innerRadius={55} outerRadius={86} paddingAngle={3}>

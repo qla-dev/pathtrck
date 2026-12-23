@@ -4,7 +4,7 @@ import { Loader2, Warehouse } from 'lucide-react';
 import { useOutsideClick } from '../../../hooks/useOutsideClick';
 import { cn } from '../../../lib/cn';
 import { api } from '../../../services/api';
-import { Input } from './FormFields';
+import { TextField } from '../AddWarehouseModal/fields';
 
 export type WarehouseOption = {
   id: number;
@@ -95,7 +95,7 @@ export const WarehouseAutocompleteField = ({
 
   return (
     <div ref={containerRef} className="relative">
-      <Input
+      <TextField
         value={value}
         onChange={(event) => {
           onChange(event.target.value);

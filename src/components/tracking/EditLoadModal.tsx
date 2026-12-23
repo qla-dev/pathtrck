@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import { ArrowLeft, Pencil, X } from 'lucide-react';
 
 import type { Language, Role, ShipmentDetail } from '../../types';
@@ -35,7 +36,7 @@ export const EditLoadModal = ({ open, lang, role, title, details, focusKey, acti
             <ArrowLeft className="h-5 w-5" />
           </button>
           <div className="min-w-0">
-            <p className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-primary"><Pencil className="h-3.5 w-3.5" />{actionTitle || u('shipmentDetails.editLoad', 'Edit load')}</p>
+            <p className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-primary"><IconTile><Pencil className="h-3.5 w-3.5" /></IconTile>{actionTitle || u('shipmentDetails.editLoad', 'Edit load')}</p>
             <h2 className="truncate text-lg font-black text-slate-900 dark:text-white">{title}</h2>
           </div>
         </div>

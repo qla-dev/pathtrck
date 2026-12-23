@@ -1,8 +1,11 @@
+import { IconTile } from '../../ui/IconTile';
 import { Children, isValidElement, ReactNode, useMemo, useState } from 'react';
 import { Check, ChevronDown, Layers, Minus, Plus } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 import { cn } from '../../../lib/cn';
+import { CardHeader } from '../../ui/Card';
+import { FormHeading } from '../../ui/FormHeading';
 import { IconSelect, type IconSelectOption } from '../../ui/IconSelect';
 
 /** Rounded section card - the product's card shape, at the density of the reference screens. */
@@ -12,29 +15,31 @@ export const SectionCard = ({
   subtitle,
   action,
   className,
+  fill,
   children,
 }: {
   icon: LucideIcon;
   title: string;
-  subtitle?: string;
+  subtitle: string;
   action?: ReactNode;
   className?: string;
+  /** Stretch the body to fill the card's height so inner flex-1 content can distribute. */
+  fill?: boolean;
   children: ReactNode;
 }) => (
-  <section className={cn('rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900', className)}>
-    <div className="mb-2.5 flex items-start justify-between gap-2">
-      <div className="flex items-start gap-2">
-        <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+  <section className={cn('rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900', fill && 'flex flex-col', className)}>
+    <CardHeader className="flex-nowrap">
+      <div className="flex min-w-0 items-center gap-2">
+        <IconTile>
           <Icon className="h-3.5 w-3.5" />
-        </span>
-        <div className="min-w-0">
+        </IconTile>
+        <FormHeading subtitle={subtitle}>
           <p className="text-sm font-black leading-tight text-primary">{title}</p>
-          {subtitle && <p className="mt-0.5 text-[11px] leading-tight text-slate-500">{subtitle}</p>}
-        </div>
+        </FormHeading>
       </div>
       {action}
-    </div>
-    {children}
+    </CardHeader>
+    <div className={cn('p-3', fill && 'flex flex-1 flex-col')}>{children}</div>
   </section>
 );
 
@@ -49,21 +54,40 @@ export const Label = ({ children, required }: { children: ReactNode; required?: 
 const controlBase =
   'h-9 w-full rounded-lg border border-slate-200 bg-white text-[13px] text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white';
 
-/** Text input with an optional leading glyph, matching the icon-prefixed fields in the reference. */
+/** A search field can keep removable selections inside the same focus border as the input. */
 export const TextField = ({
   icon: Icon,
+  chips,
   invalid,
   className,
   ...props
-}: React.InputHTMLAttributes<HTMLInputElement> & { icon?: LucideIcon; invalid?: boolean }) => (
-  <div className="relative">
-    {Icon && <Icon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />}
-    <input
-      {...props}
-      className={cn(controlBase, Icon ? 'pl-9 pr-2.5' : 'px-2.5', invalid && 'border-rose-400 ring-2 ring-rose-500/20', className)}
-    />
-  </div>
-);
+}: React.ComponentPropsWithRef<'input'> & { icon?: LucideIcon; chips?: ReactNode[]; invalid?: boolean }) => {
+  const hasChips = !!chips?.length;
+  const error = invalid && 'border-rose-400 ring-2 ring-rose-500/20';
+  return (
+    <div
+      className={cn('relative', hasChips && [
+        controlBase,
+        'flex h-auto min-h-9 cursor-text flex-wrap items-center gap-1 px-1.5 py-1 focus-within:border-primary',
+        error,
+      ])}
+      onClick={hasChips ? (event) => {
+        if (event.target === event.currentTarget) event.currentTarget.querySelector('input')?.focus();
+      } : undefined}
+    >
+      {chips}
+      {!hasChips && Icon && <Icon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />}
+      <input
+        {...props}
+        className={cn(
+          hasChips ? 'h-6 min-w-16 flex-1 bg-transparent px-1 outline-none placeholder:text-slate-400'
+            : [controlBase, Icon ? 'pl-9 pr-2.5' : 'px-2.5', error],
+          className
+        )}
+      />
+    </div>
+  );
+};
 
 export const SelectField = ({
   icon: Icon,
@@ -105,25 +129,32 @@ export const TextareaField = ({
   value,
   onChange,
   maxLength = 500,
+  counter,
   rows = 3,
   placeholder,
+  fill = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   maxLength?: number;
+  counter?: ReactNode;
   rows?: number;
   placeholder?: string;
+  fill?: boolean;
 }) => (
-  <div className="relative">
+  <div className={cn('relative', fill && 'flex flex-1 flex-col')}>
     <textarea
       value={value}
       rows={rows}
       maxLength={maxLength}
       placeholder={placeholder}
       onChange={(event) => onChange(event.target.value)}
-      className="w-full resize-none rounded-xl border border-slate-200 bg-white p-3 pb-6 text-sm text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+      className={cn(
+        'w-full resize-none rounded-xl border border-slate-200 bg-white p-3 pb-6 text-sm text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white',
+        fill && 'grow'
+      )}
     />
-    <span className="pointer-events-none absolute bottom-2 right-3 text-[10px] text-slate-400">{value.length}/{maxLength}</span>
+    <span className="pointer-events-none absolute bottom-2 right-3 text-[10px] text-slate-400">{counter ?? `${value.length}/${maxLength}`}</span>
   </div>
 );
 
@@ -224,9 +255,9 @@ export const CapabilityCard = ({
       checked ? 'border-primary/40 bg-primary/5' : 'border-slate-200 bg-white hover:border-primary/30 dark:border-slate-700 dark:bg-slate-950',
     )}
   >
-    <span className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-lg', checked ? 'bg-primary text-white' : 'bg-slate-100 text-slate-400 dark:bg-slate-800')}>
+    <IconTile className={cn('size-7', checked ? 'bg-primary text-white' : 'bg-slate-100 text-slate-400 dark:bg-slate-800')}>
       <Icon className="h-3.5 w-3.5" />
-    </span>
+    </IconTile>
     <span className="min-w-0 flex-1">
       <span className="block truncate text-xs font-bold text-slate-800 dark:text-white">{title}</span>
       <span className="block truncate text-[11px] leading-tight text-slate-500">{description}</span>
@@ -257,9 +288,9 @@ export const CounterRow = ({
   unit?: string;
 }) => (
   <div className="flex items-center gap-2">
-    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 dark:bg-slate-800">
+    <IconTile className="size-7 bg-slate-100 text-slate-500 dark:bg-slate-800">
       <Icon className="h-3.5 w-3.5" />
-    </span>
+    </IconTile>
     <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-700 dark:text-slate-200">{label}</span>
     <div className="flex h-8 shrink-0 items-center gap-1 rounded-xl border border-slate-200 px-1 dark:border-slate-700">
       <button

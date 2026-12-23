@@ -1,3 +1,4 @@
+import { formSubtitle } from '../../lib/formSubtitles';
 import { useCallback, useEffect, useState } from 'react';
 import { CalendarClock, CalendarRange, CheckCircle2, Copy, FileBarChart2, Hash, LoaderCircle, Play, Printer, Sun, Wifi, WifiOff } from 'lucide-react';
 
@@ -75,7 +76,7 @@ export function SmartPosReports({ acc }: { acc: Accounting }) {
       <div className="grid gap-3 lg:grid-cols-2"><pre className="max-h-56 overflow-auto rounded-xl bg-slate-950 p-3 font-mono text-[11px] leading-5 text-slate-200">{log.join('\n') || '—'}</pre><pre className="max-h-56 overflow-auto rounded-xl bg-slate-950 p-3 font-mono text-[11px] leading-5 text-sky-300">{result?.rawAnswer ?? (result ? JSON.stringify(result, null, 2) : '—')}</pre></div>
     </Card>
 
-    {duplicateOpen && <Dialog icon={Copy} title={t('pos_duplicate')} onClose={() => setDuplicateOpen(false)} closeDisabled={pending === 'duplicate'} closeLabel={t('close')}
+    {duplicateOpen && <Dialog fullscreen={false} size="sm" subtitle={formSubtitle(acc.lang, 'receiptCopy')} icon={Copy} title={t('pos_duplicate')} onClose={() => setDuplicateOpen(false)} closeDisabled={pending === 'duplicate'} closeLabel={t('close')}
       footer={<><Button variant="outline" onClick={openDuplicate}>{t('refresh')}</Button><Button disabled={!duplicateId || !!pending} onClick={() => void runReport('duplicate', { invoice_id: Number(duplicateId) })} className="gap-2">{pending === 'duplicate' && <LoaderCircle className="h-4 w-4 animate-spin" />}{t('pos_duplicate')}</Button></>}>
       {options.length ? <IconSelect value={duplicateId} onChange={setDuplicateId} icon={Hash} ariaLabel={t('fiscal_number')} placeholder="—" searchable searchPlaceholder={t('search')} noResults={t('empty')}
         options={options.map(o => ({ value: String(o.id), label: `#${o.fiscal_number} · ${o.number} · ${o.partner_name ?? ''} · ${String(o.fiscalised_at ?? '').slice(0, 16)}`, icon: Hash }))} />

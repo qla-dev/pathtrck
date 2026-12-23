@@ -33,7 +33,7 @@ const displayProfileValue = (input: unknown): string => {
   return String(input);
 };
 
-export function ProfileRecordDetails({ profile }: { profile: ProfileState }) {
+export function ProfileRecordDetails({ profile, compact = false }: { profile: ProfileState; compact?: boolean }) {
   const { detailKind: kind, detailRecord: record, detailText: labels, formatFullDate: formatDate, text } = profile;
   const [selected, setSelected] = useState("0");
   if (!kind || !record) return null;
@@ -154,20 +154,19 @@ export function ProfileRecordDetails({ profile }: { profile: ProfileState }) {
   const items = visibleSections.map(({ title, icon }, index) => ({ label: title, icon, value: String(index) }));
 
   return (
-    <Card className="shadow-none" contentClassName="space-y-4 p-4 sm:p-5">
-      {items.length > 1 ? (
+    <Card
+      className="shadow-none"
+      contentClassName={compact ? "p-4" : "p-4 sm:p-5"}
+      tabs={items.length > 1 ? (
         <Tabs
           label={text.tabOrganization}
           items={items}
           onChange={setSelected}
           value={visibleSections[Number(selected)] ? selected : "0"}
         />
-      ) : (
-        <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <current.icon size={16} className="text-primary" />{current.title}
-        </h2>
-      )}
-      <dl className="grid gap-4 sm:grid-cols-2">
+      ) : undefined}
+    >
+      <dl className={compact ? "grid gap-4 sm:grid-cols-2 xl:grid-cols-1" : "grid gap-4 sm:grid-cols-2"}>
         {current.rows.map(row => (
           <Detail
             key={row.label}

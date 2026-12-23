@@ -1,3 +1,4 @@
+import { IconTile } from './components/ui/IconTile';
 import { FleetNotificationBell } from './components/fleet/FleetNotificationBell';
 import {DraftDock} from './components/drafts/DraftDock';
 import {setDraftSession} from './services/formDrafts';
@@ -58,7 +59,6 @@ import {
   Warehouse,
   ContactRound,
   Smartphone,
-  Navigation2,
   ReceiptText,
   Handshake,
   ClipboardList,
@@ -112,6 +112,7 @@ import { Button } from "./components/ui/Button";
 import { Card } from "./components/ui/Card";
 import { LoadItem } from "./components/load/LoadItem";
 import { TrackingView } from "./components/views/TrackingView";
+import { trackingNavItem } from "./components/tracking/trackingNavItem";
 import { BrowserRouter, Link, Navigate, useNavigate } from "react-router-dom";
 import { WorkspaceContext, useWorkspace, useWorkspaceSession } from "./components/workspace/useWorkspace";
 import { WorkspaceIdentity, WorkspaceLoader, WorkspaceSwitcher } from "./components/workspace/WorkspaceMenu";
@@ -1461,7 +1462,7 @@ const StatCard = ({
       transition={{ duration: 0.45, delay, ease: "easeOut" }}
       className="group relative overflow-hidden rounded-3xl bg-white/80 px-6 py-8 text-left shadow-sm backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-200/60 dark:bg-slate-950/70 dark:hover:shadow-black/20"
     >
-      <div className="mb-8 flex items-start justify-between gap-4">
+      <div className="mb-8 flex items-center justify-between gap-4">
         <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-primary/15 bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-white">
           <Icon className="h-5 w-5" />
         </div>
@@ -3069,9 +3070,9 @@ const LandingPage = ({
             <div className="pointer-events-none absolute inset-0 opacity-40 [background-image:radial-gradient(rgb(14_165_233/0.28)_1px,transparent_1px)] [background-size:22px_22px] dark:opacity-20" />
             <div className="relative mb-5 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-sm font-black text-slate-900 dark:text-white">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-white">
+                <IconTile className="size-9 rounded-xl bg-primary text-white">
                   <Sparkles className="h-4 w-4" />
-                </span>
+                </IconTile>
                 <span>
                   <span className="block">LenaAI</span>
                   <span className="block text-[10px] font-semibold text-slate-400">
@@ -4150,9 +4151,9 @@ const Onboarding = ({
                         : "border-slate-100 dark:border-slate-800 hover:border-primary",
                     )}
                   >
-                    <div className="w-10 h-10 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
+                    <IconTile className="size-10 bg-blue-100 dark:bg-blue-900/30 text-blue-600">
                       <PackageIcon className="text-blue-600" />
-                    </div>
+                    </IconTile>
                     <div>
                       <p className="font-bold dark:text-white">
                         {u("onboarding.customerTitle", "I'm a Customer")}
@@ -4174,9 +4175,9 @@ const Onboarding = ({
                         : "border-slate-100 dark:border-slate-800 hover:border-primary",
                     )}
                   >
-                    <div className="w-10 h-10 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
+                    <IconTile className="size-10 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600">
                       <Truck className="text-emerald-600" />
-                    </div>
+                    </IconTile>
                     <div>
                       <p className="font-bold dark:text-white">
                         {u("onboarding.driverTitle", "I'm a Driver")}
@@ -4364,9 +4365,9 @@ const Onboarding = ({
                         "opacity-50 cursor-not-allowed grayscale",
                     )}
                   >
-                    <div className="w-10 h-10 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
+                    <IconTile className="size-10 bg-blue-100 dark:bg-blue-900/30 text-blue-600">
                       <User className="text-blue-600" />
-                    </div>
+                    </IconTile>
                     <div>
                       <p className="font-bold dark:text-white">
                         {u("onboarding.privateDriver", "Private Driver")}
@@ -4393,9 +4394,9 @@ const Onboarding = ({
                         : "border-slate-100 dark:border-slate-800 hover:border-primary",
                     )}
                   >
-                    <div className="w-10 h-10 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
+                    <IconTile className="size-10 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600">
                       <Globe className="text-emerald-600" />
-                    </div>
+                    </IconTile>
                     <div>
                       <p className="font-bold dark:text-white">
                         {u("onboarding.logisticsCompany", "Logistics Company")}
@@ -6697,11 +6698,7 @@ function Workspace({ session, handleLogout }: { session: SessionState; handleLog
           icon: Users,
         },
         { id: "feed", label: t.homeFeed, icon: Boxes },
-        {
-          id: "tracking",
-          label: u("nav.globalTracking", "Global Tracking"),
-          icon: Navigation2,
-        },
+        trackingNavItem(lang, role),
         {
           id: "warehouses",
           label: u("nav.warehouse", "Warehouse"),
@@ -6763,15 +6760,7 @@ function Workspace({ session, handleLogout }: { session: SessionState; handleLog
                   icon: ArrowDownToLine,
                 }]
               : []),
-            ...(!warehouseNavigationFirst
-              ? [
-                  {
-                    id: "tracking",
-                    label: u("nav.liveTracking", "Live tracking"),
-                    icon: Navigation2,
-                  },
-                ]
-              : []),
+            ...(!warehouseNavigationFirst ? [trackingNavItem(lang, role)] : []),
             ...(hasFleet ? [{ id: "fleet", label: t.myFleet, icon: Truck }] : []),
             ...(canViewFinance
               ? [{ id: "finance", label: u("nav.finance", "Finance"), icon: Banknote }]
@@ -6811,11 +6800,7 @@ function Workspace({ session, handleLogout }: { session: SessionState; handleLog
               ...(role === "driver" || role === "user"
                 ? [{ id: "feed", label: role === "user" ? u("nav.myOffers", "My offers") : t.homeFeed, icon: Boxes }]
                 : []),
-              {
-                id: "tracking",
-                label: u("nav.liveTracking", "Live tracking"),
-                icon: Navigation2,
-              },
+              trackingNavItem(lang, role),
               {
                 id: "warehouses",
                 label: u("nav.warehouse", "Warehouse"),
@@ -6838,7 +6823,6 @@ function Workspace({ session, handleLogout }: { session: SessionState; handleLog
     ...roleNavItems.filter((item) => item.id !== "finance"),
     ...(currentUser?.can_access_fleet&&!roleNavItems.some(item=>item.id==='fleet')?[{id:'fleet',label:t.myFleet,icon:Truck}]:[]),
     { id: "smart-pos", label: accountingText(lang, "smartPos"), icon: ReceiptText },
-    ...roleNavItems.filter((item) => item.id === "finance"),
     { id: "accounting", label: accountingText(lang, "title"), icon: Banknote },
     { id: "crm", label: accountingText(lang, "crm"), icon: Handshake },
     { id: "ops", label: accountingText(lang, "ops"), icon: ClipboardList },
@@ -6862,7 +6846,7 @@ function Workspace({ session, handleLogout }: { session: SessionState; handleLog
       icon: Scale,
     },
   ]
-    .filter((item) => navigation.allowed(item.id))
+    .filter((item) => (item.id !== "tracking" || navigation.tracking.visible) && navigation.allowed(item.id))
     // Two lists can both offer the same feature under different labels; the first one wins.
     .filter((item, index, items) => items.findIndex((other) => other.id === item.id) === index);
 
@@ -6984,12 +6968,14 @@ function Workspace({ session, handleLogout }: { session: SessionState; handleLog
       >
         <div
           className={cn(
-            "flex shrink-0 items-center gap-2 p-1.5",
+            "flex shrink-0 items-center gap-2 overflow-hidden p-1.5",
             isSidebarOpen ? "justify-between pl-3 pr-2" : "justify-center",
           )}
         >
           {isSidebarOpen && (
-            <BrandWordmark className="text-xl" />
+            <div className="min-w-0 flex-1 overflow-hidden">
+              <BrandWordmark className="text-xl" />
+            </div>
           )}
           <button
             aria-label={isSidebarOpen ? u("nav.collapseSidebar", "Collapse sidebar") : u("nav.openSidebar", "Open sidebar")}

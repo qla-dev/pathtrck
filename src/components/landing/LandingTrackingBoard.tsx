@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import { useState } from 'react';
 import { MapContainer, Marker, Polyline, TileLayer } from 'react-leaflet';
 import { divIcon } from 'leaflet';
@@ -115,9 +116,9 @@ export const LandingTrackingBoard = ({ lang, className }: { lang: Language; clas
                 )}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', active ? 'bg-violet-500 text-white' : 'bg-slate-100 text-slate-500 dark:bg-slate-800')}>
+                  <IconTile className={cn('size-8', active ? 'bg-violet-500 text-white' : 'bg-slate-100 text-slate-500 dark:bg-slate-800')}>
                     <CardIcon className="h-4 w-4" />
-                  </span>
+                  </IconTile>
                   <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-emerald-500">
                     <Radio className="h-3 w-3 animate-pulse" />
                     {u('common.live', 'Live')}
@@ -165,9 +166,9 @@ export const LandingTrackingBoard = ({ lang, className }: { lang: Language; clas
         </div>
 
         <div className="mt-4 flex min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500 text-white">
+          <IconTile className="size-10 rounded-xl bg-violet-500 text-white">
             <SelectedIcon className="h-5 w-5" />
-          </span>
+          </IconTile>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-black text-slate-900 dark:text-white">{text(selected?.booking_reference)}</span>
             <span className="block truncate text-[11px] text-slate-500">{text(selected?.title)}</span>

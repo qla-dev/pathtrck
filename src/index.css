@@ -439,3 +439,26 @@
 .dark .history-flatpickr .flatpickr-next-month {
   color: rgb(148 163 184);
 }
+
+/* Field focus: a coloured border only, never a ring/halo — every input matches the dropdown
+   trigger. Un-layered + !important so it beats Tailwind's focus:ring utilities app-wide.
+   Checkboxes and radios are excluded so their keyboard focus ring stays (accessibility). */
+input:not([type="checkbox"]):not([type="radio"]):focus,
+input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+textarea:focus,
+textarea:focus-visible,
+select:focus,
+select:focus-visible {
+  box-shadow: none !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+  --tw-ring-offset-shadow: 0 0 #0000 !important;
+}
+
+/* Bottom-right toast entrance (ported from the deklarant.ba notification element). */
+@keyframes toast-slide {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.toast-slide {
+  animation: toast-slide 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}

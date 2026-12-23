@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { PublishPropery, type PublishDestination } from '../src/components/modals/PostLoadModal/PublishPropery';
+import { WorkspaceContext, type useWorkspaceSession } from '../src/components/workspace/useWorkspace';
 import '../src/index.css';
 
 const App = () => {
@@ -33,5 +34,10 @@ if (new URLSearchParams(location.search).has('form')) {
   const { PostLoadModal } = await import('../src/components/modals/PostLoadModal/PostLoadModal');
   const valid = new URLSearchParams(location.search).has('valid');
   const prefill = valid ? { loadTitle: 'Test shipment', pickupCity: 'Sarajevo', deliveryCity: 'Tuzla', weightKg: '1', supplierName: 'Test', supplierEmail: 'test@example.com', supplierPhone: '+38733123456' } : null;
-  root.render(<PostLoadModal isOpen lang="en" initialPrefill={prefill} onClose={() => {}} />);
+  const workspace = { user: { id: 1, name: 'Test' }, companyId: 5, workspaceId: 5 } as ReturnType<typeof useWorkspaceSession>;
+  root.render(
+    <WorkspaceContext.Provider value={workspace}>
+      <PostLoadModal isOpen lang="en" initialPrefill={prefill} onClose={() => {}} />
+    </WorkspaceContext.Provider>
+  );
 } else root.render(<App />);

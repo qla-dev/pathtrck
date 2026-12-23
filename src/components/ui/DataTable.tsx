@@ -4,6 +4,8 @@ import { cn } from '../../lib/cn';
 
 type DataTableProps = ComponentPropsWithoutRef<'table'> & {
   dense?: boolean;
+  /** Pin the last column (Actions) to the right edge so it stays visible while the table scrolls. */
+  stickyActions?: boolean;
 };
 
 /** Keep long text readable on hover without clipping interactive controls in a cell. */
@@ -13,7 +15,7 @@ export function TableText({ children, className }: { children: string; className
 
 /** All record rows use the same height. Dense tables reduce type size and horizontal padding. */
 export const DataTable = forwardRef<HTMLTableElement, DataTableProps>(
-  ({ className, children, dense = false, ...props }, ref) => (
+  ({ className, children, dense = false, stickyActions = false, ...props }, ref) => (
     <table
       ref={ref}
       className={cn(
@@ -27,6 +29,14 @@ export const DataTable = forwardRef<HTMLTableElement, DataTableProps>(
           ? '[&>thead>tr>th]:px-2 [&>thead>tr>th]:py-1.5 [&>tbody>tr>td]:px-2'
           : '[&>thead>tr>th]:px-2.5 [&>thead>tr>th]:py-2 [&>tbody>tr>td]:px-2.5',
         '[&>tbody>tr]:border-b [&>tbody>tr]:border-slate-100 dark:[&>tbody>tr]:border-slate-800 [&>tbody>tr:last-child]:border-b-0',
+        // Pin the Actions column (last cell) to the right so it never scrolls out of view. Each pinned
+        // cell carries the surface colour (and the row's hover tint) so scrolled content passes behind it.
+        stickyActions && [
+          '[&>thead>tr>th:last-child]:sticky [&>thead>tr>th:last-child]:right-0 [&>thead>tr>th:last-child]:z-20 [&>thead>tr>th:last-child]:bg-white dark:[&>thead>tr>th:last-child]:bg-slate-900',
+          '[&>tbody>tr>td:last-child]:sticky [&>tbody>tr>td:last-child]:right-0 [&>tbody>tr>td:last-child]:z-10 [&>tbody>tr>td:last-child]:bg-white dark:[&>tbody>tr>td:last-child]:bg-slate-900',
+          '[&>tbody>tr:hover>td:last-child]:bg-slate-50 dark:[&>tbody>tr:hover>td:last-child]:bg-slate-800/40',
+          '[&>thead>tr>th:last-child]:shadow-[-8px_0_12px_-10px_rgba(2,6,23,0.18)] [&>tbody>tr>td:last-child]:shadow-[-8px_0_12px_-10px_rgba(2,6,23,0.18)]',
+        ],
         className,
       )}
       {...props}

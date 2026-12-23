@@ -1,6 +1,5 @@
-import { HeaderButton } from '../ui/HeaderButton';
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Database, Hash, Layers3, RefreshCw, Tags } from 'lucide-react';
+import { CheckCircle2, Database, Hash, Layers3, Tags } from 'lucide-react';
 
 import { api, type TariffCategory } from '../../services/api';
 import { ui } from '../../i18n';
@@ -77,12 +76,6 @@ export const TariffsHsView = ({ lang }: { lang: Language }) => {
         title={u('tariffs.title', 'Tariffs & HS')}
         subtitle={u('tariffs.subtitle', 'Search the complete multilingual customs tariff hierarchy.')}
         tone="violet"
-        actions={(
-          <HeaderButton variant="outline" onClick={() => setRefreshToken((current) => current + 1)} className="border-violet-200 text-violet-600 dark:border-violet-800 dark:text-violet-300">
-            <RefreshCw className={cn(categoriesLoading && 'animate-spin')} />
-            {u('tariffs.refresh', 'Refresh')}
-          </HeaderButton>
-        )}
         stats={[
           { label: u('tariffs.records', 'Records'), value: categoryMeta.total.toLocaleString(), icon: Database, tone: 'bg-sky-500/10 text-sky-500' },
           { label: u('tariffs.codes', 'Tariff codes'), value: categoryMeta.coded.toLocaleString(), icon: Hash, tone: 'bg-violet-500/10 text-violet-500' },

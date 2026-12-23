@@ -1,5 +1,6 @@
+import { formSubtitle } from '../../lib/formSubtitles';
 import { useState, type ReactNode } from 'react';
-import { Download, Files, FileText, RefreshCw, Search, Upload, X } from 'lucide-react';
+import { Download, Files, FileText, Search, Upload, X } from 'lucide-react';
 import { ui } from '../../i18n';
 import { api } from '../../services/api';
 import type { Language } from '../../types';
@@ -7,6 +8,7 @@ import { TextField } from '../modals/AddWarehouseModal/fields';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Notice } from '../ui/Notice';
+import { TableActionButton } from '../ui/TableActionButton';
 import { RecordTable } from '../ui/RecordTable';
 import { documentCopy } from './opsCopy';
 import { documentTypeLabel, documentTypeTone } from './documentTypes';
@@ -77,15 +79,14 @@ export function OrderDocumentsCard(props: Props) {
   const { lang, busy, loading, onRefresh, onUpload, uploadOpen, source } = props;
   const { rows, count, query, setQuery, error, downloading, download } = useOrderDocuments(props);
   const copy = documentCopy(lang);
-  const refresh = copy('Osvježi', 'Refresh', 'Aktualisieren');
   const search = copy('Pretraži po nazivu ili vrsti', 'Search by name or type', 'Nach Name oder Typ suchen');
   const downloadLabel = ui(lang, 'documents.download', 'Download');
 
   return (
-    <Card className="@container/files min-w-0 shadow-none" contentClassName="p-0"
+    <Card subtitle={formSubtitle(lang, 'orderDocs')} className="@container/files min-w-0 shadow-none" contentClassName="p-0"
+      icon={Files}
       title={
-        <h2 className="flex min-h-8 items-center gap-2 font-bold">
-          <Files className="h-4 w-4 text-primary" />
+        <h2 className="flex items-center gap-2 font-bold">
           {ui(lang, 'shipmentDetails.documents', 'Documents')}
           <span className="text-xs font-semibold tabular-nums text-slate-500">{count}</span>
         </h2>
@@ -95,12 +96,6 @@ export function OrderDocumentsCard(props: Props) {
           {(count > 5 || query) && (
             <TextField type="search" icon={Search} aria-label={search} placeholder={search}
               value={query} onChange={event => setQuery(event.target.value)} className="h-8" />
-          )}
-          {onRefresh && (
-            <Button size="sm" type="button" variant="ghost" title={refresh} aria-label={refresh}
-              className="h-8 w-8 p-0 text-slate-500" onClick={onRefresh} disabled={busy || loading}>
-              <RefreshCw className="h-4 w-4" />
-            </Button>
           )}
           {onUpload && (
             <Button size="sm" type="button" className="gap-1.5 shadow-none" onClick={onUpload} disabled={busy}
@@ -131,12 +126,14 @@ export function OrderDocumentsCard(props: Props) {
               {row.label}
             </span>
           ) },
-          { key: 'download', header: <span className="sr-only">{downloadLabel}</span>, align: 'right', className: 'w-12', render: row => (
-            <Button size="sm" variant="ghost" type="button" className="h-8 w-8 p-0 text-slate-500 hover:text-primary"
-              aria-label={downloadLabel + ' ' + row.name} title={downloadLabel} disabled={!!downloading}
-              onClick={() => void download(row)}>
-              <Download className="h-4 w-4" />
-            </Button>
+          { key: 'actions', header: ui(lang, 'Action', 'Action'), align: 'right', className: 'w-px', render: row => (
+            <TableActionButton
+              icon={Download}
+              label={downloadLabel}
+              aria-label={downloadLabel + ' ' + row.name}
+              disabled={!!downloading}
+              onClick={() => void download(row)}
+            />
           ) },
         ]}
       />

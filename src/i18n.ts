@@ -6,6 +6,9 @@ import type { CustomLocale } from 'flatpickr/dist/types/locale';
 type Locale = Exclude<Language, null>;
 
 const UI_EN: Record<string, string> = {
+  'postLoadModal.rateUnit.per_pallet_month': 'Per pallet / month',
+  'postLoadModal.rateUnit.per_m3_month': 'Per m³ / month',
+  'postLoadModal.rateUnit.per_month': 'Per month (flat rate)',
   'common.filter': 'Filter',
   'common.sort': 'Sort',
   'shipmentOperations.title': 'Transport responsibilities and operations',
@@ -798,6 +801,9 @@ const makeLocale = (overrides: Record<string, string>): Record<string, string> =
 const UI: Record<Locale, Record<string, string>> = {
   en: UI_EN,
   bs: makeLocale({
+    'postLoadModal.rateUnit.per_pallet_month': 'po paleti / mjesečno',
+    'postLoadModal.rateUnit.per_m3_month': 'po m³ / mjesečno',
+    'postLoadModal.rateUnit.per_month': 'mjesečno (paušal)',
     'login.welcomeBack': 'Dobro došli nazad',
     'login.welcomeSubtitle': 'Prijavite se i nastavite tamo gdje ste stali.',
     'login.emailOrUsername': 'Email ili korisničko ime',
@@ -1594,6 +1600,9 @@ const UI: Record<Locale, Record<string, string>> = {
 
   }),
   de: makeLocale({
+    'postLoadModal.rateUnit.per_pallet_month': 'Pro Palette / Monat',
+    'postLoadModal.rateUnit.per_m3_month': 'Pro m³ / Monat',
+    'postLoadModal.rateUnit.per_month': 'Monatlich (Pauschale)',
     'login.welcomeBack': 'Willkommen zurück',
     'login.welcomeSubtitle': 'Melden Sie sich an, um dort weiterzumachen, wo Sie aufgehört haben.',
     'login.emailOrUsername': 'E-Mail oder Benutzername',
@@ -9059,16 +9068,22 @@ Object.assign(UI.de, {
 Object.assign(UI.en, {
   'feed.filterBar.trackingNumber': 'Tracking number',
   'feed.filterBar.searchTrackingNumber': 'Search FB tracking number...',
+  'feed.filterBar.searchPickupCity': 'Search pickup city…',
+  'feed.filterBar.searchDeliveryCity': 'Search delivery city…',
 });
 
 Object.assign(UI.bs, {
   'feed.filterBar.trackingNumber': 'Broj za praćenje',
   'feed.filterBar.searchTrackingNumber': 'Pretraži FB broj za praćenje...',
+  'feed.filterBar.searchPickupCity': 'Pretraga grada preuzimanja…',
+  'feed.filterBar.searchDeliveryCity': 'Pretraga grada dostave…',
 });
 
 Object.assign(UI.de, {
   'feed.filterBar.trackingNumber': 'Sendungsnummer',
   'feed.filterBar.searchTrackingNumber': 'FB-Sendungsnummer suchen...',
+  'feed.filterBar.searchPickupCity': 'Abholort suchen…',
+  'feed.filterBar.searchDeliveryCity': 'Lieferort suchen…',
 });
 
 Object.assign(UI.en, {
@@ -10142,6 +10157,31 @@ Object.assign(UI.bs, {
   'pricing.plan.business.name': 'Business',
   'payments.cvc': 'Sigurnosni kod',
   'payments.email': 'E-mail',
+});
+Object.assign(UI.en, {
+  'tableAction.profile': 'Profile',
+  'tableAction.subscription': 'Subscription',
+  'documents.download': 'Download',
+  'common.delete': 'Delete',
+  'notes.pin': 'Pin',
+  'notes.unpin': 'Unpin',
+});
+Object.assign(UI.de, {
+  'tableAction.profile': 'Profil',
+  'tableAction.subscription': 'Abonnement',
+  'documents.download': 'Herunterladen',
+  'common.delete': 'Löschen',
+  'notes.pin': 'Anheften',
+  'notes.unpin': 'Lösen',
+});
+Object.assign(UI.bs, {
+  'Action': 'Akcija',
+  'tableAction.profile': 'Profil',
+  'tableAction.subscription': 'Pretplata',
+  'documents.download': 'Preuzmi',
+  'common.delete': 'Izbriši',
+  'notes.pin': 'Zakači',
+  'notes.unpin': 'Otkači',
 });
 Object.assign(UI.hr, Object.fromEntries(Object.entries(UI.bs).map(([key, value]) => [key, toCroatian(value)])));
 Object.assign(UI.sr, Object.fromEntries(Object.entries(UI.bs).map(([key, value]) => [key, toSerbianEkavian(value)])));

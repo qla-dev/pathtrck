@@ -3,7 +3,7 @@ import { Building2, Check, Copy, KeyRound, Loader2 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
 import { Notice } from '../ui/Notice';
-import { SectionCard, TextField } from '../modals/AddWarehouseModal/fields';
+import { Label, TextField } from '../modals/AddWarehouseModal/fields';
 import { useWorkspace } from './useWorkspace';
 import { workspaceText } from './workspaceCopy';
 
@@ -46,12 +46,15 @@ export function JoinCompanyDialog({ onClose }: { onClose: () => void }) {
         </Button>
       </>}>
       <form ref={form} id={formId} className="space-y-3" onSubmit={e => { e.preventDefault(); void submit(); }}>
-        <SectionCard icon={KeyRound} title={workspaceText(lang, 'code')} subtitle={workspaceText(lang, 'codeHint')}>
-          <TextField required autoComplete="off" autoCapitalize="none" spellCheck={false}
-            aria-label={workspaceText(lang, 'code')} value={code} disabled={busy} invalid={failed} aria-invalid={failed}
+        <label className="block">
+          <Label>{workspaceText(lang, 'code')}</Label>
+          <TextField icon={KeyRound} required autoComplete="off" autoCapitalize="none" spellCheck={false}
+            aria-label={workspaceText(lang, 'code')} aria-describedby={`${formId}-hint`}
+            value={code} disabled={busy} invalid={failed} aria-invalid={failed}
             onChange={e => { setFailed(false); setCode(e.target.value); }} />
-        </SectionCard>
-        {failed && <Notice tone="bad">{workspaceText(lang, 'invalid')}</Notice>}
+        </label>
+        <p id={`${formId}-hint`} className="text-xs text-slate-500 dark:text-slate-400">{workspaceText(lang, 'codeHint')}</p>
+        {failed && <Notice static tone="bad">{workspaceText(lang, 'invalid')}</Notice>}
       </form>
     </Dialog>
   );
@@ -70,7 +73,7 @@ export function CopyInvitation({ token }: { token: string }) {
   };
   if (state === 'manual') return <TextField readOnly value={token} aria-label={workspaceText(lang, 'code')}
     onFocus={event => event.target.select()} />;
-  return <Button size="sm" className="gap-2" type="button" variant="outline" onClick={() => void copy()}>
+  return <Button size="sm" className="gap-2 max-sm:w-24 max-sm:whitespace-normal max-sm:px-1" type="button" variant="outline" onClick={() => void copy()}>
     {state === 'copied' ? <Check className="size-4" /> : <Copy className="size-4" />}
     {workspaceText(lang, state === 'copied' ? 'copied' : 'copy')}
   </Button>;

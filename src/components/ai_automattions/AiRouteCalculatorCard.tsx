@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import { useEffect, useMemo, useState } from 'react';
 import { BarChart3, Clock, MapPin, Sparkles, Truck } from 'lucide-react';
 import { Language } from '../../types';
@@ -60,10 +61,10 @@ export const AiRouteCalculatorCard = ({
     <div className={cn('bg-white dark:bg-slate-900 rounded-[2.5rem] p-8 md:p-10 border border-slate-100 dark:border-slate-800 transition-all', className)}>
       <div className="flex flex-col xl:flex-row gap-6 xl:gap-8">
         <div className="flex-1 space-y-6">
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
             <div>
               <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary inline-flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5" />
+                <IconTile><Sparkles className="w-3.5 h-3.5" /></IconTile>
                 {u('landing.aiRouteCalculator', 'AI Route Calculator')}
               </p>
               <p className="text-2xl font-black dark:text-white">{u('landing.optimizePrefs', 'Optimize for vehicle and load preferences')}</p>
@@ -141,30 +142,30 @@ export const AiRouteCalculatorCard = ({
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="rounded-2xl bg-slate-100 dark:bg-slate-800 p-4 flex flex-col items-center justify-center text-center">
-              <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center mb-2">
+              <IconTile className="size-8 mb-2">
                 <MapPin className="w-4 h-4" />
-              </div>
+              </IconTile>
               <p className="text-[10px] uppercase text-slate-500">{u('landing.distance', 'Distance')}</p>
               <p className="text-2xl leading-none font-black dark:text-white mt-1">{routeEstimate.distance} km</p>
             </div>
             <div className="rounded-2xl bg-slate-100 dark:bg-slate-800 p-4 flex flex-col items-center justify-center text-center">
-              <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center mb-2">
+              <IconTile className="size-8 mb-2">
                 <Clock className="w-4 h-4" />
-              </div>
+              </IconTile>
               <p className="text-[10px] uppercase text-slate-500">{u('landing.eta', 'ETA')}</p>
               <p className="text-2xl leading-none font-black dark:text-white mt-1">{routeEstimate.eta}</p>
             </div>
             <div className="rounded-2xl bg-slate-100 dark:bg-slate-800 p-4 flex flex-col items-center justify-center text-center">
-              <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center mb-2">
+              <IconTile className="size-8 mb-2">
                 <Truck className="w-4 h-4" />
-              </div>
+              </IconTile>
               <p className="text-[10px] uppercase text-slate-500">{u('landing.fuel', 'Fuel')}</p>
               <p className="text-2xl leading-none font-black dark:text-white mt-1">{routeEstimate.fuel}</p>
             </div>
             <div className="rounded-2xl bg-slate-100 dark:bg-slate-800 p-4 flex flex-col items-center justify-center text-center">
-              <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center mb-2">
+              <IconTile className="size-8 mb-2">
                 <BarChart3 className="w-4 h-4" />
-              </div>
+              </IconTile>
               <p className="text-[10px] uppercase text-slate-500">{u('landing.projectedCost', 'Projected Cost')}</p>
               <p className="text-2xl leading-none font-black dark:text-white mt-1">{routeEstimate.cost}</p>
             </div>

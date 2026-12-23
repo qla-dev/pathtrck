@@ -1,9 +1,9 @@
+import { IconTile } from '../../ui/IconTile';
 import { CheckCircle2, Eye, MinusCircle } from 'lucide-react';
 import { ui } from '../../../i18n';
 import { cn } from '../../../lib/cn';
 import { accessLevel, FEATURE_LABELS, FEATURE_ORDER } from '../../../lib/permissions';
 import { Card } from '../../ui/Card';
-import { Notice } from '../../ui/Notice';
 import { RolePermissionsCard } from '../../ui/RolePermissionsCard';
 import { roleTasks } from './copy';
 import { type TeamRole, teamRoles, roleIcons } from './team';
@@ -34,7 +34,6 @@ export function TeamRoles({ team }: { team: CompanyTeam }) {
   };
 
   return <>
-    {section === 'modules' && <Notice>{t('reference')}</Notice>}
     <div className={cn('grid gap-3', section === 'roles' && 'md:grid-cols-2')}>
     {teamRoles.map(role => {
       const permissions = roleTasks(role, lang);
@@ -51,8 +50,8 @@ export function TeamRoles({ team }: { team: CompanyTeam }) {
       return <Card key={role} className={cn('shadow-none', visual.shell)} contentClassName="p-4">
         <div className="grid gap-4 lg:grid-cols-[minmax(13rem,0.7fr)_minmax(0,1.8fr)] lg:items-start">
           <div className="min-w-0">
-            <div className="flex items-center gap-3">
-              <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', visual.tone)}><RoleIcon className="h-4 w-4" /></div>
+            <div className="flex items-center gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+              <IconTile className={cn('size-10 rounded-xl', visual.tone)}><RoleIcon className="h-4 w-4" /></IconTile>
               <div><p className="font-black text-slate-900 dark:text-white">{t(role)}</p><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{permissions.length} {permissionsLabel}</p></div>
             </div>
             <ul className="mt-3 grid gap-1.5">

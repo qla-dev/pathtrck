@@ -1,7 +1,6 @@
-import { HeaderButton } from '../ui/HeaderButton';
 import { DataTable } from '../ui/DataTable';
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import { BookOpen, Braces, BrainCircuit, ArrowRight, ChevronDown, CornerDownRight, Database, ExternalLink, FileJson, FileText, Globe, Layers3, Network, RefreshCw, Search, Sparkles } from 'lucide-react';
+import { BookOpen, Braces, BrainCircuit, ArrowRight, ChevronDown, CornerDownRight, Database, ExternalLink, FileJson, FileText, Globe, Layers3, Network, Search, Sparkles } from 'lucide-react';
 import { API_BASE_URL, api, type LenaSkillRow } from '../../services/api';
 import type { Language } from '../../types';
 import { PageHeader } from '../ui/PageHeader';
@@ -118,7 +117,6 @@ export const LenaSkillsView = ({ lang, onOpenView }: { lang: Language; onOpenVie
   };
   return <div className="w-full min-w-0 space-y-3">
     <PageHeader icon={BrainCircuit} title="LenaAI skills" subtitle={t.subtitle} tone="violet"
-      actions={<HeaderButton variant="outline" onClick={() => setRefresh(v => v + 1)} disabled={loading} className="border-violet-200 text-violet-600 dark:border-violet-800 dark:text-violet-300"><RefreshCw className={cn(loading && 'animate-spin')} />{t.refresh}</HeaderButton>}
       stats={[
         { label: t.skills, value: String(skillCount), icon: Sparkles, tone: 'bg-violet-500/10 text-violet-500' },
         { label: t.subskills, value: String(subskillCount), icon: BookOpen, tone: 'bg-sky-500/10 text-sky-500' },

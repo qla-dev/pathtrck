@@ -115,24 +115,21 @@ const SortDropdown = ({
 const FilterSkeleton = () => (
   <div
     aria-label="Loading filters"
-    className="animate-pulse space-y-3"
+    className="animate-pulse space-y-2"
   >
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white px-4 lg:h-16 dark:border-slate-800 dark:bg-slate-900">
-      <div className="grid h-full items-center gap-3 md:grid-cols-2 lg:grid-cols-4">
-        {Array.from({ length: 4 }, (_, index) => (
-          <div key={index} className="space-y-2">
-            <div className="h-3 w-20 rounded bg-slate-200 dark:bg-slate-700" />
-            <div className="h-6 rounded-lg bg-slate-100 dark:bg-slate-800" />
-          </div>
-        ))}
-      </div>
+    <div className="grid grid-cols-2 gap-2 lg:flex">
+      {[0, 1, 2].map(index => (
+        <div key={index} className="col-span-2 h-9 flex-1 rounded-lg bg-slate-200 sm:col-span-1 sm:first:col-span-2 dark:bg-slate-800" />
+      ))}
+      <div className="h-9 rounded-lg bg-slate-200 lg:w-20 dark:bg-slate-800" />
+      <div className="h-9 rounded-lg bg-slate-200 lg:w-32 dark:bg-slate-800" />
     </div>
 
-    <div className="flex flex-wrap gap-2 py-1">
+    <div className="flex gap-2 overflow-hidden py-1">
       {[72, 96, 84, 108, 76].map((width, index) => (
         <div
           key={index}
-          className="flex h-9 items-center rounded-full border border-slate-200 bg-white px-3 dark:border-slate-700 dark:bg-slate-900"
+          className="flex h-8 shrink-0 items-center rounded-full border border-slate-200 bg-white px-3 dark:border-slate-700 dark:bg-slate-900"
           style={{ width: width + 24 }}
         >
           <div className="h-3 rounded bg-slate-200 dark:bg-slate-700" style={{ width }} />

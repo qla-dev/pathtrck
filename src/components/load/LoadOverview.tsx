@@ -1,9 +1,13 @@
-import { Box, CalendarClock, CalendarDays, Hash, Ruler, Tags, Truck, Warehouse, Weight, type LucideIcon } from 'lucide-react';
+import { Box, CalendarClock, CalendarDays, Hash, Package, Ruler, Tags, Truck, Warehouse, Weight, type LucideIcon } from 'lucide-react';
 import { ui } from '../../i18n';
 import { cn } from '../../lib/cn';
 import { formatDate } from '../../lib/dates';
 import type { Language, Load } from '../../types';
+import { HsCodeChip } from '../hs/HsCodeChip';
 import { Card } from '../ui/Card';
+import { HeaderStatCard } from '../ui/PageHeader';
+import { StatusBadge } from '../ui/StatusBadge';
+import { useLoadHsCodes } from './useLoadHsCodes';
 
 type Props = {
   lang: Language;
@@ -11,7 +15,6 @@ type Props = {
   isStorage: boolean;
   equipment: string;
   transportLabel: string;
-  transportIcon: LucideIcon;
   displayedRequirements: string[];
 };
 
@@ -23,31 +26,9 @@ const AMBER = 'bg-amber-500/15 text-amber-600 dark:text-amber-300';
 const EMERALD = 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300';
 const EMPTY = '—';
 
-const getGoodsTone = (goodsType: string) =>
-  goodsType === 'Flammable'
-    ? 'text-amber-500 bg-amber-500/10 border-amber-500/30'
-    : goodsType === 'Fragile'
-      ? 'text-cyan-500 bg-cyan-500/10 border-cyan-500/30'
-      : goodsType === 'High Value'
-        ? 'text-violet-500 bg-violet-500/10 border-violet-500/30'
-        : 'text-slate-500 bg-slate-500/10 border-slate-500/30';
-function OverviewTile({ label, value, icon: Icon, tone }: Tile) {
-  return (
-    <Card className="min-w-0 border-white/80 bg-white/70 shadow-sm backdrop-blur-sm dark:border-white/15 dark:bg-white/8"
-      contentClassName="flex h-full items-center gap-2 px-2 py-0">
-      <span className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-md', tone)}>
-        <Icon className="h-3.5 w-3.5" aria-hidden />
-      </span>
-      <div className="min-w-0">
-        <p className="truncate text-[9px] font-bold uppercase leading-3 tracking-wide text-slate-500 dark:text-slate-400" title={label}>{label}</p>
-        <p className="truncate text-xs font-bold leading-4" title={value}>{value}</p>
-      </div>
-    </Card>
-  );
-}
-
-export function LoadOverview({ lang, load, isStorage, equipment, transportLabel, transportIcon: TransportIcon, displayedRequirements }: Props) {
+export function LoadOverview({ lang, load, isStorage, equipment, transportLabel, displayedRequirements }: Props) {
   const u = (key: string, fallback: string) => ui(lang, key, fallback);
+  const hsCodes = useLoadHsCodes(load, lang);
   const clean = (value?: string) => value?.trim().toLowerCase();
   const units = [
     load.pallets ? `${load.pallets} ${u('warehouseView.palletsUnit', 'pallets')}` : '',
@@ -60,12 +41,6 @@ export function LoadOverview({ lang, load, isStorage, equipment, transportLabel,
     { label: u('legacy.loadDetails.volume', 'Units / volume'), value: units || EMPTY, icon: Box, tone: AMBER },
     { label: u('reservation.equipment', 'Equipment'), value: equipment, icon: Truck, tone: EMERALD },
   ];
-  const shownCode = load.goodsType.replace(/\s+/g, '');
-  const hsCodes = [...new Map((load.hsCodes ?? []).flatMap(({ code }) => {
-    const trimmed = code?.trim();
-    const key = trimmed?.replace(/\s+/g, '');
-    return trimmed && key !== shownCode ? [[key, trimmed] as const] : [];
-  })).values()].join(', ');
   const shipmentType = load.cargoType.trim();
   const displayedTypes = [load.goodsType, load.transportMode, transportLabel, equipment].map(clean);
   const storageServices = [...new Set((load.storageServices ?? []).map(service => service.trim()).filter(Boolean))]
@@ -75,7 +50,6 @@ export function LoadOverview({ lang, load, isStorage, equipment, transportLabel,
     ? formatDate(load.storageEndDate, lang) : EMPTY;
   const extra: Tile[] = [];
 
-  if (hsCodes) extra.push({ label: u('HS codes', 'HS codes'), value: hsCodes, icon: Hash, tone: CYAN });
   if (isStorage) {
     if (load.storageType) extra.push({ label: u('postLoadModal.warehouseStorageType', 'Storage type'),
       value: u(`postLoadModal.storageType.${load.storageType}`, load.storageType), icon: Warehouse, tone: VIOLET });
@@ -120,27 +94,35 @@ export function LoadOverview({ lang, load, isStorage, equipment, transportLabel,
   }
 
   return (
-    <Card
-      className={cn('min-w-0 text-slate-900 shadow-none dark:text-white', isStorage ? '@5xl/details:col-span-8' : '@5xl/details:col-span-5')}
-      contentClassName="relative isolate flex h-full flex-col p-3">
-      <div className="absolute -right-16 -top-20 h-48 w-48 rounded-full bg-sky-100/70 blur-3xl dark:bg-sky-900/20" />
-      <div className="absolute -bottom-24 left-1/3 h-44 w-44 rounded-full bg-emerald-100/60 blur-3xl dark:bg-emerald-900/15" />
-      <div className="relative flex items-center justify-between gap-2">
-        <p className="truncate text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">{u('legacy.loadDetails.loadProfile', 'Load overview')}</p>
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-cyan-500/50 bg-white/70 text-cyan-600 dark:bg-cyan-300/15 dark:text-cyan-200">
-          <TransportIcon className="h-4 w-4" aria-hidden />
-        </span>
-      </div>
-      <div className="relative mt-2.5 flex flex-wrap items-center gap-1.5">
-        <span className={cn('rounded-full border px-2.5 py-1 text-[10px] font-black uppercase tracking-wider', getGoodsTone(load.goodsType))}>{load.goodsType}</span>
-        <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-cyan-700">{transportLabel}</span>
-      </div>
+    <div className={cn('flex min-w-0 flex-col gap-2', isStorage ? '@5xl/details:col-span-8' : '@5xl/details:col-span-5')}>
+      <Card className="rounded-lg shadow-none" contentClassName="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
+        <p className="flex items-center gap-2 text-[10px] font-black uppercase tracking-wider text-primary">
+          <Package className="size-4" aria-hidden />
+          {u('legacy.loadDetails.loadProfile', 'Load overview')}
+        </p>
+        {hsCodes.length ? (
+          <div className="flex min-w-0 flex-wrap gap-1.5">
+            {hsCodes.map(item => <HsCodeChip key={item.code} item={item} lang={lang} variant="selection" />)}
+          </div>
+        ) : load.goodsType && (
+          <StatusBadge tone={load.goodsType === 'Flammable' ? 'warn' : 'muted'} className="max-w-full">
+            <span className="truncate" title={load.goodsType}>{load.goodsType}</span>
+          </StatusBadge>
+        )}
+      </Card>
       <div className={cn(
-        'relative mt-2 grid auto-rows-[2.25rem] grid-cols-2 gap-1.5 border-t border-sky-200/80 pt-2 dark:border-white/10',
+        'grid flex-1 auto-rows-fr grid-cols-2 gap-2',
         isStorage && '@5xl/details:grid-cols-4',
       )}>
-        {[...base, ...extra].map(tile => <OverviewTile key={tile.label} {...tile} />)}
+        {[...base, ...extra].map(({ value, ...tile }) => (
+          <HeaderStatCard
+            key={tile.label}
+            {...tile}
+            className="rounded-lg px-2.5 shadow-none"
+            value={<span className="text-[13px] font-bold leading-4 max-sm:line-clamp-2 sm:block sm:truncate" title={value}>{value}</span>}
+          />
+        ))}
       </div>
-    </Card>
+    </div>
   );
 }

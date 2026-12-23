@@ -210,7 +210,7 @@ export const CustomerSelect = ({
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search by name, tax number, city or country"
-                className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none dark:text-white"
+                className="h-9 min-w-0 flex-1 bg-transparent text-[13px] outline-none dark:text-white"
               />
               {loading && <LoaderCircle className="h-4 w-4 animate-spin text-primary" />}
             </div>
@@ -239,14 +239,14 @@ export const CustomerSelect = ({
                     setQuery('');
                   }}
                   className={cn(
-                    'flex w-full cursor-pointer items-start gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-sky-50 dark:hover:bg-slate-800',
+                    'flex w-full cursor-pointer items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition hover:bg-sky-50 dark:hover:bg-slate-800',
                     selected && 'bg-sky-50 dark:bg-sky-950/40',
                   )}
                 >
                   <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-bold dark:text-white">{option.text}</span>
-                    <span className="block truncate text-xs text-slate-500">{optionMeta(option) || 'No additional details'}</span>
+                    <span className="block truncate text-[13px] font-bold dark:text-white">{option.text}</span>
+                    <span className="block truncate text-[11px] text-slate-500">{optionMeta(option) || 'No additional details'}</span>
                   </span>
                   {selected && <Check className="h-4 w-4 shrink-0 text-emerald-500" />}
                 </button>
@@ -254,15 +254,15 @@ export const CustomerSelect = ({
             })}
 
             {!loading && options.length === 0 && !error && (
-              <p className="px-3 py-8 text-center text-sm text-slate-500">No customers found.</p>
+              <p className="px-3 py-8 text-center text-[13px] text-slate-500">No customers found.</p>
             )}
-            {error && <p className="px-3 py-4 text-center text-sm font-semibold text-rose-600">{error}</p>}
+            {error && <p className="px-3 py-4 text-center text-[13px] font-semibold text-rose-600">{error}</p>}
             {hasMore && (
               <button
                 type="button"
                 disabled={loading}
                 onClick={loadMore}
-                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-3 py-3 text-sm font-bold text-primary hover:bg-sky-50 disabled:cursor-not-allowed disabled:opacity-60 dark:hover:bg-slate-800"
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-[13px] font-bold text-primary hover:bg-sky-50 disabled:cursor-not-allowed disabled:opacity-60 dark:hover:bg-slate-800"
               >
                 {loading && <LoaderCircle className="h-4 w-4 animate-spin" />}
                 {loading ? 'Loading...' : 'Load more'}

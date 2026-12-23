@@ -1,10 +1,11 @@
-import { Building2, Handshake, Map as MapIcon, Plane, Settings, Ship, Truck } from 'lucide-react';
+import { Building2, Handshake, Map as MapIcon, Pencil, Plane, Ship, Truck } from 'lucide-react';
 import { trFuelType, trVehicleStatus, ui } from '../../i18n';
 import { cn } from '../../lib/cn';
 import type { Language } from '../../types';
 import { Card } from '../ui/Card';
 import { TableText } from '../ui/DataTable';
 import { RecordTable, type RecordColumn } from '../ui/RecordTable';
+import { TableActionButton } from '../ui/TableActionButton';
 import { StatusBadge } from '../ui/StatusBadge';
 import { capacityUsedPercent, type FleetLoadTotals } from './FleetCapacitySlider';
 import { fleetCopy, statusKey } from './fleetCopy';
@@ -193,38 +194,33 @@ export function FleetVehicleTable({
     {
       key: 'actions',
       header: u('Action', 'Action'),
+      align: 'right',
       className: actionColumn,
       render: v => {
         const company = Number(v.companyId);
         return (
-          <div className="flex w-max gap-1 sm:gap-2">
-            <button
-              type="button"
-              onClick={() => setMapVehicle(v)}
+          <div className="flex items-center justify-end gap-1 sm:gap-2">
+            <TableActionButton
+              icon={MapIcon}
+              label={u('home.layout.map', 'Map')}
               title={u('fleet.openVehicleMap', 'Open vehicle map')}
-              aria-label={u('fleet.openVehicleMap', 'Open vehicle map')}
-              className="cursor-pointer rounded-lg bg-slate-100 p-2 transition hover:text-primary dark:bg-slate-800"
-            >
-              <MapIcon className="w-4 h-4" />
-            </button>
+              onClick={() => setMapVehicle(v)}
+            />
             {canOpenDetail(v) && !isWorkshop && (
-              <button type="button" title={t('Primopredaje')} aria-label={t('Primopredaje')}
+              <TableActionButton
+                icon={Handshake}
+                label={t('Primopredaje')}
                 onClick={() => openVehicleLog('handovers', company, Number(v.id))}
-                className="cursor-pointer rounded-lg bg-slate-100 p-2 hover:text-primary dark:bg-slate-800">
-                <Handshake className="h-4 w-4" />
-              </button>
+              />
             )}
             {/* A partner's truck can be followed here, not edited. */}
             {!v.external && (
-              <button
-                type="button"
-                onClick={() => openEditVehicle(v)}
+              <TableActionButton
+                icon={Pencil}
+                label={t('Uredi')}
                 title={u('fleet.editVehicleTitle', 'Edit vehicle')}
-                aria-label={u('fleet.editVehicleTitle', 'Edit vehicle')}
-                className="cursor-pointer rounded-lg bg-slate-100 p-2 transition hover:text-primary dark:bg-slate-800"
-              >
-                <Settings className="w-4 h-4" />
-              </button>
+                onClick={() => openEditVehicle(v)}
+              />
             )}
           </div>
         );

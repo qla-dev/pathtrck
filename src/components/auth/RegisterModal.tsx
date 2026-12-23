@@ -1,3 +1,6 @@
+import { formSubtitle } from '../../lib/formSubtitles';
+import { FormHeading } from '../ui/FormHeading';
+import { IconTile } from '../ui/IconTile';
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -200,6 +203,7 @@ export const RegisterModal = ({ lang, labels, onComplete, onClose }: RegisterMod
             <div>
               <p className="mb-1 text-xs font-bold tracking-wide text-primary">Freightbook.ai</p>
               <h1 id="register-title" className="text-xl font-bold">{u('register.title', 'Create your account')}</h1>
+              <p className="text-[11px] font-normal leading-tight text-slate-500 dark:text-slate-400">{formSubtitle(lang, 'registration')}</p>
             </div>
             <button type="button" onClick={handleClose} disabled={socialSubmitting} aria-label={u('setup.close', 'Close setup')} className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 focus-visible:outline-primary dark:border-slate-700 dark:hover:bg-slate-800"><X className="h-5 w-5" /></button>
           </header>
@@ -340,7 +344,7 @@ export const RegisterModal = ({ lang, labels, onComplete, onClose }: RegisterMod
               </main>
               <aside className="min-w-0 space-y-4 lg:sticky lg:top-8">
                 <Card contentClassName="p-5">
-                  <div className="mb-5 flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><User className="h-5 w-5" /></span><h2 className="font-bold">{u('register.summary', 'Your account')}</h2></div>
+                  <div className="mb-5 flex items-center gap-3 border-b border-slate-200 dark:border-slate-800 -mx-5 px-5 pb-4"><IconTile className="size-10 rounded-xl"><User className="h-5 w-5" /></IconTile><FormHeading subtitle={formSubtitle(lang, 'profile')}><h2 className="font-bold">{u('register.summary', 'Your account')}</h2></FormHeading></div>
                   <div>
                   <SummaryRow label={u('setup.accountType', 'Account type')} value={accountType === 'business' ? u('setup.business', 'Legal entity') : u('setup.individual', 'Individual')} />
                   {driverData.name.trim() && <SummaryRow label={u('onboarding.fullName', 'Full name')} value={driverData.name} />}

@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import { useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowRight, BadgeDollarSign, Boxes, CalendarDays, ChevronRight, CreditCard, Handshake, MapPin, Plane, Scale, Ship, Star, Timer, Train, Truck, Warehouse, Zap } from 'lucide-react';
@@ -85,7 +86,7 @@ const DetailBadge = ({ label, tooltipLabel, icon: Icon, tone }: DetailBadgeProps
             ? <span className="absolute left-1/2 top-full -translate-x-1/2 border-4 border-transparent border-t-slate-950 dark:border-t-slate-800" />
             : <span className="absolute bottom-full left-1/2 -translate-x-1/2 border-4 border-transparent border-b-slate-950 dark:border-b-slate-800" />}
           <span className="flex items-center gap-2">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sky-400/15 text-sky-300"><Icon className="h-4 w-4" /></span>
+            <IconTile className="size-7 bg-sky-400/15 text-sky-300"><Icon className="h-4 w-4" /></IconTile>
             <span className="min-w-0">
               <span className="block text-[10px] font-black uppercase tracking-wider text-sky-300">{tooltipLabel}</span>
               <span className="mt-0.5 block break-words text-xs font-semibold leading-4 text-slate-100">{label}</span>
@@ -203,10 +204,10 @@ export const LoadItem = ({
       )}
     >
       <div className="flex min-w-0 items-start justify-between gap-2 sm:gap-3">
-        <div className="flex min-w-0 gap-2 sm:gap-3">
-          <div className="size-9 shrink-0 bg-slate-100 dark:bg-slate-800 rounded-xl flex items-center justify-center group-hover:bg-primary/10 transition-colors">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <IconTile className="size-9 bg-slate-100 dark:bg-slate-800 rounded-xl group-hover:bg-primary/10 transition-colors text-slate-500">
             <TransportIcon className="size-5 text-slate-500 group-hover:text-primary transition-colors" />
-          </div>
+          </IconTile>
           <div className="min-w-0">
             <h3 title={load.title} className="truncate font-bold text-sm sm:text-base dark:text-white">{load.title}</h3>
             <p title={sourceLine} className="text-xs text-slate-500 truncate">

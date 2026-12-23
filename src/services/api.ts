@@ -1,4 +1,5 @@
 import { Language, Role, type UserSubscription } from '../types';
+import type { FleetTrackingMode } from '../lib/fleetTracking';
 import {prepareDraftSubmission,submittedDraft,draftSubmissionFailed,setDraftTransport,draftSession} from './formDrafts';
 
 export type ApiEnvelope<T> = {
@@ -81,9 +82,11 @@ export type ApiUser = {
   language: string;
   country_code?: string | null;
   avatar_url?: string | null;
+  cover_url?: string | null;
   headline?: string | null;
   bio?: string | null;
   have_fleet?: boolean;
+  fleet_tracking_mode?: FleetTrackingMode | null;
   have_warehouse?: boolean;
   is_active: boolean;
   email_verified_at?: string | null;
@@ -718,6 +721,11 @@ export const createApiClient = (sessionToken?: string) => {
     },
     me: async () => (await request<ApiUser>('/auth/me')).data,
     updateProfile: async (data: Record<string, unknown>) => (await request<ApiUser>('/auth/profile', { method: 'PUT', body: JSON.stringify(data) })).data,
+    uploadImage: async (file: File) => {
+      const form = new FormData();
+      form.append('image', file);
+      return (await request<{ url: string }>('/auth/profile/image', { method: 'POST', body: form })).data.url;
+    },
     logout: async () => { try { await request<null>('/auth/logout', { method: 'POST' }); } finally { setToken(null); } },
     google: async (accessToken: string, role?: string) => {
       const response = await request<SocialAuthResult>('/auth/google', { method: 'POST', body: JSON.stringify({ access_token: accessToken, role }) });

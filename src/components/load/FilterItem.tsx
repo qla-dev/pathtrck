@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -55,9 +56,9 @@ export const FilterItem = ({ open, lang, title, icon: Icon, onClose, onClear, ch
           >
             <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-3 py-2.5 dark:border-slate-800">
               <div className="inline-flex items-center gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <IconTile className="size-9 rounded-xl">
                   <Icon className="h-4 w-4" />
-                </span>
+                </IconTile>
                 <p id="filter-item-title" className="text-sm font-bold text-slate-900 dark:text-white">
                   {title}
                 </p>

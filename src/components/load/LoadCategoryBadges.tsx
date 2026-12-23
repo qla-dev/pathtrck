@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import { useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Layers3 } from 'lucide-react';
@@ -5,7 +6,8 @@ import { ui } from '../../i18n';
 import { cn } from '../../lib/cn';
 import type { TariffCategory } from '../../services/api';
 import type { Language, Load } from '../../types';
-import { hsSectionIconByIndex, hsSectionIndex, hsSectionToneByIndex } from '../modals/scanFieldRows';
+import { hsPillClass } from '../hs/hsPill';
+import { hsSectionIconByIndex, hsSectionIndex } from '../modals/scanFieldRows';
 
 const MAX_CATEGORIES = 3;
 
@@ -107,11 +109,7 @@ const MainCategoryBadge = ({ label, sectionIndex, codes, lang, compact }: MainCa
             if (tooltip) setTooltip(null); else showTooltip();
           }
         }}
-        className={cn(
-          'flex min-w-0 max-w-full cursor-pointer items-center rounded-full border py-1 text-[10px] font-bold outline-none transition-all hover:-translate-y-px hover:shadow-sm focus-visible:ring-2 focus-visible:ring-primary/40',
-          compact ? 'gap-0.5 px-1' : 'gap-1 px-2',
-          hsSectionToneByIndex(sectionIndex)
-        )}
+        className={hsPillClass(sectionIndex, compact)}
       >
         <CategoryIcon className="h-3 w-3 shrink-0" />
         <span className="min-w-0 truncate">{label}</span>
@@ -128,15 +126,15 @@ const MainCategoryBadge = ({ label, sectionIndex, codes, lang, compact }: MainCa
             ? <span className="absolute left-1/2 top-full -translate-x-1/2 border-4 border-transparent border-t-slate-950 dark:border-t-slate-800" />
             : <span className="absolute bottom-full left-1/2 -translate-x-1/2 border-4 border-transparent border-b-slate-950 dark:border-b-slate-800" />}
           <span className="flex items-center gap-2">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sky-400/15 text-sky-300"><CategoryIcon className="h-4 w-4" /></span>
+            <IconTile className="size-7 bg-sky-400/15 text-sky-300"><CategoryIcon className="h-4 w-4" /></IconTile>
             <span className="min-w-0">
               <span className="block text-[10px] font-black uppercase tracking-wider text-sky-300">{u('tariffs.categories', 'Main category')}</span>
               <span className="mt-0.5 block text-xs font-semibold leading-4 text-slate-100">{label}</span>
             </span>
           </span>
           <span className="my-2.5 block h-px bg-white/10" />
-          <span className="flex items-start gap-2">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-violet-400/15 text-violet-300"><Layers3 className="h-3.5 w-3.5" /></span>
+          <span className="flex items-center gap-2">
+            <IconTile className="rounded-md bg-violet-400/15 text-violet-300"><Layers3 className="h-3.5 w-3.5" /></IconTile>
             <span className="min-w-0">
               <span className="block text-[9px] font-black uppercase tracking-wider text-slate-500">{u('HS codes', 'HS codes')}</span>
               <span className="mt-1 flex flex-wrap gap-1">{codes.map((code) => <span key={code} className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-200">{code}</span>)}</span>

@@ -29,7 +29,7 @@ export function usePermissionMembers(company: number) {
 }
 
 export type Translate = (key: string) => string;
-export type Context = { personal?: boolean; abilities: string[]; available_abilities: string[]; can_manage_permissions: boolean; configured: boolean; company: Row; user_id: number };
+export type Context = { personal?: boolean; abilities: string[]; available_abilities: string[]; can_manage_permissions: boolean; configured: boolean; pos_enabled?: boolean; pos_currency?: string | null; company: Row; user_id: number };
 export type Data = { settings: Row | null; accounts: Row[]; periods: Row[]; rules: Row[]; jobs: Row[]; entries: Row[]; bank: Row[]; invoices: Row[]; allocations: Row[]; advances: Row[]; estimates: Row[]; audit: Row[]; balances: Row[]; deliveries: Row[]; job_margins: Row[]; partners: Row[] };
 export const emptyData: Data = { settings: null, accounts: [], periods: [], rules: [], jobs: [], entries: [], bank: [], invoices: [], allocations: [], advances: [], estimates: [], audit: [], balances: [], deliveries: [], job_margins: [], partners: [] };
 
@@ -66,7 +66,9 @@ export function useAccounting(lang: Language) {
   const companyRef = useRef(company); companyRef.current = company;
   const [context, setContext] = useState<Context | null>(null); const [data, setData] = useState<Data>(emptyData);
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false); const [loading, setLoading] = useState(true);
-  const can = (ability: string) => context?.abilities.includes(ability) ?? false;
+  // The company owner (and superadmin/master) always hold every ability — can_manage_permissions is
+  // true for exactly them — so the UI never denies an owner even if the abilities array lags.
+  const can = (ability: string) => context ? (context.can_manage_permissions || context.abilities.includes(ability)) : false;
   const fail = useCallback((e: unknown) => setError(e instanceof ApiError ? [e.message, ...Object.values(e.errors).flat()].join(' · ') : e instanceof Error ? e.message : String(e)), []);
   const refresh = useCallback(async () => {
     if (!company) return;
@@ -85,7 +87,7 @@ export function useAccounting(lang: Language) {
   const run = async (fn: () => Promise<unknown>) => { if (busy) return false; setBusy(true); setError(''); try { await fn(); await refresh(); return true; } catch (e) { fail(e); return false; } finally { setBusy(false); } };
   const send = (path: string, payload: unknown, method = 'POST') => api.accounting.send<Row>(company, path, payload, method);
 
-  return { t, company, displayName, context, data, error, setError, busy, loading, can, fail, refresh, run, send };
+  return { t, lang, company, displayName, context, data, error, setError, busy, loading, can, fail, refresh, run, send };
 }
 export type Accounting = ReturnType<typeof useAccounting>;
 
@@ -94,14 +96,18 @@ export const optionsFor = (acc: Accounting, key: string, extra?: { rulesJurisdic
   const { data, t } = acc;
   if (key.endsWith('account_id')) return data.accounts.map(a => [String(a.id), `${a.code} — ${a.name}`]);
   if (key === 'tax_rule_id') return data.rules.filter(r => r.verification_status === 'approved').map(r => [String(r.id), `${r.name} · ${r.version} · ${r.rate ?? '?'}%`]);
-  if (key === 'workspace_id') return data.jobs.map(j => [String(j.id), `${j.reference || j.id} · ${j.agreed_amount} ${j.currency || ''}`]);
+  if (key === 'workspace_id') return data.jobs.map(j => [String(j.id),
+    [j.reference || j.id, j.agreed_amount == null ? null : `${j.agreed_amount} ${j.currency || ''}`.trim()].filter(Boolean).join(' · ')]);
   if (key === 'partner_id') return data.partners.map(p => [String(p.id), `${p.name}${p.tax_number ? ` · ${p.tax_number}` : ''}`]);
   if (key === 'payment_method') return ['cash', 'card', 'cheque', 'transfer', 'voucher'].map(k => [k, t(`pay_${k}`)]);
   if (key === 'direction') return ['incoming', 'outgoing'].map(k => [k, t(k)]);
   if (key === 'kind') return ['asset', 'liability', 'equity', 'income', 'expense'].map(k => [k, t(k)]);
   if (key === 'jurisdiction') return ['FBiH', 'RS', 'BD', ...(extra?.rulesJurisdiction ? ['BA'] : [])].map(k => [k, k]);
-  if (key === 'bank_transaction_id') return data.bank.map(b => [String(b.id), `${b.reference} · ${b.partner_name} · ${b.amount} ${b.currency}`]);
-  if (key === 'invoice_id') return data.invoices.filter(i => i.posting_status === 'posted' && !i.corrects_invoice_id).map(i => [String(i.id), `${i.supplier_number || i.number} · ${i.partner_name} · ${i.remaining_amount} ${i.currency}`]);
+  if (key === 'base_currency' || key === 'currency') return ['BAM', 'EUR', 'USD', 'HRK', 'RSD', 'CHF', 'GBP'].map(k => [k, k]);
+  if (key === 'bank_transaction_id') return data.bank.map(b => [String(b.id),
+    [b.reference, b.partner_name, `${b.amount} ${b.currency}`].filter(Boolean).join(' · ')]);
+  if (key === 'invoice_id') return data.invoices.filter(i => i.posting_status === 'posted' && !i.corrects_invoice_id).map(i => [String(i.id),
+    [i.supplier_number || i.number, i.partner_name, `${i.remaining_amount} ${i.currency}`].filter(Boolean).join(' · ')]);
   return undefined;
 };
 

@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import { useRef, useState, type DragEvent } from 'react';
 import { motion } from 'motion/react';
 import { AlertTriangle, Check, FileSpreadsheet, Layers, Loader2, RotateCcw, X } from 'lucide-react';
@@ -146,11 +147,11 @@ export const BulkImportModal = ({ open, onClose, onImported }: BulkImportModalPr
       animate={{ opacity: 1 }}
       transition={{ duration: 0.2, ease: 'easeOut' }}
     >
-      <div className="flex items-center justify-between p-5 sm:p-6">
+      <div className="flex items-center justify-between border-b border-white/15 p-5 sm:p-6">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/15">
+          <IconTile className="size-11 rounded-2xl bg-primary/15">
             <Layers className="h-5 w-5 text-primary" />
-          </div>
+          </IconTile>
           <div>
             <h3 className="text-lg font-black text-white">Bulk import</h3>
             <p className="text-xs text-white/60">
@@ -170,10 +171,10 @@ export const BulkImportModal = ({ open, onClose, onImported }: BulkImportModalPr
       {(phase === 'review' || phase === 'importing' || phase === 'done') && rows.length > 0 ? (
         <div className="flex flex-1 flex-col items-center overflow-y-auto p-5 sm:p-10">
           <div className="w-full max-w-lg space-y-5 rounded-3xl bg-white p-5 shadow-2xl sm:p-6 dark:bg-slate-900">
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10">
+            <div className="flex items-center gap-3 border-b border-slate-200 dark:border-slate-800 -mx-5 px-5 pb-4 sm:-mx-6 sm:px-6">
+              <IconTile className="size-11 rounded-xl">
                 {phase === 'done' ? <Check className="h-5 w-5 text-primary" /> : <Layers className="h-5 w-5 text-primary" />}
-              </div>
+              </IconTile>
               <div className="min-w-0">
                 <p className="truncate text-sm font-black text-slate-900 dark:text-white">
                   {phase === 'done' ? `${importedCount} load${importedCount === 1 ? '' : 's'} imported` : `${rows.length} load${rows.length === 1 ? '' : 's'} detected`}

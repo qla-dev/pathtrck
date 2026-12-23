@@ -1,36 +1,67 @@
-import { Truck, Warehouse } from "lucide-react";
-import { Toggle } from "../../ui/Toggle";
+import { ProfileToggle } from "./ProfileForm";
+import { SmartPosSettings } from "./SmartPosSettings";
+import { Calculator, Package, Route, Truck, Warehouse } from "lucide-react";
+import { Notice } from "../../ui/Notice";
+import { FieldGrid } from "../accounting/shared";
 import type { ProfileState } from "./useProfile";
 
 export function ProfileSettings({ profile }: { profile: ProfileState }) {
-  const { text, form, finance, saving, setField } = profile;
+  const { text, form, finance, saving, setField, accounting } = profile;
   if (!form) return null;
 
+  const { acc, available, visible } = accounting;
   const settings = [
-    { key: "haveFleet", icon: Truck, hint: finance ? text.haveFleetLocked : text.haveFleetHint },
-    { key: "haveWarehouse", icon: Warehouse, hint: finance ? text.haveWarehouseLocked : text.haveWarehouseHint },
-  ] as const;
+    {
+      key: "haveFleet", icon: Truck, title: text.haveFleet, hint: finance ? text.haveFleetLocked : text.haveFleetHint,
+      checked: !finance && form.haveFleet, disabled: finance, toggle: () => setField("haveFleet", !form.haveFleet),
+    },
+    ...(!finance && form.haveFleet ? [
+      {
+        key: "transportLoads", icon: Package, title: text.transportLoads, hint: text.transportLoadsHint,
+        checked: form.trackingMode !== "tours", disabled: form.trackingMode === "loads",
+        toggle: () => setField("trackingMode", form.trackingMode === "both" ? "tours" : "both"),
+      },
+      {
+        key: "driveTours", icon: Route, title: text.driveTours, hint: text.driveToursHint,
+        checked: form.trackingMode !== "loads", disabled: form.trackingMode === "tours",
+        toggle: () => setField("trackingMode", form.trackingMode === "both" ? "loads" : "both"),
+      },
+    ] : []),
+    {
+      key: "haveWarehouse", icon: Warehouse, title: text.haveWarehouse, hint: finance ? text.haveWarehouseLocked : text.haveWarehouseHint,
+      checked: !finance && form.haveWarehouse, disabled: finance, toggle: () => setField("haveWarehouse", !form.haveWarehouse),
+    },
+    ...(available ? [{
+      key: "accounting", icon: Calculator, title: acc.t("title"), hint: acc.t("profileSettingsHint"),
+      checked: visible, disabled: acc.busy, toggle: () => accounting.setVisible(!visible),
+    }] : []),
+  ];
 
   return (
     <div className="divide-y divide-slate-100 dark:divide-slate-800">
-      {settings.map(({ key, icon: Icon, hint }) => (
-        <div key={key} className="flex items-center gap-3 py-4 first:pt-0 last:pb-0">
-          <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
-            <Icon size={18} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold">{text[key]}</p>
-            <p id={`profile-${key}-hint`} className="mt-0.5 text-xs leading-4 text-slate-500 dark:text-slate-400">{hint}</p>
-          </div>
-          <Toggle
-            checked={!finance && form[key]}
-            disabled={finance || saving}
-            aria-label={text[key]}
-            aria-describedby={`profile-${key}-hint`}
-            onClick={() => setField(key, !form[key])}
-          />
+      {profile.companyMode && acc.error && <Notice tone="bad">{acc.error}</Notice>}
+      {settings.map(({ key, icon: Icon, title, hint, checked, disabled, toggle }) => (
+        <div key={key} className="space-y-4 py-4 first:pt-0 last:pb-0">
+          <ProfileToggle icon={Icon} title={title} checked={checked} disabled={disabled || saving} onChange={toggle}
+            hint={<>{hint}{disabled && (key === "transportLoads" || key === "driveTours") && (
+              <span className="sr-only"> {text.trackingHint}</span>
+            )}</>} />
+          {key === "accounting" && visible && (
+            <fieldset disabled={saving} className="min-w-0">
+              <legend className="sr-only">{acc.t("settings")}</legend>
+              <FieldGrid
+                acc={acc}
+                keys={accounting.keys}
+                object={accounting.values}
+                onChange={accounting.setValues}
+                required
+                columns="sm:grid-cols-3"
+              />
+            </fieldset>
+          )}
         </div>
       ))}
+      <SmartPosSettings profile={profile} />
     </div>
   );
 }

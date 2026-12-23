@@ -1,19 +1,29 @@
+import { formSubtitle } from '../../lib/formSubtitles';
+import { FormHeading } from '../ui/FormHeading';
+import { IconTile } from '../ui/IconTile';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Ban,
+  Banknote,
   CheckCircle2,
   ChevronDown,
+  Clock3,
+  Coins,
   Gavel,
+  ListChecks,
   Lock,
   MapPin,
+  Percent,
   Plus,
+  Scale,
   ShieldCheck,
+  Timer,
+  Truck,
   X,
 } from 'lucide-react';
 
-import { cn } from '../../lib/cn';
 import {
   CURRENCY_OPTIONS,
   EQUIPMENT_TYPE_OPTIONS,
@@ -33,15 +43,18 @@ import { api } from '../../services/api';
 import { Button } from '../ui/Button';
 import { BidSummary } from './BidSummary';
 import { RegisterVehicleModal } from '../modals/RegisterVehicleModal';
+import { Label, SelectField, TextField } from '../modals/AddWarehouseModal/fields';
 import {
   Checkbox,
   DateField,
   DateTimeField,
-  FieldLabel,
   RadioDot,
-  fieldInputClass,
   formatShortDate,
 } from './bidFormFields';
+
+/** The quiet trigger used by the Included / Excluded charge pickers — matches the SelectField look. */
+const chargesTriggerClass =
+  'flex h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 text-left text-xs font-semibold text-slate-600 outline-none transition-colors focus:border-primary disabled:cursor-default disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200';
 
 type LoadBidModalProps = {
   open: boolean;
@@ -254,9 +267,9 @@ export const LoadBidModal = ({
         >
           <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-3 dark:border-slate-800">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-primary text-white shadow-lg shadow-primary/20">
+              <IconTile className="size-9 rounded-2xl bg-primary text-white shadow-lg shadow-primary/20">
                 <Gavel className="h-4 w-4" />
-              </div>
+              </IconTile>
               <div className="min-w-0">
                 <p className="truncate font-black text-slate-900 dark:text-white">
                   {variant === 'counter'
@@ -342,18 +355,26 @@ export const LoadBidModal = ({
 
               <fieldset disabled={readOnly} className="m-0 min-w-0 border-0 p-0 space-y-3 lg:h-full lg:min-h-0 lg:overflow-y-auto lg:px-2 lg:-mx-2 lg:mr-3 lg:py-3">
                 <section className="space-y-3">
-                  <p className="text-xs font-black uppercase tracking-wider text-primary">1. {u('Your commercial offer', 'Your commercial offer')}</p>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <label className="block"><FieldLabel required>{u('Total price', 'Total price')}</FieldLabel>
-                      <input type="number" step="0.01" value={draft.amount} onChange={(e) => onDraftChange({ amount: e.target.value })} className={fieldInputClass} />
-                    </label>
-                    <label className="block"><FieldLabel required>{u('Currency', 'Currency')}</FieldLabel>
-                      <select value={draft.currency} onChange={(e) => onDraftChange({ currency: e.target.value })} className={cn(fieldInputClass, 'cursor-pointer')}>
+                  <FormHeading subtitle={formSubtitle(lang, 'payment')}>
+                    <p className="text-xs font-black uppercase tracking-wider text-primary">1. {u('Your commercial offer', 'Your commercial offer')}</p>
+                  </FormHeading>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <div>
+                      <Label required>{u('Total price', 'Total price')}</Label>
+                      <TextField icon={Banknote} type="number" step="0.01" value={draft.amount} onChange={(e) => onDraftChange({ amount: e.target.value })} />
+                    </div>
+                    <div>
+                      <Label required>{u('Currency', 'Currency')}</Label>
+                      <SelectField icon={Coins} disabled={readOnly} aria-label={u('Currency', 'Currency')} value={draft.currency} onChange={(e) => onDraftChange({ currency: e.target.value })}>
                         {CURRENCY_OPTIONS.map((option) => <option key={option} value={option}>{option}</option>)}
-                      </select>
-                    </label>
-                    <label className="block"><FieldLabel required>{u('Price basis', 'Price basis')}</FieldLabel>
-                      <select
+                      </SelectField>
+                    </div>
+                    <div>
+                      <Label required>{u('Price basis', 'Price basis')}</Label>
+                      <SelectField
+                        icon={Scale}
+                        disabled={readOnly}
+                        aria-label={u('Price basis', 'Price basis')}
                         value={draft.priceBasis}
                         onChange={(e) => {
                           const priceBasis = e.target.value;
@@ -361,22 +382,26 @@ export const LoadBidModal = ({
                             ? { priceBasis, paymentTerms: 'immediate' }
                             : { priceBasis });
                         }}
-                        className={cn(fieldInputClass, 'cursor-pointer')}
                       >
                         {PRICE_BASIS_OPTIONS.map((option) => (
                           <option key={option.value} value={option.value}>
                             {option.value === 'best_bid' ? u('offer.bestBid', 'Best bid') : option.label}
                           </option>
                         ))}
-                      </select>
-                    </label>
-                    <label className="block"><FieldLabel required>{u('VAT', 'VAT')}</FieldLabel>
-                      <select value={draft.vat} onChange={(e) => onDraftChange({ vat: e.target.value })} className={cn(fieldInputClass, 'cursor-pointer')}>
+                      </SelectField>
+                    </div>
+                    <div>
+                      <Label required>{u('VAT', 'VAT')}</Label>
+                      <SelectField icon={Percent} disabled={readOnly} aria-label={u('VAT', 'VAT')} value={draft.vat} onChange={(e) => onDraftChange({ vat: e.target.value })}>
                         {VAT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                      </select>
-                    </label>
-                    <label className="block"><FieldLabel required>{u('Payment terms', 'Payment terms')}</FieldLabel>
-                      <select
+                      </SelectField>
+                    </div>
+                    <div>
+                      <Label required>{u('Payment terms', 'Payment terms')}</Label>
+                      <SelectField
+                        icon={Clock3}
+                        disabled={readOnly}
+                        aria-label={u('Payment terms', 'Payment terms')}
                         value={draft.paymentTerms}
                         onChange={(e) => {
                           const paymentTerms = e.target.value;
@@ -384,50 +409,61 @@ export const LoadBidModal = ({
                             ? { paymentTerms, priceBasis: 'fixed_total' }
                             : { paymentTerms });
                         }}
-                        className={cn(fieldInputClass, 'cursor-pointer')}
                       >
                         {PAYMENT_TERMS_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                      </select>
-                    </label>
-                    <label className="block"><FieldLabel required>{u('Offer valid until', 'Offer valid until')}</FieldLabel>
+                      </SelectField>
+                    </div>
+                    <div>
+                      <Label required>{u('Offer valid until', 'Offer valid until')}</Label>
                       <DateTimeField value={draft.validUntil} onChange={(value) => onDraftChange({ validUntil: value })} lang={lang} />
-                    </label>
-                    <label className="block"><FieldLabel required>{u('Included charges', 'Included charges')}</FieldLabel>
-                      <button type="button" onClick={() => setChargesPicker('included')} className={cn(fieldInputClass, 'flex cursor-pointer items-center justify-between text-left font-bold text-primary')}>
-                        <span>{draft.includedCharges.length} {u('selected', 'selected')}</span>
-                        <ChevronDown className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <Label required>{u('Included charges', 'Included charges')}</Label>
+                      <button type="button" disabled={readOnly} onClick={() => setChargesPicker('included')} className={chargesTriggerClass}>
+                        <span className="flex min-w-0 items-center gap-2"><ListChecks className="h-3.5 w-3.5 shrink-0 text-primary" />{draft.includedCharges.length} {u('selected', 'selected')}</span>
+                        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                       </button>
-                    </label>
-                    <label className="block"><FieldLabel required>{u('Excluded charges', 'Excluded charges')}</FieldLabel>
-                      <button type="button" onClick={() => setChargesPicker('excluded')} className={cn(fieldInputClass, 'flex cursor-pointer items-center justify-between text-left font-bold text-primary')}>
-                        <span>{draft.excludedCharges.length} {u('selected', 'selected')}</span>
-                        <ChevronDown className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <Label required>{u('Excluded charges', 'Excluded charges')}</Label>
+                      <button type="button" disabled={readOnly} onClick={() => setChargesPicker('excluded')} className={chargesTriggerClass}>
+                        <span className="flex min-w-0 items-center gap-2"><Ban className="h-3.5 w-3.5 shrink-0 text-slate-400" />{draft.excludedCharges.length} {u('selected', 'selected')}</span>
+                        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                       </button>
-                    </label>
+                    </div>
                   </div>
                 </section>
 
                 <section className="space-y-3">
-                  <p className="text-xs font-black uppercase tracking-wider text-primary">2. {u('Transport commitment', 'Transport commitment')}</p>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <label className="block"><FieldLabel required>{u('Equipment type', 'Equipment type')}</FieldLabel>
-                      <select value={draft.equipmentType} onChange={(e) => onDraftChange({ equipmentType: e.target.value })} className={cn(fieldInputClass, 'cursor-pointer')}>
-                        <option value="" disabled>{u('Select…', 'Select…')}</option>
+                  <FormHeading subtitle={formSubtitle(lang, 'commitment')}>
+                    <p className="text-xs font-black uppercase tracking-wider text-primary">2. {u('Transport commitment', 'Transport commitment')}</p>
+                  </FormHeading>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <div>
+                      <Label required>{u('Equipment type', 'Equipment type')}</Label>
+                      <SelectField icon={Truck} disabled={readOnly} aria-label={u('Equipment type', 'Equipment type')} value={draft.equipmentType} onChange={(e) => onDraftChange({ equipmentType: e.target.value })}>
+                        <option value="">{u('Select…', 'Select…')}</option>
                         {EQUIPMENT_TYPE_OPTIONS.map((option) => <option key={option} value={option}>{option}</option>)}
-                      </select>
-                    </label>
-                    <div className="relative block">
-                      <FieldLabel required>{u('Vehicle availability', 'Vehicle availability')}</FieldLabel>
-                      <button
-                        type="button"
-                        onClick={() => setAddVehicleOpen(true)}
-                        aria-label={u('Add vehicle', 'Add vehicle')}
-                        title={u('Add vehicle', 'Add vehicle')}
-                        className="absolute -top-1 right-0 z-10 flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full bg-primary text-white shadow-sm transition-colors hover:bg-primary/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 disabled:cursor-default disabled:opacity-50"
-                      >
-                        <Plus className="h-3 w-3" strokeWidth={3} />
-                      </button>
-                      <select
+                      </SelectField>
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <Label required>{u('Vehicle availability', 'Vehicle availability')}</Label>
+                        <button
+                          type="button"
+                          disabled={readOnly}
+                          onClick={() => setAddVehicleOpen(true)}
+                          aria-label={u('Add vehicle', 'Add vehicle')}
+                          title={u('Add vehicle', 'Add vehicle')}
+                          className="mb-1 flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full bg-primary text-white shadow-sm transition-colors hover:bg-primary/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 disabled:cursor-default disabled:opacity-50"
+                        >
+                          <Plus className="h-3 w-3" strokeWidth={3} />
+                        </button>
+                      </div>
+                      <SelectField
+                        icon={Truck}
+                        disabled={readOnly}
+                        aria-label={u('Vehicle availability', 'Vehicle availability')}
                         value={draft.vehicleId ? `v:${draft.vehicleId}` : 'none'}
                         onChange={(e) => {
                           const value = e.target.value;
@@ -437,29 +473,32 @@ export const LoadBidModal = ({
                             onDraftChange({ vehicleAvailability: 'available', vehicleId: value.slice(2) });
                           }
                         }}
-                        className={cn(fieldInputClass, 'cursor-pointer')}
                       >
                         <option value="none">{u("No, I don't have a vehicle", "No, I don't have a vehicle")}</option>
                         {vehicles.map((vehicle) => (
                           <option key={String(vehicle.id)} value={`v:${vehicle.id}`}>{vehicleLabel(vehicle)}</option>
                         ))}
-                      </select>
+                      </SelectField>
                     </div>
-                    <label className="block"><FieldLabel required>{u('Available date', 'Available date')}</FieldLabel>
+                    <div>
+                      <Label required>{u('Available date', 'Available date')}</Label>
                       <DateField value={draft.availableDate} onChange={(value) => onDraftChange({ availableDate: value })} lang={lang} />
-                    </label>
-                    <label className="block"><FieldLabel required>{u('Exact loading date', 'Exact loading date')}</FieldLabel>
+                    </div>
+                    <div>
+                      <Label required>{u('Exact loading date', 'Exact loading date')}</Label>
                       <DateField value={draft.exactLoadingDate} onChange={(value) => onDraftChange({ exactLoadingDate: value })} lang={lang} />
-                    </label>
-                    <label className="block"><FieldLabel required>{u('Estimated transit time', 'Estimated transit time')}</FieldLabel>
+                    </div>
+                    <div>
+                      <Label required>{u('Estimated transit time', 'Estimated transit time')}</Label>
                       <div className="relative">
-                        <input type="number" min="0" value={draft.estimatedTransitDays} onChange={(e) => onDraftChange({ estimatedTransitDays: e.target.value })} className={cn(fieldInputClass, 'pr-14')} />
+                        <TextField icon={Timer} type="number" min="0" value={draft.estimatedTransitDays} onChange={(e) => onDraftChange({ estimatedTransitDays: e.target.value })} className="pr-14" />
                         <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">{u('days', 'days')}</span>
                       </div>
-                    </label>
-                    <label className="block"><FieldLabel>{u('Estimated delivery date', 'Estimated delivery date')}</FieldLabel>
+                    </div>
+                    <div>
+                      <Label>{u('Estimated delivery date', 'Estimated delivery date')}</Label>
                       <DateField value={draft.estimatedDeliveryDate} onChange={(value) => onDraftChange({ estimatedDeliveryDate: value })} lang={lang} />
-                    </label>
+                    </div>
                   </div>
 
                   <div className="flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 dark:border-emerald-900 dark:bg-emerald-950/30 sm:flex-row sm:items-center sm:justify-between">
@@ -482,7 +521,9 @@ export const LoadBidModal = ({
 
                 <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 <section className="space-y-3">
-                  <p className="text-xs font-black uppercase tracking-wider text-primary">3. {u('Included in your price', 'Included in your price')}</p>
+                  <FormHeading subtitle={formSubtitle(lang, 'included')}>
+                    <p className="text-xs font-black uppercase tracking-wider text-primary">3. {u('Included in your price', 'Included in your price')}</p>
+                  </FormHeading>
                   <div className="grid grid-cols-2 gap-x-6 gap-y-2.5 sm:grid-cols-3 sm:grid-flow-col sm:grid-rows-4">
                     {STANDARD_CHARGE_ITEMS.map((item) => (
                       <label key={item.key} className="flex cursor-pointer items-center gap-2 text-sm has-[:disabled]:cursor-default">
@@ -494,14 +535,16 @@ export const LoadBidModal = ({
                 </section>
 
                 <section className="space-y-3">
-                  <p className="text-xs font-black uppercase tracking-wider text-primary">4. {u('Additional charges', 'Additional charges')} <span className="normal-case text-slate-400">({u('if applicable', 'if applicable')})</span></p>
+                  <FormHeading subtitle={formSubtitle(lang, 'charges')}>
+                    <p className="text-xs font-black uppercase tracking-wider text-primary">4. {u('Additional charges', 'Additional charges')} <span className="normal-case text-slate-400">({u('if applicable', 'if applicable')})</span></p>
+                  </FormHeading>
                   <div className="space-y-2">
                     {draft.additionalCharges.map((row, index) => (
                       <div key={index} className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_110px_90px_auto] sm:items-center">
-                        <input placeholder={u('Charge type', 'Charge type')} value={row.type} onChange={(e) => updateChargeRow(index, { type: e.target.value })} className={fieldInputClass} />
-                        <input placeholder={u('Condition', 'Condition')} value={row.condition} onChange={(e) => updateChargeRow(index, { condition: e.target.value })} className={fieldInputClass} />
-                        <input type="number" step="0.01" placeholder={u('Rate', 'Rate')} value={row.rate} onChange={(e) => updateChargeRow(index, { rate: e.target.value })} className={fieldInputClass} />
-                        <input placeholder={u('Unit', 'Unit')} value={row.unit} onChange={(e) => updateChargeRow(index, { unit: e.target.value })} className={fieldInputClass} />
+                        <TextField placeholder={u('Charge type', 'Charge type')} value={row.type} onChange={(e) => updateChargeRow(index, { type: e.target.value })} />
+                        <TextField placeholder={u('Condition', 'Condition')} value={row.condition} onChange={(e) => updateChargeRow(index, { condition: e.target.value })} />
+                        <TextField type="number" step="0.01" placeholder={u('Rate', 'Rate')} value={row.rate} onChange={(e) => updateChargeRow(index, { rate: e.target.value })} />
+                        <TextField placeholder={u('Unit', 'Unit')} value={row.unit} onChange={(e) => updateChargeRow(index, { unit: e.target.value })} />
                         <button type="button" onClick={() => removeChargeRow(index)} className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center justify-self-end rounded-lg text-slate-400 hover:bg-slate-100 hover:text-red-500 disabled:cursor-default dark:hover:bg-slate-800 sm:justify-self-auto">
                           <X className="h-4 w-4" />
                         </button>
@@ -520,7 +563,9 @@ export const LoadBidModal = ({
 
                 <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 <section className="flex flex-col space-y-3">
-                  <p className="text-xs font-black uppercase tracking-wider text-primary">5. {u('Exceptions / Comments', 'Exceptions / Comments')}</p>
+                  <FormHeading subtitle={formSubtitle(lang, 'terms')}>
+                    <p className="text-xs font-black uppercase tracking-wider text-primary">5. {u('Exceptions / Comments', 'Exceptions / Comments')}</p>
+                  </FormHeading>
                   <div className="flex flex-wrap items-center gap-5 text-sm font-semibold text-slate-700 dark:text-slate-200">
                     <label className="flex cursor-pointer items-center gap-1.5 has-[:disabled]:cursor-default">
                       <RadioDot checked={!draft.hasExceptions} onChange={() => onDraftChange({ hasExceptions: false })} />
@@ -543,7 +588,9 @@ export const LoadBidModal = ({
                 </section>
 
                 <section className="space-y-3">
-                  <p className="text-xs font-black uppercase tracking-wider text-primary">6. {u('Confirmation', 'Confirmation')}</p>
+                  <FormHeading subtitle={formSubtitle(lang, 'confirmOffer')}>
+                    <p className="text-xs font-black uppercase tracking-wider text-primary">6. {u('Confirmation', 'Confirmation')}</p>
+                  </FormHeading>
                   <div className="space-y-2">
                     {([
                       ['confirmedAuthorized', u('I confirm that I am authorized and adequately licensed to perform this transport.', 'I confirm that I am authorized and adequately licensed to perform this transport.')],

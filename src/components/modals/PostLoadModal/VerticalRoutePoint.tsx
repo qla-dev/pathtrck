@@ -1,3 +1,4 @@
+import { IconTile } from '../../ui/IconTile';
 import { cn } from '../../../lib/cn';
 import type { LucideIcon } from 'lucide-react';
 
@@ -26,9 +27,9 @@ export const VerticalRoutePoint = ({
       <span className="pointer-events-none absolute bottom-0 left-[15px] top-9 border-l-2 border-dashed border-sky-300/80 dark:border-sky-700/80" />
     )}
     <div className="flex min-w-0 flex-1 items-center gap-3 self-start">
-      <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-white shadow-lg', iconClassName)}>
+      <IconTile className={cn('size-8 rounded-xl text-white shadow-lg', iconClassName)}>
         <Icon className="h-4 w-4" />
-      </span>
+      </IconTile>
       <div className="min-w-0 flex-1">
         <p className="truncate text-[9px] font-black uppercase tracking-wider text-slate-400">{label}</p>
         <p className="truncate text-xs font-bold text-slate-900 dark:text-white">{value}</p>

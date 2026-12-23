@@ -193,7 +193,7 @@ export function useCompanyVerification(props: CompanyVerificationProps) {
   const roles = Object.keys(profile?.rules.document_options ?? {}) as Capability[];
   const admin = role === 'superadmin' || role === 'master';
   return {
-    t, profile, scope: selectedScope, select, roles, history, latest, kinds, titleKey, error, busy, retry, key,
+    t, lang, profile, scope: selectedScope, select, roles, history, latest, kinds, titleKey, error, busy, retry, key,
     draft, change, discard, total, count, required, satisfied, readOnly, registry, documents,
     submit, overLimit, canSubmit, admin, userId, review, download,
     toggle: (kind: Kind) => change({ selected: required(kind) ? draft.selected.filter(k => k !== kind) : [...draft.selected, kind] }),

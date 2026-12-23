@@ -34,7 +34,22 @@ export function decodeDraft(value:any,files:{type:string;file:File}[]=[],missing
 }
 const persist=(e:DraftEntry)=>{if(e.owner!==session)return;try{localStorage.setItem(e.key,JSON.stringify({id:e.id,revision:e.revision,payload:e.payload,dirty:e.dirty,context:e.context}));}catch{e.status='Save failed';}notify();};
 export function attachDraft(context:DraftContext,initial:any,restore:(value:any)=>void):DraftEntry {
- const key=keyFor(context);let e=entries.get(key);if(e&&!e.closed){e.restore=restore;if(!e.active&&e.revision>0){const current=e;e.restoring=true;void draftFiles(e.key).catch(()=>[]).then(files=>{if(current.owner===session)current.restore(decodeDraft(current.payload,files));});}e.active=true;return e;}
+ const key=keyFor(context);let e=entries.get(key);
+ if(e&&!e.closed){
+   e.restore=restore;
+   // A user can return before the first autosave has received a revision.
+   if(!e.active && (e.revision>0 || e.dirty) && !e.conflict){
+     const current=e;
+     current.restoring=true;
+     void draftFiles(current.key).catch(()=>[]).then(files=>{
+       if(current.owner===session && !current.closed && current.restore===restore) {
+         restore(decodeDraft(current.payload,files));
+       }
+     });
+   }
+   e.active=true;
+   return e;
+ }
  const payload=encodeDraft(initial);e={key,context,owner:session,id:crypto.randomUUID(),revision:0,payload,signature:JSON.stringify(payload),initial:JSON.stringify(payload),ready:false,dirty:false,status:'Loading…',conflict:false,recordChanged:false,restore,chain:Promise.resolve(),changed:0,active:true,closed:false,filesMissing:false,restoring:false,gesture};entries.set(key,e);void loadDraft(e);return e;
 }
 async function loadDraft(e:DraftEntry,force=false){

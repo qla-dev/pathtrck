@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { api } from "../../services/api";
 import { Language, Role } from "../../types";
+import { TableActionButton } from '../ui/TableActionButton';
 import { ui } from "../../i18n";
 import { confirmAction, showError } from "../../lib/swal";
 import { useApiList } from "../../hooks/useApiList";
@@ -654,12 +655,11 @@ export const AiStatsView = ({ lang, role }: { lang: Language; role?: Role }) => 
         className: "w-px text-right whitespace-nowrap",
         exportable: false,
         render: (row) => (
-          <button
+          <TableActionButton
+            icon={Eye}
+            label={ui(lang, 'shipmentDetails.view', 'View')}
             onClick={(event) => { event.stopPropagation(); setSelected(row); }}
-            className="cursor-pointer rounded-lg bg-slate-100 p-2 dark:bg-slate-800"
-          >
-            <Eye className="h-4 w-4" />
-          </button>
+          />
         ),
       },
     ],
@@ -750,20 +750,19 @@ export const AiStatsView = ({ lang, role }: { lang: Language; role?: Role }) => 
         exportable: false,
         render: (row) => (
           <div className="flex items-center justify-end gap-2">
-            <button
+            <TableActionButton
+              icon={Eye}
+              label={ui(lang, 'shipmentDetails.view', 'View')}
               onClick={(event) => { event.stopPropagation(); setOpenConversationId(row.conversation_id ? String(row.conversation_id) : null); }}
-              className="cursor-pointer rounded-lg bg-slate-100 p-2 dark:bg-slate-800"
-            >
-              <Eye className="h-4 w-4" />
-            </button>
+            />
             {role === "master" && (
-              <button
+              <TableActionButton
+                icon={Trash2}
+                label={ui(lang, 'common.delete', 'Delete')}
                 onClick={(event) => { event.stopPropagation(); if (row.conversation_id) void deleteConversation(String(row.conversation_id)); }}
-                className="cursor-pointer rounded-lg bg-rose-50 p-2 text-rose-600 hover:bg-rose-100 dark:bg-rose-500/10 dark:text-rose-400"
+                className="text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
                 title="Permanently delete this conversation and its AI logs"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
+              />
             )}
           </div>
         ),

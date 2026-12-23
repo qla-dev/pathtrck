@@ -3,8 +3,7 @@ import type { ReactNode } from 'react';
 import { Boxes, Package, RotateCcw, Ruler, Weight } from 'lucide-react';
 
 import { cn } from '../../../lib/cn';
-import { Input } from './FormFields';
-import { FieldLabel } from './FieldLabel';
+import { Label, TextField } from '../AddWarehouseModal/fields';
 import { IconSelect, type IconSelectOption } from '../../ui/IconSelect';
 import { calculateVolume } from './volume';
 import { toApiLengthM, toApiWeightKg } from './payload';
@@ -75,7 +74,7 @@ export const PackagingFields = ({
   // Inline labels otherwise reserve baseline space and push their inputs lower.
   const label = (field: keyof PackagingEntry) => (
     <div className="flex min-h-5 items-center">
-      {renderLabel?.(field) ?? <FieldLabel>{fieldTitle(field)}</FieldLabel>}
+      {renderLabel?.(field) ?? <Label>{fieldTitle(field)}</Label>}
     </div>
   );
   const invalid = (field: keyof PackagingEntry) => invalidClass?.(field) ?? '';
@@ -85,9 +84,9 @@ export const PackagingFields = ({
   return (
     <>
       <div className="grid items-end gap-3 sm:grid-cols-2">
-        <div className={cn('space-y-1', invalid('pallets'))}>
+        <div className={invalid('pallets')}>
           {label('pallets')}
-          <Input
+          <TextField
             type="number"
             step="1"
             min="0"
@@ -96,9 +95,9 @@ export const PackagingFields = ({
             placeholder={fieldExample('pallets')}
           />
         </div>
-        <div className="space-y-1">
-          <div className="flex min-h-5 items-center justify-between gap-2">
-            <FieldLabel>{u('postLoadModal.packagingMethod', '')}</FieldLabel>
+        <div>
+          <div className="flex flex-wrap items-center justify-between gap-x-2">
+            <Label>{u('postLoadModal.packagingMethod', '')}</Label>
             {packagingTrailing}
           </div>
           <IconSelect
@@ -120,22 +119,22 @@ export const PackagingFields = ({
           />
         </div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_5rem_minmax(0,1.4fr)] sm:items-end">
-        <div className={cn('space-y-1', invalid('lengthM'))}>
+      <div className="grid grid-cols-6 items-end gap-3 sm:grid-cols-[1fr_1fr_1fr_5.5rem_1.5fr]">
+        <div className={cn('col-span-2 min-w-0 sm:col-span-1', invalid('lengthM'))}>
           {label('lengthM')}
-          <Input type="number" step="0.1" min="0.1" value={value.lengthM} onChange={(event) => onChange({ lengthM: event.target.value })} placeholder={fieldExample('lengthM')} />
+          <TextField type="number" step="0.1" min="0.1" value={value.lengthM} onChange={(event) => onChange({ lengthM: event.target.value })} placeholder={fieldExample('lengthM')} />
         </div>
-        <div className={cn('space-y-1', invalid('widthM'))}>
+        <div className={cn('col-span-2 min-w-0 sm:col-span-1', invalid('widthM'))}>
           {label('widthM')}
-          <Input type="number" step="0.1" min="0.1" value={value.widthM} onChange={(event) => onChange({ widthM: event.target.value })} placeholder={fieldExample('widthM')} />
+          <TextField type="number" step="0.1" min="0.1" value={value.widthM} onChange={(event) => onChange({ widthM: event.target.value })} placeholder={fieldExample('widthM')} />
         </div>
-        <div className={cn('space-y-1', invalid('heightM'))}>
+        <div className={cn('col-span-2 min-w-0 sm:col-span-1', invalid('heightM'))}>
           {label('heightM')}
-          <Input type="number" step="0.05" min="0" value={value.heightM} onChange={(event) => onChange({ heightM: event.target.value })} placeholder={fieldExample('heightM')} />
+          <TextField type="number" step="0.05" min="0" value={value.heightM} onChange={(event) => onChange({ heightM: event.target.value })} placeholder={fieldExample('heightM')} />
         </div>
-        <div className="space-y-1">
+        <div className="col-span-3 sm:col-span-1">
           <div className="flex min-h-5 items-center">
-            <FieldLabel>{u('postLoadModal.dimensionUnit', '')}</FieldLabel>
+            <Label>{u('postLoadModal.dimensionUnit', '')}</Label>
           </div>
           <IconSelect
             value={value.lengthUnit}
@@ -146,7 +145,7 @@ export const PackagingFields = ({
             options={fieldOptions('lengthUnit', Ruler)}
           />
         </div>
-        <div className="space-y-1">
+        <div className="col-span-3 sm:col-span-1">
           {label('dimensionScope')}
           <IconSelect
             value={value.dimensionScope}
@@ -159,13 +158,14 @@ export const PackagingFields = ({
         </div>
       </div>
       <div className="grid items-end gap-3 sm:grid-cols-2">
-        <div className={cn('space-y-1', invalid('weightKg'))}>
+        <div className={invalid('weightKg')}>
           {label('weightKg')}
-          <div className="flex gap-2">
-            <Input
+          <div className="grid grid-cols-[1fr_5.5rem] gap-2">
+            <TextField
               type="number"
               step="0.1"
               min="0.1"
+              aria-invalid={!!invalid('weightKg')}
               value={value.weightKg}
               onChange={(event) => onChange({ weightKg: event.target.value })}
               placeholder={value.weightUnit === 't' ? '24.0' : fieldExample('weightKg')}
@@ -176,25 +176,24 @@ export const PackagingFields = ({
               placeholder="t"
               ariaLabel={u('postLoadModal.weightUnit', '')}
               icon={Weight}
-              className="w-24 shrink-0"
               options={fieldOptions('weightUnit', Weight)}
             />
           </div>
         </div>
-        <div className={cn('space-y-1', invalid('volumeM3'))}>
-          <div className="flex min-h-5 items-center justify-between gap-2">
+        <div className={invalid('volumeM3')}>
+          <div className="flex flex-wrap items-center justify-between gap-x-2">
             {label('volumeM3')}
             <button
               type="button"
               disabled={calculated === null}
               onClick={() => onChange({ volumeM3: calculated ?? value.volumeM3 })}
-              className="mr-1 inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap text-[10px] font-bold uppercase tracking-wider text-primary disabled:cursor-not-allowed disabled:opacity-40"
+              className="mb-1 inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-primary disabled:cursor-not-allowed disabled:opacity-40"
             >
               <RotateCcw className="h-2.5 w-2.5" />
               {u('postLoadModal.recalculateVolume', '')}
             </button>
           </div>
-          <Input type="number" step="any" min="0" value={value.volumeM3} onChange={(event) => onChange({ volumeM3: event.target.value })} placeholder={fieldExample('volumeM3')} />
+          <TextField type="number" step="any" min="0" value={value.volumeM3} onChange={(event) => onChange({ volumeM3: event.target.value })} placeholder={fieldExample('volumeM3')} />
         </div>
       </div>
     </>

@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { useState } from 'react';
 import {
@@ -50,7 +51,7 @@ const formatOfferDateTime = (value: unknown, lang: Language): string => {
 
 const StatChip = ({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) => (
   <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-900">
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icon className="h-4 w-4" /></span>
+    <IconTile className="size-8"><Icon className="h-4 w-4" /></IconTile>
     <div className="min-w-0">
       <p className="truncate text-[9px] font-black uppercase tracking-wider text-slate-400">{label}</p>
       <p className="truncate text-xs font-bold text-slate-800 dark:text-white">{value}</p>
@@ -154,7 +155,7 @@ export const LoadOffersPanel = ({
         </div>
       ) : visibleOffers.length === 0 ? (
         <div className="flex min-h-56 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-6 text-center dark:border-slate-700 dark:bg-slate-950/50">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800"><Inbox className="h-6 w-6" /></div>
+          <IconTile className="size-14 rounded-2xl bg-slate-100 text-slate-400 dark:bg-slate-800"><Inbox className="h-6 w-6" /></IconTile>
           <p className="mt-4 font-black text-slate-800 dark:text-white">{u('No offers for this load yet.', 'No offers for this load yet.')}</p>
         </div>
       ) : (

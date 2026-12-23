@@ -2,7 +2,7 @@ import { Activity, BadgeCheck, Ban, Clock3, Loader2, Pencil } from 'lucide-react
 import { ui } from '../../i18n';
 import { cn } from '../../lib/cn';
 import type { Language } from '../../types';
-import { Button } from '../ui/Button';
+import { TableActionButton } from '../ui/TableActionButton';
 import { Card } from '../ui/Card';
 import { TableText } from '../ui/DataTable';
 import { IconSelect } from '../ui/IconSelect';
@@ -122,12 +122,8 @@ export function WarehouseFacilitiesTable({
       align: 'right',
       render: facility => (
         <div className="flex items-center justify-end gap-2">
-          <Button size="sm" variant="outline" onClick={() => onShowStatus(facility.id)}>
-            <Activity className="mr-1.5 h-3.5 w-3.5" />{u('warehouses.colStatus', 'Status')}
-          </Button>
-          <Button size="sm" variant="outline" disabled={editingId === facility.id} onClick={() => onEdit(facility.id)}>
-            <Pencil className="mr-1.5 h-3.5 w-3.5" />{u('warehouses.edit', 'Edit')}
-          </Button>
+          <TableActionButton icon={Activity} label={u('warehouses.colStatus', 'Status')} onClick={() => onShowStatus(facility.id)} />
+          <TableActionButton icon={Pencil} label={u('warehouses.edit', 'Edit')} disabled={editingId === facility.id} onClick={() => onEdit(facility.id)} />
         </div>
       ),
     },

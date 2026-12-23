@@ -16,6 +16,10 @@ export type Member = {
   databaseId: number;
   name: string;
   email: string;
+  username?: string;
+  phone?: string;
+  countryCode?: string;
+  joinedAt?: string;
   role: TeamRole;
   canManage: boolean;
   status: keyof typeof statusTone;
@@ -36,6 +40,10 @@ export function teamMembers(companyId: number, ownerId: number, memberships: Row
     return {
       id: 'm-' + row.id, databaseId: Number(row.id),
       name: String(user.name || '—'), email: String(user.email || ''),
+      username: String(user.username || '').trim(),
+      phone: String(user.phone || '').trim(),
+      countryCode: String(user.country_code || '').trim().toUpperCase(),
+      joinedAt: String(row.joined_at || ''),
       role: owner ? 'company' : teamRole(row.membership_role),
       canManage: !owner && Boolean(row.can_manage) && row.status === 'active',
       status: row.status === 'active' ? 'active' : 'inactive',

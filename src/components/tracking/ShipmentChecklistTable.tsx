@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import { DataTable } from '../ui/DataTable';
 import { nextInput } from '../../lib/enterNavigation';
 import { useState, type ReactNode } from 'react';
@@ -70,7 +71,7 @@ export const ShipmentChecklistTable = ({ checklist, lang, dueDate = '—', toolb
     }} className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
       <div className="border-b border-slate-100 px-3 py-2.5 dark:border-slate-800">
         <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-          <ClipboardCheck className="h-5 w-5 text-primary" />
+          <IconTile><ClipboardCheck className="h-5 w-5" /></IconTile>
           {u('shipmentOperations.title', 'Transport responsibilities and operations')}
         </h2>
       </div>

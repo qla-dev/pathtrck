@@ -233,9 +233,10 @@ export const resolveHsCodes = async (hsCodes: HsCodeMatch[], lang?: Language): P
   if (needsResolve.length === 0) return hsCodes;
 
   const resolved = await api.hsCodes.bulk(needsResolve.map((item) => item.code), lang);
-  const byCode = new Map(resolved.data.map((item) => [item.code, item]));
+  // The catalog returns spaced tariff codes, even when the saved code was digits only.
+  const byCode = new Map(resolved.data.map((item) => [item.code.replace(/\s+/g, ''), item]));
 
-  return hsCodes.map((item) => byCode.get(item.code) || item);
+  return hsCodes.map((item) => byCode.get(item.code?.replace(/\s+/g, '')) || item);
 };
 
 const TRANSPORT_TYPE_LABELS: Record<string, string> = { road: 'Road', air: 'Air', sea: 'Sea', warehouse: 'Warehouse' };

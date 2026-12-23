@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import { Scale } from 'lucide-react';
 import type { Language, Package } from '../../types';
 import { Card } from '../ui/Card';
@@ -14,7 +15,7 @@ export function ShipmentCustomsRequirements({ documents, lang, compact }: Props)
   const title = copy('Carinski zahtjevi', 'Customs requirements', 'Zollanforderungen');
   const heading = (
     <h3 className="flex min-h-8 items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-      <Scale className="h-4 w-4 shrink-0 text-primary" />
+      <IconTile><Scale className="h-4 w-4" /></IconTile>
       {title}
       <span className="text-xs font-semibold tabular-nums text-slate-500">{documents.length}</span>
     </h3>
@@ -39,7 +40,7 @@ export function ShipmentCustomsRequirements({ documents, lang, compact }: Props)
     </ul>
   );
 
-  if (compact) return <div>{heading}{list}</div>;
+  if (compact) return <div><div className="border-b border-slate-200 pb-2 dark:border-slate-800">{heading}</div>{list}</div>;
 
   return (
     <aside aria-label={title} className="min-w-0">

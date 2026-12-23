@@ -1,3 +1,6 @@
+import { formSubtitle } from '../../lib/formSubtitles';
+import { FormHeading } from '../ui/FormHeading';
+import { IconTile } from '../ui/IconTile';
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -274,10 +277,12 @@ export const VehicleReturnModal = ({ open, loadId, companyId, drivers = [], depo
           fullscreen
           className="h-[94dvh] max-h-[960px] max-w-6xl flex-col overflow-hidden bg-slate-50 p-0 backdrop:bg-slate-950/60 backdrop:backdrop-blur-sm open:flex dark:bg-slate-950">
             <header className="flex h-14 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4 dark:border-slate-800 dark:bg-slate-900 md:px-6">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><CarFront className="h-5 w-5" /></div>
+              <IconTile className="size-9 rounded-xl"><CarFront className="h-5 w-5" /></IconTile>
               <div className="min-w-0 flex-1">
                 <p className="text-[10px] font-black uppercase tracking-[0.18em] text-primary">{text.eyebrow}</p>
-                <h2 id={dialogId} className="truncate text-sm font-black text-slate-900 dark:text-white">{text.title} <span className="font-bold text-slate-400">· {vehicleName || `#${vehicleId || '—'}`}</span></h2>
+                <FormHeading subtitle={formSubtitle(lang, 'inspection')}>
+                  <h2 id={dialogId} className="truncate text-sm font-black text-slate-900 dark:text-white">{text.title} <span className="font-bold text-slate-400">· {vehicleName || `#${vehicleId || '—'}`}</span></h2>
+                </FormHeading>
               </div>
               <div className="hidden items-center gap-1.5 md:flex">
                 {steps.map((label, index) => (
@@ -426,7 +431,7 @@ export const VehicleReturnModal = ({ open, loadId, companyId, drivers = [], depo
                             <div className="grid gap-2 sm:grid-cols-2">
                               {reviewRows.map(([label, value, Icon]) => (
                                 <div key={label} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
-                                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Icon className="h-4 w-4" /></span>
+                                  <IconTile className="size-9 rounded-xl"><Icon className="h-4 w-4" /></IconTile>
                                   <div className="min-w-0">
                                     <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{label}</p>
                                     <p className="mt-0.5 truncate text-sm font-black text-slate-900 dark:text-white">{value}</p>

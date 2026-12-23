@@ -60,6 +60,7 @@ import { getPickupDisplay, LoadLocationFlag } from './LoadLocationFlag';
 import { Card } from '../ui/Card';
 import { LoadInfoTile } from './LoadInfoTile';
 import { Button } from '../ui/Button';
+import { StatusBadge } from '../ui/StatusBadge';
 import { LoadStatusPicker } from './LoadStatusPicker';
 import { LoadOverview } from './LoadOverview';
 import { LenaAI } from '../lena/LenaAI';
@@ -524,6 +525,12 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
     : load.paymentTerms || '—';
   const TransportTypeIcon = load.transportType === 'air' ? Plane : load.transportType === 'sea' ? Ship : load.transportType === 'rail' ? Train : load.transportType === 'warehouse' ? Warehouse : Truck;
   const transportTypeLabel = load.transportType === 'air' ? 'Air' : load.transportType === 'sea' ? 'Sea' : load.transportType === 'rail' ? 'Rail' : load.transportType === 'warehouse' ? 'Warehouse' : 'Road';
+  const showDistance = !isStorage || canShowRouteMap;
+  const transportBadge = (
+    <StatusBadge tone="info" icon={TransportTypeIcon} className="py-1 text-[10px] font-black uppercase tracking-wider">
+      {transportTypeLabel}
+    </StatusBadge>
+  );
   const requirementLabels = [
     load.requiresAdr && 'ADR', load.requiresTailLift && 'Tail lift', load.cmrRequired && 'CMR',
     load.customsRequired && 'Customs', load.insuranceRequired && 'Insurance', load.certificationRequired && 'Certification',
@@ -929,7 +936,7 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                   <div className="mb-2 flex items-center gap-2 text-primary">
                     <RouteIcon className="h-4 w-4" />
                     <p className="text-[10px] font-black uppercase tracking-wider">{u('postLoadModal.routeSummaryTitle', 'Route')}</p>
-                    <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-1 text-[10px] font-black uppercase tracking-wider"><TransportTypeIcon className="h-3.5 w-3.5" />{transportTypeLabel}</span>
+                    {!showDistance && <div className="ml-auto">{transportBadge}</div>}
                   </div>
                   <div className="flex flex-1 flex-col gap-3 @lg/route:flex-row">
                     {pickupRoutePosition && deliveryRoutePosition && (
@@ -969,10 +976,13 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                       />
                     </div>
                   </div>
-                  {(!isStorage || canShowRouteMap) && (
+                  {showDistance && (
                     <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2 dark:border-slate-800">
-                      <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">{u('landing.distance', 'Distance')}</p>
-                      <p className="text-sm font-black text-slate-900 dark:text-white">{isStorage || !routeDistanceKm ? '—' : `${routeDistanceKm.toLocaleString()} km`}</p>
+                      <div className="flex items-center gap-2">
+                        {transportBadge}
+                        <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">{u('landing.distance', 'Distance')}</p>
+                        <p className="whitespace-nowrap text-sm font-black text-slate-900 dark:text-white">{isStorage || !routeDistanceKm ? '—' : `${routeDistanceKm.toLocaleString()} km`}</p>
+                      </div>
                       <Button
                         type="button"
                         disabled={!canShowRouteMap}
@@ -993,7 +1003,6 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                   isStorage={isStorage}
                   equipment={equipmentLabel}
                   transportLabel={transportTypeLabel}
-                  transportIcon={TransportTypeIcon}
                   displayedRequirements={requirementLabels}
                 />
               </div>

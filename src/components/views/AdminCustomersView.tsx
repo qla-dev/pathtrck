@@ -4,7 +4,6 @@ import { SegmentedControl } from "../ui/SegmentedControl";
 import { useMemo, useState } from "react";
 import {
   CircleCheckBig,
-  Eye,
   Globe2,
   Mail,
   Star,
@@ -21,7 +20,7 @@ import { Card } from "../ui/Card";
 import { ServerDataTable, ServerDataTableColumn } from "../ui/ServerDataTable";
 import { confirmAction, showSuccess } from "../../lib/swal";
 import { ProfileModal } from "./ProfileModal";
-import { AdminSubscriptionButton, AdminSubscriptionModal, LenaTokenCount, type AdminSubscriptionTarget } from "./AdminSubscriptionModal";
+import { AdminProfileActions, AdminSubscriptionModal, LenaTokenCount, type AdminSubscriptionTarget } from "./AdminSubscriptionModal";
 
 const initial = {
   name: "",
@@ -139,19 +138,20 @@ export const AdminCustomersView = ({
         ),
         exportValue: (row) => (row.is_active ? "Active" : "Not authorized"),
       } satisfies ServerDataTableColumn<Record<string, unknown>>] : []),
-      {
-        key: "actions",
-        header: u('Action', 'Action'),
-        className: "text-right",
-        exportable: false,
+      { key: "actions", header: u('Action', 'Action'), className: "text-right", exportable: false,
         render: (row) => {
           const user = (row.user || {}) as Record<string, unknown>;
-          const userId = Number(row.user_id || user.id || 0);
           return (
-            <div className="flex items-center justify-end gap-2">
-              {canManage && <AdminSubscriptionButton disabled={!userId} ariaLabel={userId ? `${u('adminSubscription.open', 'Edit subscription')}: ${String(row.name || row.company_name || '')}` : u('adminSubscription.noAccount', 'No user account available')} onClick={() => userId && setSubscriptionTarget({ userId, name: String(row.name || row.company_name || user.name || ''), subscription: (user.subscription || null) as UserSubscription | null })} />}
-              <button type="button" onClick={() => setSelected(row)} aria-label="Open customer profile" className="cursor-pointer rounded-lg bg-slate-100 p-2 transition hover:text-primary dark:bg-slate-800"><Eye className="h-4 w-4" /></button>
-            </div>
+            <AdminProfileActions
+              lang={lang}
+              target={{
+                userId: Number(row.user_id || user.id || 0),
+                name: String(row.name || row.company_name || user.name || ''),
+                subscription: (user.subscription || null) as UserSubscription | null,
+              }}
+              onSubscription={canManage ? setSubscriptionTarget : undefined}
+              onProfile={() => setSelected(row)}
+            />
           );
         },
       },

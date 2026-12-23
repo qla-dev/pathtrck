@@ -1,3 +1,5 @@
+import { formSubtitle } from '../../lib/formSubtitles';
+import { FormHeading } from '../ui/FormHeading';
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { useState } from 'react';
 import { SmallModal } from '../ui/SmallModal';
@@ -71,7 +73,9 @@ export const ChecklistAgentModal = ({ lang, value, draftRecordKey, companyId, on
       }
     }}>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h3 id="checklist-agent-title" className="text-base font-black">{text.title}</h3>
+        <FormHeading subtitle={formSubtitle(lang, 'agent')}>
+          <h3 id="checklist-agent-title" className="text-base font-black">{text.title}</h3>
+        </FormHeading>
 
       </div>
       <fieldset disabled={saving} className="space-y-3">

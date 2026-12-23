@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
@@ -80,9 +81,9 @@ export const LoadAssignmentModal = ({
           >
             <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-primary/10 via-cyan-500/5 to-transparent px-3 py-2.5 dark:border-slate-800">
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary text-white shadow-lg shadow-primary/20">
+                <IconTile className="size-11 rounded-2xl bg-primary text-white shadow-lg shadow-primary/20">
                   <UserRoundCheck className="h-5 w-5" />
-                </div>
+                </IconTile>
                 <div>
                   <p id="load-assignment-title" className="font-black text-slate-900 dark:text-white">
                     {u('legacy.loadDetails.bookConfirmTitle', 'Book this load?')}
@@ -127,7 +128,7 @@ export const LoadAssignmentModal = ({
                   className="flex w-full cursor-pointer items-center justify-between rounded-2xl border border-slate-200 bg-slate-50 p-4 text-left transition-colors hover:border-primary/50 dark:border-slate-700 dark:bg-slate-950/60"
                 >
                   <span className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><UserRoundCheck className="h-5 w-5" /></span>
+                    <IconTile className="size-10 rounded-xl"><UserRoundCheck className="h-5 w-5" /></IconTile>
                     <span className="text-sm font-bold text-slate-700 dark:text-slate-200">{u('legacy.loadDetails.assignDriverNow', 'Assign a driver now')}</span>
                   </span>
                   <span className={`flex h-6 w-6 items-center justify-center rounded-full border transition-colors ${assignDriver ? 'border-primary bg-primary text-white' : 'border-slate-300 dark:border-slate-600'}`}>

@@ -1,10 +1,11 @@
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { useEffect, useState } from 'react';
-import { ClipboardList, PlugZap, RefreshCw } from 'lucide-react';
+import { ClipboardList } from 'lucide-react';
 
 import type { Language } from '../../types';
 import { api } from '../../services/api';
-import { Button } from '../ui/Button';
+import { ProfileToggle } from './profile/ProfileForm';
+import { IntegrationActions } from './profile/IntegrationActions';
 import { Card } from '../ui/Card';
 import { InlineDataState } from '../ui/InlineDataState';
 import { Notice } from '../ui/Notice';
@@ -22,16 +23,12 @@ import { PantheonPanel } from './PantheonPanel';
  */
 export function CompanyIntegrations({ lang }: { lang: Language }) {
   const acc = useAccounting(lang);
-  const { t, company, context, loading, can, error } = acc;
+  const { t, company, loading, can, error } = acc;
+  if (!company) return <Notice static tone="warn">{t('noCompany')}</Notice>;
   if (loading) return <Card className="shadow-none" contentClassName="p-0"><InlineDataState loading empty="" /></Card>;
-  if (!company) return <Notice tone="warn">{t('noCompany')}</Notice>;
-  if (!can('integrations')) return <Notice tone="warn">{t('integrations_no_access')}</Notice>;
-  return <div className="space-y-3">
-    <Card className="shadow-none" contentClassName="flex items-start gap-3 p-4">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><PlugZap className="h-4 w-4" /></span>
-      <div><h2 className="font-black">{t('integrations_title')}</h2><p className="text-sm text-slate-500">{t('integrations_intro')}</p>{context?.company?.name && <p className="mt-1 text-xs text-slate-400">{context.company.name}</p>}</div>
-    </Card>
-    {error && <Notice tone="bad">{error}</Notice>}
+  if (!can('integrations')) return <Notice static tone="warn">{error || t('integrations_no_access')}</Notice>;
+  return <div key={company} className="min-w-0 space-y-3">
+    {error && <Notice static tone="bad">{error}</Notice>}
     <PantheonPanel acc={acc} canSync={can('setup')} canWrite={can('post')} />
     <CatalogSyncSettings company={company} t={t} fail={acc.fail} />
     <CrmPushSettings company={company} t={t} fail={acc.fail} />
@@ -47,30 +44,34 @@ function OpsPantheonSettings({ company, t, fail }: { company: number; t: (k: str
   const run = async (fn: () => Promise<void>) => { if (busy) return; setBusy(true); try { await fn(); } catch (e) { fail(e); } finally { setBusy(false); } };
   useFormRecovery({module:'settings',formKey:'ops-connector',companyId:company,submitPaths:[`^/accounting/${company}/integrations/ops-pantheon$`]},{form},recovered=>{setForm((previous:any)=>restoreFormValue(previous,recovered.form));},{active:true});
   const summary = (result ?? state?.last_sync_summary) as Row | null;
-  return <Card className="shadow-none" contentClassName="space-y-3 p-4">
-    <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="flex items-center gap-2 font-black"><ClipboardList className="h-4 w-4" />{t('ops_sync_title')}</h3>
-      {state?.last_sync_status && <StatusBadge tone={state.last_sync_status === 'ok' ? 'ok' : 'bad'}>{state.last_sync_status === 'ok' ? t('pantheon_connected') : t('failed')} · {String(state.last_synced_at ?? '').slice(0, 16)}</StatusBadge>}</div>
-    <p className="text-sm text-slate-500">{t('ops_sync_note')}</p>
-    <div className="grid gap-3 sm:grid-cols-3">
-      <label className="block"><Label>{t('ops_order_doc_type')}</Label><TextField value={form.order_doc_type} maxLength={4} placeholder="6A00" onChange={e => setForm({ ...form, order_doc_type: e.target.value.toUpperCase() })} /></label>
-      <label className="block"><Label>{t('ops_push_from')}</Label><TextField type="date" value={form.push_orders_from} onChange={e => setForm({ ...form, push_orders_from: e.target.value })} /></label>
-      <label className="flex items-end gap-2 pb-2 text-sm font-semibold"><input type="checkbox" checked={form.sync_enabled} onChange={e => setForm({ ...form, sync_enabled: e.target.checked })} />{t('ops_sync_enabled')}</label>
-    </div>
-    <div className="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
-      <p className="text-sm font-semibold">{t('ops_workers')}</p><p className="text-xs text-slate-500">{t('ops_workers_note')}</p>
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        <label className="block"><Label>{t('ops_default_worker')}</Label><TextField value={form.default_worker} maxLength={30} onChange={e => setForm({ ...form, default_worker: e.target.value })} /></label>
-        {(state?.members ?? []).map((m: Row) => <label key={m.id} className="block"><Label>{m.name}</Label><TextField value={(form.worker_map as Record<string, string>)[String(m.id)] ?? ''} maxLength={30}
-          onChange={e => setForm({ ...form, worker_map: { ...(form.worker_map as Record<string, string>), [String(m.id)]: e.target.value } })} /></label>)}
+  return <Card className="shadow-none" contentClassName="p-0"
+    icon={ClipboardList} subtitle={t('ops_sync_note')} title={<h3 className="font-black">{t('ops_sync_title')}</h3>}
+    headerAction={state?.last_sync_status && (
+      <StatusBadge tone={state.last_sync_status === 'ok' ? 'ok' : 'bad'}>
+        {state.last_sync_status === 'ok' ? t('pantheon_connected') : t('failed')} · {String(state.last_synced_at ?? '').slice(0, 16)}
+      </StatusBadge>
+    )}>
+    <div className="space-y-4 p-4 sm:p-5">
+      <ProfileToggle icon={ClipboardList} title={t('ops_sync_enabled')} checked={!!form.sync_enabled} disabled={busy}
+        onChange={value => setForm({ ...form, sync_enabled: value })} />
+      <div className="grid items-end gap-4 sm:grid-cols-2">
+        <label className="block min-w-0"><Label>{t('ops_order_doc_type')}</Label><TextField value={form.order_doc_type} maxLength={4} placeholder="6A00" onChange={e => setForm({ ...form, order_doc_type: e.target.value.toUpperCase() })} /></label>
+        <label className="block min-w-0"><Label>{t('ops_push_from')}</Label><TextField type="date" value={form.push_orders_from} onChange={e => setForm({ ...form, push_orders_from: e.target.value })} /></label>
+      </div>
+      <div className="space-y-4 border-t border-slate-100 pt-4 dark:border-slate-800">
+        <div><p className="text-sm font-semibold">{t('ops_workers')}</p><p className="mt-1 text-xs text-slate-500">{t('ops_workers_note')}</p></div>
+        <div className="grid items-end gap-4 sm:grid-cols-2">
+          <label className="block min-w-0"><Label>{t('ops_default_worker')}</Label><TextField value={form.default_worker} maxLength={30} onChange={e => setForm({ ...form, default_worker: e.target.value })} /></label>
+          {(state?.members ?? []).map((m: Row) => <label key={m.id} className="block"><Label>{m.name}</Label><TextField value={(form.worker_map as Record<string, string>)[String(m.id)] ?? ''} maxLength={30}
+            onChange={e => setForm({ ...form, worker_map: { ...(form.worker_map as Record<string, string>), [String(m.id)]: e.target.value } })} /></label>)}
+        </div>
       </div>
     </div>
-    <div className="flex flex-wrap gap-2">
-      <Button size="sm" disabled={busy} onClick={() => void run(async () => setState((await api.accounting.send<Row>(company, 'integrations/ops-pantheon', { ...form, order_doc_type: form.order_doc_type || null, push_orders_from: form.push_orders_from || null, default_worker: form.default_worker || null,
-        worker_map: Object.fromEntries(Object.entries(form.worker_map as Record<string, string>).filter(([, v]) => v)) })).data))}>{t('save')}</Button>
-      <Button size="sm" variant="outline" disabled={busy || !state} onClick={() => void run(async () => setResult((await api.accounting.send<Row>(company, 'integrations/ops-pantheon/sync', { write: false })).data))}>{t('preview')}</Button>
-      <Button size="sm" variant="outline" className="gap-1.5" disabled={busy || !state?.sync_enabled} onClick={() => void run(async () => setResult((await api.accounting.send<Row>(company, 'integrations/ops-pantheon/sync', { write: true })).data))}><RefreshCw className="h-3.5 w-3.5" />{t('ops_sync_now')}</Button>
-    </div>
-    {summary && <div className="space-y-1 text-sm">
+    <IntegrationActions t={t} busy={busy} canPreview={!!state} canSync={!!state?.sync_enabled}
+      onSave={() => void run(async () => setState((await api.accounting.send<Row>(company, 'integrations/ops-pantheon', { ...form, order_doc_type: form.order_doc_type || null, push_orders_from: form.push_orders_from || null, default_worker: form.default_worker || null,
+        worker_map: Object.fromEntries(Object.entries(form.worker_map as Record<string, string>).filter(([, v]) => v)) })).data))}
+      onSync={write => void run(async () => setResult((await api.accounting.send<Row>(company, 'integrations/ops-pantheon/sync', { write })).data))} />
+    {summary && <div className="space-y-1 border-t border-slate-100 p-4 text-sm sm:px-5 dark:border-slate-800">
       <p>{t('ops_pushed')}: {(summary.pushed ?? []).length} · {t('pantheon_updated')}: {(summary.updated ?? []).length} · {t('ops_pulled_closed')}: {(summary.pulled_closed ?? []).length}</p>
       {(summary.waiting ?? []).slice(0, 20).map((w: Row) => <p key={w.order_id} className="text-xs text-amber-700 dark:text-amber-400">{w.reference}: {(w.problems ?? []).map((p: string) => t(`ops_problem_${p.split(':')[0]}`) + (p.includes(':') ? p.slice(p.indexOf(':')) : '')).join(' · ')}</p>)}
     </div>}

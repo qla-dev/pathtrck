@@ -125,8 +125,8 @@ export function InvoiceDetail({ acc, invoice, onBack, onEdit, openForm }: { acc:
         </div>
       </Card>
 
-      <Card className="shadow-none xl:col-span-4" contentClassName="space-y-4 p-4">
-        <p className="flex items-center gap-2 text-sm font-black"><FileText className="h-4 w-4 text-primary" />{t('summary')}</p>
+      <Card className="shadow-none xl:col-span-4" contentClassName="space-y-4 p-4"
+        icon={FileText} title={<h3 className="font-black">{t('summary')}</h3>}>
         <dl className="space-y-2 text-xs">
           {[[t('net'), invoice.tax_unknown ? '—' : money(invoice.subtotal, invoice.currency)], [t('tax'), invoice.tax_unknown ? '?' : money(invoice.tax, invoice.currency)]].map(([label, value]) => <div key={label} className="flex justify-between gap-3"><dt className="text-slate-500">{label}</dt><dd className="font-bold">{value}</dd></div>)}
           <div className="flex justify-between gap-3 border-t border-slate-100 pt-2 text-sm dark:border-slate-800"><dt className="font-bold">{t('total')}</dt><dd className="font-black text-primary">{invoice.tax_unknown ? '—' : money(invoice.total, invoice.currency)}</dd></div>

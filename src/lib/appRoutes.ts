@@ -48,6 +48,8 @@ export const profilePaths: Record<ProfilePage, string> = {
   general: viewPaths.profile,
   company: '/profile/company',
   settings: '/profile/settings',
+  operations: '/profile/operations',
+  record: '/profile/record',
   country_verification: '/profile/verification',
   integrations: '/profile/integrations',
   reviews: '/profile/reviews',
@@ -79,7 +81,8 @@ export function readRoute(pathname: string, search: string) {
   const path = pathname.replace(/\/+$/, '') || '/';
   const query = new URLSearchParams(search);
   const supply = query.has('supply_order') && path === '/';
-  const profileTab = (Object.keys(profilePaths) as ProfilePage[]).find(tab => profilePaths[tab] === path);
+  const profileTab = path === '/profile/accounting' ? 'settings'
+    : (Object.keys(profilePaths) as ProfilePage[]).find(tab => profilePaths[tab] === path);
   const conversationId = /^\/messages\/([\w-]+)$/.exec(path)?.[1];
   const tours = path === '/tracking/tours' || path === '/map/tours';
   const requested = supply ? 'ops' : profileTab ? 'profile' : conversationId ? 'messages'

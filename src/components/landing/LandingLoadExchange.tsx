@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
@@ -224,9 +225,9 @@ export const LandingLoadExchange = ({ lang, className }: { lang: Language; class
               >
                 <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-slate-800 sm:px-5 md:px-6">
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary text-white">
+                    <IconTile className="size-10 rounded-2xl bg-primary text-white">
                       <Truck className="h-5 w-5" />
-                    </div>
+                    </IconTile>
                     <div className="min-w-0">
                       <h2 className="truncate text-base font-black dark:text-white">{text(openLoad.title)}</h2>
                       <p className="mt-0.5 truncate text-xs text-slate-500">{text(openLoad.booking_reference)}</p>

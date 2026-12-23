@@ -1,3 +1,4 @@
+import { formSubtitle } from '../../lib/formSubtitles';
 import { useState } from 'react';
 import { Download, History, ShieldCheck } from 'lucide-react';
 import { Label, SectionCard, SelectField, TextField } from '../modals/AddWarehouseModal/fields';
@@ -53,7 +54,7 @@ function Decision({ row, model, close }: { row: Submission; model: CompanyVerifi
 export function VerificationHistory({ model, close }: { model: CompanyVerification; close: () => void }) {
   const { history, t, busy, error, download } = model;
   return (
-    <Dialog title={t('history')} icon={History} fullscreen={false} size="lg"
+    <Dialog subtitle={formSubtitle(model.lang, 'verification')} title={t('history')} icon={History} fullscreen={false} size="lg"
       closeLabel={t('close')} closeDisabled={busy} onClose={close}>
       <div className="space-y-3">
         {error && <Notice tone="bad">{error}</Notice>}

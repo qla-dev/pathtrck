@@ -5,9 +5,11 @@ import { useFormRecovery } from "../../../hooks/useFormRecovery";
 import { useApiList } from "../../../hooks/useApiList";
 import { flatpickrI18n } from "../../../i18n";
 import { isCompanyOperationsRole } from "../../../lib/roles";
+import { fleetTrackingMode, rememberTrackingMode, type FleetTrackingMode } from "../../../lib/fleetTracking";
 import { api, type ApiUser } from "../../../services/api";
 import type { Language, Role } from "../../../types";
 import { COPY, DETAIL_COPY } from "./copy";
+import { useProfileAccounting } from "./useProfileAccounting";
 
 type CompanyProfile = {
   id: number;
@@ -37,9 +39,10 @@ export type ProfileForm = {
   phone: string;
   countryCode: string;
   avatarUrl: string;
-  headline: string;
+  coverUrl: string;
   bio: string;
   haveFleet: boolean;
+  trackingMode: FleetTrackingMode;
   haveWarehouse: boolean;
   companyName: string;
   companyEmail: string;
@@ -67,7 +70,7 @@ export const initials = (name: string) =>
     .join("") || "FB";
 
 export type ProfileRecordKind = "customer" | "company" | "warehouse" | "driver";
-export type ProfileTab = "company" | "general" | "settings" | "reviews" | "integrations" | "country_verification";
+export type ProfileTab = "company" | "general" | "settings" | "operations" | "record" | "reviews" | "integrations" | "country_verification";
 
 const userFromRecord = (
   record: Record<string, unknown>,
@@ -102,6 +105,7 @@ const userFromRecord = (
     language: String(record.language || linked.language || "en"),
     country_code: String(record.country_code || linked.country_code || ""),
     avatar_url: String(record.avatar_url || linked.avatar_url || ""),
+    cover_url: String(record.cover_url || linked.cover_url || ""),
     headline: String(
       record.headline || record.customer_type || linked.headline || "",
     ),
@@ -125,9 +129,10 @@ const formFrom = (user: ApiUser, company?: CompanyProfile): ProfileForm => ({
   phone: user.phone || "",
   countryCode: user.country_code || "",
   avatarUrl: user.avatar_url || "",
-  headline: user.headline || "",
+  coverUrl: user.cover_url || "",
   bio: user.bio || "",
   haveFleet: Boolean(user.have_fleet),
+  trackingMode: fleetTrackingMode(user),
   haveWarehouse: Boolean(user.have_warehouse),
   companyName: company?.name || "",
   companyEmail: company?.email || "",
@@ -246,6 +251,8 @@ export const useProfile = ({
     (Number(company.owner_user_id) === user?.id || effectiveRole === "manager"),
   );
   const finance = effectiveRole === "finance";
+  const accounting = useProfileAccounting(lang, companyMode && !profileRecord ? company?.id : undefined);
+  const accountingDirty = activeTab === "settings" && accounting.dirty;
   const customer = (profileKind === "customer" ? profileRecord : user?.customer_profile || {}) as Record<string, unknown>;
   const driver = (profileKind === "driver" ? profileRecord : user?.driver || {}) as Record<string, unknown>;
   const detailRecord = (profileRecord || (detailKind === "customer" ? customer : detailKind === "driver" ? driver : company) || null) as Record<string, unknown> | null;
@@ -347,7 +354,8 @@ export const useProfile = ({
     if (saving) return;
     setSaving(true);
     try {
-      await recovery.discard();
+      if (draft) await recovery.discard();
+      if (activeTab === "settings") accounting.cancel();
       setDraft(null);
       setError("");
       setNotice("");
@@ -359,11 +367,16 @@ export const useProfile = ({
   };
 
   const save = async () => {
-    if (!user || !draft || !initial || !form || saving || profileRecord) return;
+    if (!user || (!draft && !accountingDirty) || !initial || !form || saving || profileRecord) return;
     setSaving(true);
     setError("");
     setNotice("");
     try {
+      if (accountingDirty && !(await accounting.save())) return;
+      if (!draft) {
+        setNotice(text.saved);
+        return;
+      }
       const companyChanged = (Object.keys(form) as (keyof ProfileForm)[]).some(
         key => key.startsWith("company") && form[key] !== initial[key],
       );
@@ -373,9 +386,10 @@ export const useProfile = ({
         phone: form.phone || null,
         country_code: form.countryCode || null,
         avatar_url: form.avatarUrl || null,
-        headline: form.headline || null,
+        cover_url: form.coverUrl || null,
         bio: form.bio || null,
         have_fleet: finance ? false : form.haveFleet,
+        ...(!finance && 'fleet_tracking_mode' in user ? { fleet_tracking_mode: form.trackingMode } : {}),
         have_warehouse: finance ? false : form.haveWarehouse,
       };
       if (companyMode && company && canEditCompany && companyChanged)
@@ -395,6 +409,10 @@ export const useProfile = ({
           registration_number: form.companyRegistrationNumber || null,
         };
       const updated = await api.auth.updateProfile(payload);
+      if (!finance) {
+        rememberTrackingMode(updated, form.trackingMode);
+        updated.fleet_tracking_mode ??= form.trackingMode;
+      }
       setUser(updated);
       onUserUpdated?.(updated);
       setDraft(null);
@@ -417,7 +435,7 @@ export const useProfile = ({
     detailKind, detailRecord, detailPlan, profileType, displayName, imageUrl, location, contactEmail,
     profileTaxNumber, profileRating, displayedReviewCount, profileReviews, stats,
     loading, saving, error, notice, text, detailText, formatFullDate,
-    form, dirty: !!draft, setField, save, cancel, activeTab, setActiveTab, section, setSection,
+    form, accounting, dirty: !!draft || accountingDirty, setField, save, cancel, activeTab, setActiveTab, section, setSection,
     verificationOpen, setVerificationOpen,
   };
 };

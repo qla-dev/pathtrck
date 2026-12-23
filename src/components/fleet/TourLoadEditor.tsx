@@ -1,9 +1,12 @@
+import { formSubtitle } from '../../lib/formSubtitles';
+import { FormHeading } from '../ui/FormHeading';
 import { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react';
 import type { Language } from '../../types';
 import { api } from '../../services/api';
 import { Button } from '../ui/Button';
 import { Notice } from '../ui/Notice';
+import { TableActionButton } from '../ui/TableActionButton';
 import { RecordTable } from '../ui/RecordTable';
 import { Label, TextField } from '../modals/AddWarehouseModal/fields';
 import type { FleetRow } from './FleetOperationsPanel';
@@ -40,7 +43,9 @@ export function TourLoadEditor({ lang, company, rows, canEdit, onSave, onOpenLoa
   };
 
   return <section className="space-y-3">
-    <h3 className="text-base font-bold">{t('Tereti na turi')}</h3>
+    <FormHeading subtitle={formSubtitle(lang, 'tourLoads')}>
+      <h3 className="text-base font-bold">{t('Tereti na turi')}</h3>
+    </FormHeading>
     {error && <Notice tone="bad">{error}</Notice>}
     {canEdit && <label className="block max-w-md">
       <Label>{t('Pretraži terete')}</Label>
@@ -57,12 +62,12 @@ export function TourLoadEditor({ lang, company, rows, canEdit, onSave, onOpenLoa
         ? <button type="button" onClick={() => onOpenLoad(String(row.id))} className="font-bold text-primary">{row.tracking_number || row.booking_reference || `#${row.id}`}</button>
         : row.tracking_number || row.booking_reference || `#${row.id}` },
       { key: 'title', header: t('Naziv') },
-      ...(canEdit ? [{ key: 'actions', header: t('Akcije'), render: (row: FleetRow) => {
+      ...(canEdit ? [{ key: 'actions', header: t('Akcije'), align: 'right' as const, render: (row: FleetRow) => {
         const index = selected.findIndex(item => item.id === row.id);
-        return <div className="flex gap-1">
-          <Button size="sm" variant="ghost" aria-label={t('Pomjeri gore')} disabled={busy || index === 0} onClick={() => move(index, -1)}><ArrowUp className="h-4 w-4" /></Button>
-          <Button size="sm" variant="ghost" aria-label={t('Pomjeri dolje')} disabled={busy || index === selected.length - 1} onClick={() => move(index, 1)}><ArrowDown className="h-4 w-4" /></Button>
-          <Button size="sm" variant="ghost" aria-label={t('Ukloni teret')} disabled={busy} onClick={() => setSelected(current => current.filter(item => item.id !== row.id))}><X className="h-4 w-4" /></Button>
+        return <div className="flex items-center justify-end gap-1 sm:gap-2">
+          <TableActionButton icon={ArrowUp} label={t('Gore')} title={t('Pomjeri gore')} disabled={busy || index === 0} onClick={() => move(index, -1)} />
+          <TableActionButton icon={ArrowDown} label={t('Dolje')} title={t('Pomjeri dolje')} disabled={busy || index === selected.length - 1} onClick={() => move(index, 1)} />
+          <TableActionButton icon={X} label={t('Ukloni teret')} disabled={busy} onClick={() => setSelected(current => current.filter(item => item.id !== row.id))} />
         </div>;
       } }] : []),
     ]} />

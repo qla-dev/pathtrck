@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
@@ -218,9 +219,9 @@ const LoadDetailPanel = ({ lang, row, onClose }: { lang: Language; row: Row | nu
           >
             <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-slate-800 sm:px-5 md:px-6">
               <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary text-white">
+                <IconTile className="size-10 rounded-2xl bg-primary text-white">
                   <FileText className="h-5 w-5" />
-                </div>
+                </IconTile>
                 <div className="min-w-0">
                   <h2 className="truncate text-base font-black dark:text-white">{text(load?.title || row?.description || row?.customer_name, u('warehouseStatus.loadDetails', 'Load details'))}</h2>
                   <p className="mt-0.5 truncate text-xs text-slate-500">{loadId ? `#${loadId}` : u('warehouseStatus.unlinkedStock', 'Unlinked stock')}</p>
@@ -369,9 +370,9 @@ export const WarehouseStatusModal = ({ open, lang, warehouseId, onClose }: Wareh
           >
             <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-slate-800 sm:px-5 md:px-6">
               <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-orange-500 text-white">
+                <IconTile className="size-10 rounded-2xl bg-orange-500 text-white">
                   <WarehouseIcon className="h-5 w-5" />
-                </div>
+                </IconTile>
                 <div className="min-w-0">
                   <h2 className="truncate text-base font-black dark:text-white">{text(warehouse?.name, u('warehouseStatus.title', 'Warehouse status'))}</h2>
                   <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-slate-500">

@@ -1,3 +1,4 @@
+import { formSubtitle } from '../../lib/formSubtitles';
 import { ClipboardCheck, FileCheck2 } from 'lucide-react';
 import type { Language } from '../../types';
 import { Label, TextareaField, TextField } from '../modals/AddWarehouseModal/fields';
@@ -30,6 +31,7 @@ export function CargoReviewPanel(props: Props) {
 }
 
 function CargoReviewContent(props: Props) {
+  const { lang } = useOpsCopy();
   const { company, order, files, orderDocuments, source, documentIntake } = props;
   const state = useCargoReview(props);
   const { busy, error, data, load, expanded, setExpanded, reason, setReason, run } = state;
@@ -45,9 +47,10 @@ function CargoReviewContent(props: Props) {
       {error && <Notice tone="bad">{error}</Notice>}
       {data?.available && (
         <Card className="@container/review min-w-0 shadow-none" contentClassName="space-y-3 p-3"
+          icon={ClipboardCheck}
+        subtitle={formSubtitle(lang, documentIntake ? 'receipt' : 'priceReview')}
           title={
-            <h3 className="flex items-center gap-2 font-bold">
-              <ClipboardCheck className="h-4 w-4 shrink-0 text-primary" />
+            <h3 className="font-bold">
               {documentIntake ? c('Prijem i provjera', 'Receipt and review', 'Empfang und Prüfung')
                 : c('Provjera robe i cijene', 'Cargo and price review', 'Waren- und Preisprüfung')}
             </h3>

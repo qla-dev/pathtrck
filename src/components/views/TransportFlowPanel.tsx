@@ -1,16 +1,24 @@
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
-import { DataTable } from '../ui/DataTable';
+import { Card } from '../ui/Card';
+import { RecordTable, type RecordColumn } from '../ui/RecordTable';
+import { emptyOverviewFilters, OperationsOverviewFilters } from './OperationsOverviewFilters';
 import { OrderDocumentPicker } from './OrderDocumentPicker';
-import { useOpsCopy } from './opsCopy';
+import { documentCopy, useOpsCopy } from './opsCopy';
 import type { TransportType } from '../modals/PostLoadModal/types';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../../services/api';
 import { Button } from '../ui/Button';
+import { StatusBadge, type StatusTone } from '../ui/StatusBadge';
+import { ClipboardList, Plane, Route, Ship, Train, Truck, Warehouse, type LucideIcon } from 'lucide-react';
 import { Notice } from '../ui/Notice';
+import { InlineLoading } from '../ui/InlineDataState';
 
 type Row = Record<string, any>;
 const postLoadModes: Record<TransportType,string> = { road: 'Cestovni transport', sea: 'Pomorski transport', air: 'Avionski transport', rail: 'Željeznički transport', warehouse: 'Skladištenje' };
 export const transportModes: Record<string,string> = {...postLoadModes,multimodal:'multimodal',customs:'Carinska usluga'};
+export const transportModeIcons: Record<string, LucideIcon> = {
+  road: Truck, sea: Ship, air: Plane, rail: Train, warehouse: Warehouse, multimodal: Route, customs: ClipboardList,
+};
 const payments: Record<string, string> = { uninvoiced:'Nefakturisano', unposted:'Čeka izdavanje / knjiženje', unpaid:'Neplaćeno', partial:'Djelimično plaćeno', paid:'Plaćeno' };
 const problems: Record<string, string> = {inquiry_not_confirmed:'Confirm the inquiry before starting operations.',billing_amendment_review:'Accounting must reconcile invoicing with the accepted revised price.',cargo_review:'Customer acceptance of the urgent cargo and price amendment is required.', checklist:'Završite primjenjive operativne provjere.', inspections:'Provjerite inspekcijske odluke i dokaze.', missing_pod:'Nedostaje potvrda POD.', delivery_not_confirmed:'Potvrdite cijelu isporuku i sve dionice.', payment_uninvoiced:'Računovodstvo još nije potvrdilo fakturisanje ove usluge.', payment_unposted:'Čeka se potvrda iz Računovodstva.', payment_unpaid:'Usluga još nije naplaćena.', payment_partial:'Preostala je djelimična naplata.', incomplete_billing:'Fakturisani iznos još ne pokriva ugovorenu uslugu.', invoice_currency_review:'Valuta fakture i naloga traži računovodstveni pregled.' };
 const flowPhase=(key:string):string=>({booking:'Booking',goods_documents:'Roba i dokumentacija',pickup:'Preuzimanje',customs_export:'Izvozna carina',transport:'Transport',transit:'Tranzit / NCTS',customs_import:'Uvozna carina',delivery:'Finalna dostava / POD'} as Record<string,string>)[key]||key;
@@ -69,11 +77,96 @@ export function TransportFlowPanel({ company, order, flow, settlement, members, 
   </section>;
 }
 
-export function OperationsOverview({ rows, error, loading, members, onOpen }: { rows:Row[]; error:string; loading:boolean; members:Row[]; onOpen:(id:number)=>void }) {
-  const {t,taskLabel}=useOpsCopy();
-  const [mode,setMode]=useState(''), [owner,setOwner]=useState(''), [status,setStatus]=useState(''), [search,setSearch]=useState(''), [phase,setPhase]=useState(''), [due,setDue]=useState(''), [payment,setPayment]=useState(''), [missing,setMissing]=useState(false);
-  const today = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Sarajevo'}).format(new Date());
-  const statusLabels:Record<string,string>={pending:t("Nije započeto"),in_progress:t("U toku"),blocked:t("Blokirano"),waiting_external:t("Čeka odgovor"),completed:t("Završeno"),not_applicable:t("Nije primjenjivo")};
-  const filtered=rows.filter(r=>(!phase||r.item.phase===phase)&&(!payment||r.payment===payment)&&(!missing||(r.item.required_documents?.length>0&&!r.item.document_ids?.length))&&(!due||(due==='today'?r.item.due_date?.slice(0,10)===today:due==='overdue'?r.item.due_date?.slice(0,10)<today:!r.item.due_date))&&(!mode||r.transport_type===mode)&&(!owner||Number(r.item.responsible_user_id)===Number(owner))&&(!status||r.item.status===status)&&(!search||`${r.reference} ${r.item.label} ${r.item.phase} ${r.item.next_action}`.toLowerCase().includes(search.toLowerCase())));
-  return <section className="space-y-3"><h3 className="font-bold">{t("Operativni pregled · sve vrste transporta")}</h3>{error&&<Notice tone="bad">{error}</Notice>}{loading&&<Notice tone="info">{t("Učitavanje operative…")}</Notice>}<div className="grid gap-2 sm:grid-cols-4"><input aria-label={t("Pretraga operative")} className={field} placeholder={t("Nalog, faza ili naredna radnja")} value={search} onChange={e=>setSearch(e.target.value)}/><select aria-label={t("Filter vrste transporta")} className={field} value={mode} onChange={e=>setMode(e.target.value)}><option value="">{t("Sve vrste transporta")}</option>{Object.entries(transportModes).map(([k,v])=><option key={k} value={k}>{t(v)}</option>)}</select><select aria-label={t("Filter odgovorne osobe")} className={field} value={owner} onChange={e=>setOwner(e.target.value)}><option value="">{t("Sve odgovorne osobe")}</option>{members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select><select aria-label={t("Filter statusa zadatka")} className={field} value={status} onChange={e=>setStatus(e.target.value)}><option value="">{t("Svi statusi")}</option>{[['pending',t("Nije započeto")],['in_progress',t("U toku")],['blocked',t("Blokirano")],['waiting_external',t("Čeka odgovor")],['completed',t("Završeno")]].map(([k,v])=><option key={k} value={k}>{t(v)}</option>)}</select><select aria-label={t("Filter faze")} className={field} value={phase} onChange={e=>setPhase(e.target.value)}><option value="">{t("Sve faze")}</option>{Array.from(new Set(rows.map(r=>r.item.phase).filter(Boolean))).map(p=><option key={p} value={p}>{t(flowPhase(p))}</option>)}</select><select aria-label={t("Filter roka")} className={field} value={due} onChange={e=>setDue(e.target.value)}><option value="">{t("Svi rokovi")}</option><option value="today">{t("Danas")}</option><option value="overdue">{t("Prekoračen rok")}</option><option value="none">{t("Bez roka")}</option></select><select aria-label={t("Filter naplate")} className={field} value={payment} onChange={e=>setPayment(e.target.value)}><option value="">{t("Svi statusi naplate")}</option>{Object.entries(payments).map(([k,v])=><option key={k} value={k}>{t(v)}</option>)}</select><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={missing} onChange={e=>setMissing(e.target.checked)}/>{t("Nedostaju dokumenti")}</label></div><div className="overflow-x-auto"><DataTable className="w-full text-left text-sm"><thead><tr>{[t("Nalog / transport"),t("Faza / stavka"),t("Odgovorna osoba"),t("Rok"),t("Naredna radnja"),t("Status / dokumenti")].map(x=><th key={t(x)} className="p-2">{t(x)}</th>)}</tr></thead><tbody>{filtered.map((r,i)=><tr key={`${r.order_id}-${r.item.key}-${i}`} className="cursor-pointer border-t border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800" onClick={()=>onOpen(r.order_id)}><td className="p-2 font-bold">{r.reference}<small className="block font-normal">{t(transportModes[r.transport_type])}</small></td><td className="p-2">{t(flowPhase(r.item.phase))}<p>{taskLabel(r.item)}</p></td><td className="p-2">{members.find(m=>m.id===r.item.responsible_user_id)?.name||t("Nije dodijeljeno")}</td><td className="p-2">{r.item.due_date?.slice(0,10)||'—'}</td><td className="p-2">{t(r.item.next_action||r.item.exception_reason||'—')}</td><td className="p-2">{t(statusLabels[r.item.status]||r.item.status)}<small className="block">{r.item.required_documents?.map(t).join(', ')}</small></td></tr>)}</tbody></DataTable></div><p className="text-xs text-slate-500">{filtered.length} {t("stavki · isti zadaci kao u nalogu i današnjem pregledu.")}</p></section>;
+const taskStatuses: Record<string, { label: string; tone: StatusTone }> = {
+  pending: { label: 'Nije započeto', tone: 'muted' },
+  in_progress: { label: 'U toku', tone: 'info' },
+  blocked: { label: 'Blokirano', tone: 'bad' },
+  waiting_external: { label: 'Čeka odgovor', tone: 'warn' },
+  completed: { label: 'Završeno', tone: 'ok' },
+  not_applicable: { label: 'Nije primjenjivo', tone: 'muted' },
+};
+
+export function OperationsOverview({ rows, error, loading, members, onOpen }: {
+  rows: Row[]; error: string; loading: boolean; members: Row[]; onOpen: (id: number) => void;
+}) {
+  const { t, taskLabel, lang } = useOpsCopy();
+  const copy = documentCopy(lang);
+  const results = useRef<HTMLDivElement>(null);
+  const [filters, setFilters] = useState(emptyOverviewFilters);
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Sarajevo' }).format(new Date());
+  const options = (labels: Record<string, string>) =>
+    Object.entries(labels).map(([id, label]) => ({ id, label: t(label) }));
+  const phases = Array.from(new Set<string>(rows.map(row => row.item.phase).filter(Boolean)));
+  const names = new Map(members.map(member => [String(member.id), member.name]));
+  const search = filters.search.trim().toLowerCase();
+  const task = filters.task.trim().toLowerCase();
+  const action = filters.action.trim().toLowerCase();
+  const { selected } = filters;
+  const matches = (ids: string[], value: string) => !ids.length || ids.includes(value);
+  const filtered = rows.filter(({ item, transport_type, payment, reference }) => {
+    if (!matches(selected.mode, transport_type) || !matches(selected.payment, payment) ||
+        !matches(selected.phase, item.phase) || !matches(selected.status, item.status) ||
+        !matches(selected.owner, String(item.responsible_user_id))) return false;
+    if (selected.documents.includes('missing') && (!item.required_documents?.length || item.document_ids?.length)) return false;
+    const date = item.due_date?.slice(0, 10);
+    const due = !date ? 'none' : date === today ? 'today' : date < today ? 'overdue' : 'future';
+    if (!matches(selected.due, due)) return false;
+    if (!search && !task && !action) return true;
+    const stage = [item.phase, item.label, t(flowPhase(item.phase)), taskLabel(item)].join(' ').toLowerCase();
+    const next = item.next_action || item.exception_reason || '';
+    const nextAction = [next, t(next)].join(' ').toLowerCase();
+    return (!task || stage.includes(task)) && (!action || nextAction.includes(action)) &&
+      (!search || [reference, stage, nextAction].join(' ').toLowerCase().includes(search));
+  });
+
+  const columns: RecordColumn<Row>[] = [
+    { key: 'reference', header: t('Nalog / transport'), render: row => <>
+      <strong>{row.reference}</strong>
+      <small className="block text-slate-500">{t(transportModes[row.transport_type])}</small>
+    </> },
+    { key: 'phase', header: t('Faza / stavka'), render: ({ item }) => <>
+      {t(flowPhase(item.phase))}
+      <p className="text-xs text-slate-500">{taskLabel(item)}</p>
+    </> },
+    { key: 'owner', header: t('Odgovorna osoba'), render: ({ item }) => names.get(String(item.responsible_user_id)) || t('Nije dodijeljeno') },
+    { key: 'due', header: t('Rok'), render: ({ item }) => item.due_date?.slice(0, 10) },
+    { key: 'action', header: t('Naredna radnja'), render: ({ item }) => t(item.next_action || item.exception_reason || '—') },
+    { key: 'status', header: t('Status / dokumenti'), render: ({ item }) => <>
+      <StatusBadge tone={taskStatuses[item.status]?.tone ?? 'muted'}>
+        {t(taskStatuses[item.status]?.label || item.status)}
+      </StatusBadge>
+      <small className="block text-slate-500">{item.required_documents?.map(t).join(', ')}</small>
+    </> },
+  ];
+
+  return (
+    <section className="min-w-0 space-y-2">
+      <OperationsOverviewFilters
+        filters={filters}
+        onChange={setFilters}
+        count={filtered.length}
+        onSearch={() => results.current?.focus()}
+        options={{
+          mode: options(transportModes).map(option => ({
+            ...option, icon: transportModeIcons[option.id],
+            label: option.id === 'multimodal' ? copy('Multimodalni transport', 'Multimodal transport', 'Multimodaler Transport') : option.label,
+          })),
+          owner: members.map(member => ({ id: String(member.id), label: member.name || member.email || String(member.id) })),
+          status: Object.entries(taskStatuses).map(([id, status]) => ({ id, label: t(status.label) })),
+          phase: phases.map(id => ({ id, label: t(flowPhase(id)) })),
+          due: options({ today: 'Danas', overdue: 'Prekoračen rok', none: 'Bez roka' }),
+          payment: options(payments),
+          documents: [{ id: 'missing', label: copy('Nedostaju dokumenti', 'Missing documents', 'Fehlende Dokumente') }],
+        }}
+      />
+      {error && <Notice tone="bad">{error}</Notice>}
+      <div ref={results} tabIndex={-1} className="rounded-2xl outline-primary">
+        <Card className="shadow-none" contentClassName="p-0">
+          {loading ? <div className="flex justify-center p-4"><InlineLoading label={t('Učitavanje operative…')} /></div> :
+            <RecordTable columns={columns} rows={filtered} minWidth="min-w-[860px]" empty={t('Nema stavki.')}
+              rowKey={(row, index) => `${row.order_id}-${row.item.key}-${index}`} onRowClick={row => onOpen(row.order_id)} />}
+        </Card>
+      </div>
+    </section>
+  );
 }

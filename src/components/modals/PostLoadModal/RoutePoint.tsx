@@ -1,3 +1,4 @@
+import { IconTile } from '../../ui/IconTile';
 import { cn } from '../../../lib/cn';
 import type { LucideIcon } from 'lucide-react';
 
@@ -17,12 +18,12 @@ export const RoutePoint = ({
   align?: 'left' | 'right';
 }) => {
   const icon = (
-    <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white shadow-lg', iconClassName)}>
+    <IconTile className={cn('size-9 rounded-xl text-white shadow-lg', iconClassName)}>
       <Icon className="h-4 w-4" />
-    </span>
+    </IconTile>
   );
   const text = (
-    <div className={cn('mt-0.5 shrink-0', align === 'right' && 'text-right')}>
+    <div className={cn('shrink-0', align === 'right' && 'text-right')}>
       <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">{label}</p>
       <p className={cn('w-[10rem] truncate text-xs font-bold text-slate-900 dark:text-white', align === 'right' && 'ml-auto')}>{value}</p>
     </div>

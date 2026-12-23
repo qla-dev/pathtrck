@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import type { ApiUser } from '../services/api';
 import type { Role } from '../types';
 import { canViewCompanyFinance } from '../lib/roles';
+import { trackingOptions } from '../lib/fleetTracking';
 import {
   canVisit, conversationPath, defaultView, pathFor, profilePaths, readRoute, trackingPath,
   type ProfilePage,
@@ -13,6 +14,8 @@ export function useAppNavigation(role: Role, user: ApiUser | null) {
   const navigate = useNavigate();
   const route = readRoute(location.pathname, location.search);
   const isElevatedAdmin = role === 'master' || role === 'superadmin';
+  const tracking = trackingOptions(user, isElevatedAdmin);
+  const tours = tracking.mode === 'both' ? route.tours : tracking.mode === 'tours';
   const canManageTeam = user
     ? Boolean(user.companies?.length && (isElevatedAdmin || user.can_manage_company_team))
     : isElevatedAdmin || role === 'company' || role === 'manager';
@@ -28,7 +31,10 @@ export function useAppNavigation(role: Role, user: ApiUser | null) {
   const view = route.view && valid ? route.view : defaultView(role, access);
   const isLanding = route.path === '/' && !route.view && (!role || location.hash === '#lena-ai');
   const redirect = role && !isLanding && (!valid || route.path === '/')
-    ? pathFor(view) + (route.path === '/' ? location.search : '') : null;
+    ? pathFor(view) + (route.path === '/' ? location.search : '')
+    : user && view === 'tracking' && route.tours !== tours
+      ? trackingPath(route.layout === 'map' ? 'map' : 'table', tours) + location.search + location.hash
+      : null;
 
   const currentUrl = location.pathname + location.search + location.hash;
   const go = useCallback((path: string, replace = false, state?: unknown) => {
@@ -73,10 +79,11 @@ export function useAppNavigation(role: Role, user: ApiUser | null) {
       open: (page: ProfilePage) => go(profilePaths[page]),
     },
     tracking: {
+      ...tracking,
       layout: route.layout,
-      tours: route.tours,
-      setLayout: (mode: typeof route.layout) => go(trackingPath(mode, route.tours)),
-      setTours: (tours: boolean) => go(trackingPath(route.layout, tours)),
+      tours,
+      setLayout: (mode: typeof route.layout) => go(trackingPath(mode, tours)),
+      setTours: (next: boolean) => go(trackingPath(route.layout, tracking.mode === 'both' ? next : tours)),
       loadId: route.loadId,
       setLoadId: (id: string | null) => detail('load', id),
     },

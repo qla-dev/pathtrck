@@ -3,7 +3,7 @@ import { PlaneTakeoff } from 'lucide-react';
 import { cn } from '../../../lib/cn';
 import { useOutsideClick } from '../../../hooks/useOutsideClick';
 import { AIRPORTS, Airport } from '../../../data/airports';
-import { Input } from './FormFields';
+import { TextField } from '../AddWarehouseModal/fields';
 
 const normalize = (value: string) => value.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
@@ -59,7 +59,7 @@ export const AirportAutocompleteField = ({
 
   return (
     <div ref={containerRef} className="relative">
-      <Input
+      <TextField
         value={value}
         onChange={(event) => {
           onChange(event.target.value);

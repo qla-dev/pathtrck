@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import { useEffect, useState } from 'react';
 import { Container, Copy, Info, Loader2 } from 'lucide-react';
 import { api, type LoadScanResult } from '../../services/api';
@@ -41,7 +42,7 @@ export const LenaContainerRecommendations = ({ scan, lang, disabled, onCopy }: P
   const translate = (code: string) => text[code as keyof typeof text] || code;
 
   return <section className="mb-3 space-y-3 rounded-xl border border-primary/25 bg-primary/5 p-3" aria-label={text.title} aria-live="polite">
-    <h3 className="flex items-center gap-2 text-xs font-black text-primary"><Container className="h-4 w-4" />{text.title}</h3>
+    <h3 className="flex items-center gap-2 -mx-3 border-b border-primary/20 px-3 pb-3 text-xs font-black text-primary"><IconTile><Container className="h-4 w-4" /></IconTile>{text.title}</h3>
     <p className="text-[11px] text-slate-600 dark:text-slate-300">{text.advice}</p>
     {!!scan.containerSelections?.length && <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">{text.field}: {scan.containerSelections.map(({ type, quantity }) => `${quantity} × ${containerLabel(type)}`).join(', ')}</p>}
     {!current && <p className="flex items-center gap-2 text-xs text-slate-500"><Loader2 className="h-3 w-3 animate-spin" />{text.loading}</p>}

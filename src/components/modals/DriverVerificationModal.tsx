@@ -1,3 +1,4 @@
+import { formSubtitle } from '../../lib/formSubtitles';
 import { AlertTriangle, FileText, Loader2, ShieldCheck } from 'lucide-react';
 import type { Language } from '../../types';
 import { ui } from '../../i18n';
@@ -58,7 +59,7 @@ export function DriverVerificationPanel({ lang, userId, onChanged, onClose }: Pr
         ))}
       </div>
       {docs.pendingRemoval && (
-        <Dialog fullscreen={false} size="sm" title={u('removeTitle', 'Remove this document?')}
+        <Dialog subtitle={formSubtitle(lang, 'removeFile')} fullscreen={false} size="sm" title={u('removeTitle', 'Remove this document?')}
           closeLabel={t('close')} onClose={() => docs.setPendingRemoval(null)} closeDisabled={docs.removing}
           footer={<>
             <Button variant="outline" disabled={docs.removing} onClick={() => docs.setPendingRemoval(null)}>{t('cancel')}</Button>

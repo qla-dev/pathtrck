@@ -85,7 +85,7 @@ export const EmailHtmlEditor = ({ value, onChange }: EmailHtmlEditorProps) => {
   const editor = (
     <div className={fullscreen
       ? 'relative flex h-full min-h-0 flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-950'
-      : 'relative overflow-hidden rounded-xl border border-slate-200 bg-white focus-within:ring-2 focus-within:ring-primary dark:border-slate-700 dark:bg-slate-950'}>
+      : 'relative overflow-hidden rounded-xl border border-slate-200 bg-white focus-within:border-primary dark:border-slate-700 dark:bg-slate-950'}>
       <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-slate-200 bg-slate-50 p-2 pr-12 dark:border-slate-700 dark:bg-slate-900">
         <div className="mr-1 flex rounded-lg bg-slate-200/70 p-0.5 dark:bg-slate-800">
           <button type="button" onClick={() => setMode('visual')} className={`flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-2 text-[11px] font-bold ${mode === 'visual' ? 'bg-white text-primary shadow-sm dark:bg-slate-950' : 'text-slate-500'}`}><Eye className="h-3.5 w-3.5" /> Visual</button>

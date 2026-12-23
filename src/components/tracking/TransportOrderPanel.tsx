@@ -1,3 +1,4 @@
+import { formSubtitle } from '../../lib/formSubtitles';
 import { useState, type ReactNode } from 'react';
 import { ClipboardCheck, FileText, ListChecks, Users, Route, CalendarClock } from 'lucide-react';
 import { useFormRecovery, restoreFormValue } from '../../hooks/useFormRecovery';
@@ -66,7 +67,7 @@ type Props = {
 };
 
 export function TransportOrderPanel({ company, detail, files, members, busy, error, section, setSection, statusContent, standaloneTabs, onBack, reload, act, onOpenCrm }: Props) {
-  const { t } = useOpsCopy();
+  const { lang, t } = useOpsCopy();
   const order = detail.order;
   const intake = order.intake;
   const inquiry = intake?.kind === 'inquiry';
@@ -121,12 +122,12 @@ export function TransportOrderPanel({ company, detail, files, members, busy, err
       {section === 'operations' && <SettlementSummary state={detail.settlement} />}
       {section === 'participants' && !order.workspace_id && <CustomerOrderAccess company={company} order={order} onChange={reload} />}
       {inquiry && (
-        <Notice tone="info">
-          {t('Ovo je upit. Potvrdite nalog prije početka operacija.')}{' '}
+        <>
+          <Notice tone="info">{t('Ovo je upit. Potvrdite nalog prije početka operacija.')}</Notice>{' '}
           <Button size="sm" disabled={busy} onClick={() => act('/confirm', { revision: order.revision })}>
             {t('Potvrdi transportni nalog')}
           </Button>
-        </Notice>
+        </>
       )}
       {section === 'documents' && (
         <CargoReviewPanel company={company} order={order.id} documentIntake onChange={reload}
@@ -157,7 +158,7 @@ export function TransportOrderPanel({ company, detail, files, members, busy, err
           company={company} order={order.id} members={members} readOnly={!editable || inquiry} onChange={reload} />
       )}
       {section === 'events' && (
-        <Card title={t('Operativni događaji')} className="shadow-none" contentClassName="p-0">
+        <Card subtitle={formSubtitle(lang, 'events')} title={t('Operativni događaji')} className="shadow-none" contentClassName="p-0">
             <RecordTable<Row> dense rows={detail.events} empty={t('Nema podataka.')} columns={[
               { key: 'occurred_at', header: t('Datum'), className: 'whitespace-nowrap' },
               { key: 'event_type', header: t('Događaj'), render: entry => t(eventLabels[entry.event_type] || entry.event_type) },

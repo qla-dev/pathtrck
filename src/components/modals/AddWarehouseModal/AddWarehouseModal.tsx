@@ -1,3 +1,5 @@
+import { formSubtitle } from '../../../lib/formSubtitles';
+import { IconTile } from '../../ui/IconTile';
 import {useFormRecovery,restoreFormValue} from '../../../hooks/useFormRecovery';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -53,6 +55,7 @@ import { ui } from '../../../i18n';
 import { cn } from '../../../lib/cn';
 import { Button } from '../../ui/Button';
 import { Toggle } from '../../ui/Toggle';
+import { TableActionButton } from '../../ui/TableActionButton';
 import { DataTable } from '../../ui/DataTable';
 import { CountrySelect } from '../../location/CountrySelect';
 import {
@@ -475,7 +478,7 @@ export const AddWarehouseModal = ({
                   <th className="pb-1.5 pr-2">{u('addWarehouse.temperatureRangeCol', 'Temperature Range')}</th>
                   <th className="pb-1.5 pr-2">{u('addWarehouse.areaSqm', 'Area (m²)')}</th>
                   <th className="pb-1.5 pr-2">{u('addWarehouse.default', 'Default')}</th>
-                  <th className="pb-1.5" />
+                  <th className="pb-1.5 text-right">{u('Action', 'Action')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -502,10 +505,9 @@ export const AddWarehouseModal = ({
                         {draft.defaultTemperatureZoneId === zone.id && <span className="h-2 w-2 rounded-full bg-primary" />}
                       </button>
                     </td>
-                    <td className="py-1.5">
-                      <button type="button" onClick={() => removeZone(zone.id)} className="cursor-pointer rounded-lg p-1.5 text-rose-500 hover:bg-rose-500/10">
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                    <td className="py-1.5 text-right">
+                      <TableActionButton icon={Trash2} label={u('common.delete', 'Delete')} className="text-rose-600 dark:text-rose-400"
+                        onClick={() => removeZone(zone.id)} />
                     </td>
                   </tr>
                 ))}
@@ -520,7 +522,7 @@ export const AddWarehouseModal = ({
 
       <div className="grid gap-3 lg:grid-cols-2">
         <SectionCard className="lg:col-span-2" icon={Package} title={u('addWarehouse.inventoryManagement', 'Inventory Management')} subtitle={u('addWarehouse.inventoryManagementSub', 'Configure inventory tracking and control settings.')}>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <Label>{u('addWarehouse.inventoryTracking', 'Inventory Tracking')}</Label>
               <SelectField value={draft.inventoryTracking} onChange={(event) => setField('inventoryTracking', event.target.value)}>
@@ -534,31 +536,10 @@ export const AddWarehouseModal = ({
               </SelectField>
             </div>
             <div>
-              <Label>{u('addWarehouse.replenishmentAlert', 'Stock Replenishment Alert')}</Label>
-              <div className="flex items-center gap-2">
-                <TextField value={draft.replenishmentAlertPercent} onChange={(event) => setField('replenishmentAlertPercent', event.target.value)} placeholder="20" />
-                <span className="shrink-0 text-[11px] text-slate-400">%</span>
-              </div>
-            </div>
-            <div>
               <Label>{u('addWarehouse.pickingMethod', 'Default Picking Method')}</Label>
               <SelectField value={draft.pickingMethod} onChange={(event) => setField('pickingMethod', event.target.value)}>
                 {PICKING_METHOD_OPTIONS.map((option) => <option key={option} value={option}>{option}</option>)}
               </SelectField>
-            </div>
-            <div>
-              <Label>{u('addWarehouse.accuracyTarget', 'Inventory Accuracy Target')}</Label>
-              <div className="flex items-center gap-2">
-                <TextField value={draft.accuracyTargetPercent} onChange={(event) => setField('accuracyTargetPercent', event.target.value)} placeholder="98.0" />
-                <span className="shrink-0 text-[11px] text-slate-400">%</span>
-              </div>
-            </div>
-            <div>
-              <Label>{u('addWarehouse.overstockThreshold', 'Overstock Alert Threshold')}</Label>
-              <div className="flex items-center gap-2">
-                <TextField value={draft.overstockAlertPercent} onChange={(event) => setField('overstockAlertPercent', event.target.value)} placeholder="110" />
-                <span className="shrink-0 text-[11px] text-slate-400">%</span>
-              </div>
             </div>
             <div>
               <Label>{u('addWarehouse.defaultUom', 'Default UoM')}</Label>
@@ -566,12 +547,36 @@ export const AddWarehouseModal = ({
                 {UOM_OPTIONS.map((option) => <option key={option} value={option}>{option}</option>)}
               </SelectField>
             </div>
-            <div className="sm:col-span-2">
-              <Label>{u('addWarehouse.allowNegativeInventory', 'Allow Negative Inventory')}</Label>
-              <div className="flex h-10 items-center gap-2">
-                <Toggle checked={draft.allowNegativeInventory} onClick={() => setField('allowNegativeInventory', !draft.allowNegativeInventory)} />
-                <span className="text-xs font-semibold text-slate-500">{draft.allowNegativeInventory ? u('common.yes', 'Yes') : u('common.no', 'No')}</span>
+            {([
+              { key: 'replenishmentAlertPercent', label: u('addWarehouse.replenishmentAlert', 'Stock Replenishment Alert'), placeholder: '20' },
+              { key: 'accuracyTargetPercent', label: u('addWarehouse.accuracyTarget', 'Inventory Accuracy Target'), placeholder: '98.0' },
+              { key: 'overstockAlertPercent', label: u('addWarehouse.overstockThreshold', 'Overstock Alert Threshold'), placeholder: '110' },
+            ] as const).map(({ key, label, placeholder }) => (
+              <div key={key}>
+                <Label>{label}</Label>
+                <div className="relative">
+                  <TextField
+                    aria-label={`${label} (%)`}
+                    className="pr-8"
+                    inputMode="decimal"
+                    value={draft[key]}
+                    onChange={(event) => setField(key, event.target.value)}
+                    placeholder={placeholder}
+                  />
+                  <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs font-semibold text-slate-400">%</span>
+                </div>
               </div>
+            ))}
+            <div>
+              <Label>{u('addWarehouse.allowNegativeInventory', 'Allow Negative Inventory')}</Label>
+              <label className="flex h-9 cursor-pointer items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300">
+                {draft.allowNegativeInventory ? u('common.yes', 'Yes') : u('common.no', 'No')}
+                <Toggle
+                  aria-label={u('addWarehouse.allowNegativeInventory', 'Allow Negative Inventory')}
+                  checked={draft.allowNegativeInventory}
+                  onClick={() => setField('allowNegativeInventory', !draft.allowNegativeInventory)}
+                />
+              </label>
             </div>
           </div>
         </SectionCard>
@@ -709,9 +714,9 @@ export const AddWarehouseModal = ({
               const slot = draft.documents[entry.id];
               return (
                 <div key={entry.id} className="flex items-center gap-2.5 rounded-xl border border-slate-200 p-2.5 dark:border-slate-800">
-                  <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', slot.fileName ? 'bg-emerald-500/10 text-emerald-500' : 'bg-slate-100 text-slate-400 dark:bg-slate-800')}>
+                  <IconTile className={cn('size-8', slot.fileName ? 'bg-emerald-500/10 text-emerald-500' : 'bg-slate-100 text-slate-400 dark:bg-slate-800')}>
                     <FileText className="h-4 w-4" />
-                  </span>
+                  </IconTile>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-xs font-bold text-slate-800 dark:text-white">
                       {entry.label}
@@ -870,42 +875,66 @@ export const AddWarehouseModal = ({
 
   const reviewStep = (
     <div className="grid gap-3 lg:grid-cols-2">
-      <SectionCard icon={Building2} title={u('addWarehouse.warehouseInfo', 'Warehouse Information')}>
+      <SectionCard
+        icon={Building2}
+        title={u('addWarehouse.warehouseInfo', 'Warehouse Information')}
+        subtitle={formSubtitle(lang, 'warehouseReview')}
+      >
         {reviewRow(u('addWarehouse.warehouseName', 'Warehouse Name'), draft.name)}
         {reviewRow(u('addWarehouse.warehouseCode', 'Warehouse Code'), draft.code)}
         {reviewRow(u('addWarehouse.warehouseType', 'Warehouse Type'), draft.warehouseType)}
         {reviewRow(u('addWarehouse.status', 'Status'), draft.status)}
         {reviewRow(u('addWarehouse.location', 'Warehouse Location'), [draft.addressLine1, draft.city, draft.postalCode, draft.countryCode.toUpperCase()].filter(Boolean).join(', '))}
       </SectionCard>
-      <SectionCard icon={Users} title={u('addWarehouse.contactInfo', 'Contact Information')}>
+      <SectionCard
+        icon={Users}
+        title={u('addWarehouse.contactInfo', 'Contact Information')}
+        subtitle={formSubtitle(lang, 'warehouseContact')}
+      >
         {reviewRow(u('addWarehouse.primaryContactName', 'Primary Contact Name'), draft.contactName)}
         {reviewRow(u('addWarehouse.contactEmail', 'Contact Email'), draft.contactEmail)}
         {reviewRow(u('addWarehouse.contactPhone', 'Contact Phone'), draft.contactPhone ? `${draft.contactPhoneDial} ${draft.contactPhone}` : '')}
         {reviewRow(u('addWarehouse.warehouseManager', 'Warehouse Manager'), draft.managerName)}
         {reviewRow(u('addWarehouse.preferredContactMethod', 'Preferred Contact Method'), draft.preferredContactMethod)}
       </SectionCard>
-      <SectionCard icon={Boxes} title={u('addWarehouse.warehouseCapacity', 'Warehouse Capacity')}>
+      <SectionCard
+        icon={Boxes}
+        title={u('addWarehouse.warehouseCapacity', 'Warehouse Capacity')}
+        subtitle={formSubtitle(lang, 'capacityReview')}
+      >
         {reviewRow(u('addWarehouse.totalCapacityPallets', 'Total Capacity (Pallets)'), String(capacityNumber(draft.totalCapacityPallets)))}
         {reviewRow(u('addWarehouse.totalCapacityCbm', 'Total Capacity (CBM)'), draft.totalCapacityCbm)}
         {reviewRow(u('addWarehouse.storageAreaSqm', 'Storage Area (m²)'), draft.storageAreaSqm)}
         {reviewRow(u('addWarehouse.storageType', 'Storage Type'), draft.storageType)}
         {reviewRow(u('addWarehouse.temperatureZones', 'Temperature Zones'), draft.temperatureZones.map((zone) => zone.name).filter(Boolean).join(', '))}
       </SectionCard>
-      <SectionCard icon={Settings2} title={u('addWarehouse.operationalSettings', 'Operational Settings')}>
+      <SectionCard
+        icon={Settings2}
+        title={u('addWarehouse.operationalSettings', 'Operational Settings')}
+        subtitle={formSubtitle(lang, 'operationsReview')}
+      >
         {reviewRow(u('addWarehouse.operatingHoursTemplate', 'Operating Hours Template'), draft.operatingHoursTemplate)}
         {reviewRow(u('addWarehouse.timeZone', 'Time Zone'), draft.timeZone)}
         {reviewRow(u('addWarehouse.workingDays', 'Working Days'), draft.workingDays.join(', '))}
         {reviewRow(u('addWarehouse.warehouseCapabilities', 'Warehouse Capabilities'), CAPABILITY_OPTIONS.filter((option) => draft.capabilities.includes(option.id)).map((option) => option.label).join(', '))}
         {reviewRow(u('addWarehouse.wmsSystem', 'WMS System'), draft.wmsSystem)}
       </SectionCard>
-      <SectionCard icon={Gauge} title={u('addWarehouse.handlingEquipment', 'Handling Equipment')}>
+      <SectionCard
+        icon={Gauge}
+        title={u('addWarehouse.handlingEquipment', 'Handling Equipment')}
+        subtitle={formSubtitle(lang, 'equipmentReview')}
+      >
         {reviewRow(u('addWarehouse.forklifts', 'Forklifts'), String(draft.forklifts))}
         {reviewRow(u('addWarehouse.palletJacks', 'Pallet Jacks'), String(draft.palletJacks))}
         {reviewRow(u('addWarehouse.dockLevellers', 'Dock Levelers'), String(draft.dockLevellers))}
         {reviewRow(u('addWarehouse.conveyors', 'Conveyors'), String(draft.conveyors))}
         {reviewRow(u('addWarehouse.dockDoors', 'Dock Doors'), String(draft.dockDoors))}
       </SectionCard>
-      <SectionCard icon={FileCheck2} title={u('addWarehouse.documentsCompliance', 'Documents & Compliance')}>
+      <SectionCard
+        icon={FileCheck2}
+        title={u('addWarehouse.documentsCompliance', 'Documents & Compliance')}
+        subtitle={formSubtitle(lang, 'complianceReview')}
+      >
         {reviewRow(u('addWarehouse.uploadedDocuments', 'Uploaded Documents'), String(REQUIRED_DOCUMENTS.filter((entry) => draft.documents[entry.id].fileName).length) + ' / ' + String(REQUIRED_DOCUMENTS.length))}
         {reviewRow(u('addWarehouse.operatingLicense', 'Warehouse Operating License'), draft.operatingLicenseNumber)}
         {reviewRow(u('addWarehouse.expiryDate', 'Expiry Date'), draft.licenseExpiryDate)}
@@ -932,17 +961,17 @@ export const AddWarehouseModal = ({
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
             className="flex h-[100dvh] max-h-[100dvh] w-full flex-col overflow-hidden bg-slate-50 shadow-2xl dark:bg-slate-950"
           >
-            <div className="shrink-0 border-b border-slate-100 bg-white/96 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/96">
-              <div className="flex h-16 items-center justify-between gap-3 px-5 md:px-7">
+            <div className="shrink-0 border-b border-slate-200 bg-white/96 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/96">
+              <div className="flex min-h-16 py-2 items-center justify-between gap-3 px-5 md:px-7">
                 <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                  <IconTile className="size-9 rounded-2xl">
                     <WarehouseIcon className="h-4 w-4" />
-                  </div>
+                  </IconTile>
                   <div className="min-w-0">
                     <p className="truncate text-base font-black leading-tight text-slate-900 dark:text-white md:text-lg">
                       {warehouse ? u('warehouses.editTitle', 'Edit Warehouse') : u('warehouses.create', 'Create Warehouse')}
                     </p>
-                    <p className="hidden truncate text-xs text-slate-500 sm:block">{u('addWarehouse.subtitle', 'Register a storage facility with its capacity, operations and compliance profile')}</p>
+                    <p className="mt-0.5 text-[11px] leading-tight text-slate-500 dark:text-slate-400 sm:text-xs">{u('addWarehouse.subtitle', 'Register a storage facility with its capacity, operations and compliance profile')}</p>
                   </div>
                 </div>
                 <div className="hidden shrink-0 items-center gap-2 rounded-full border border-slate-200 px-3 py-2 text-xs font-bold text-slate-500 dark:border-slate-800 lg:inline-flex">
@@ -986,7 +1015,7 @@ export const AddWarehouseModal = ({
                       >
                         {isDone ? <CheckCircle2 className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
                       </span>
-                      <span className={cn('whitespace-nowrap text-[11px] font-bold', isActive ? 'text-primary' : isDone ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400')}>
+                      <span className={cn('max-w-full text-balance text-[11px] font-bold leading-tight [overflow-wrap:anywhere]', isActive ? 'text-primary' : isDone ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400')}>
                         {item.label}
                       </span>
                     </button>
@@ -995,7 +1024,7 @@ export const AddWarehouseModal = ({
               </div>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 pt-2 sm:px-4 sm:pb-4 sm:pt-2">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={step}

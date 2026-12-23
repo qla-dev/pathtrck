@@ -1,12 +1,14 @@
+import { IconTile } from '../ui/IconTile';
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   Activity as ActivityIcon, ArrowRight, Building2, CalendarDays, CheckCircle2, CircleDollarSign,
-  ClipboardCheck, Clock3, FileText, LayoutDashboard, MapPin, Package as PackageIcon,
+  ClipboardCheck, Clock3, Eye, FileText, LayoutDashboard, MapPin, Package as PackageIcon,
   LoaderCircle, Pencil, Plane, Scale, Send, Ship, Train, Truck, Warehouse, UserRound,
   type LucideIcon,
 } from 'lucide-react';
 
+import { TableActionButton } from '../ui/TableActionButton';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Tabs } from '../ui/Tabs';
@@ -67,9 +69,9 @@ const CountryFlag = ({ code }: { code?: string }) => code
   : null;
 
 const Detail = ({ icon: Icon, label, value, subvalue }: { icon: LucideIcon; label: string; value: string; subvalue?: string }) => (
-  <div className="flex min-w-0 gap-2">
-    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Icon className="h-4 w-4" /></span>
-    <div className="min-w-0"><p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{label}</p><p className="text-[13px] font-bold leading-4 text-slate-900 [overflow-wrap:anywhere] dark:text-white">{value}</p>{subvalue && <p className="truncate text-[11px] text-slate-500">{subvalue}</p>}</div>
+  <div className="flex min-w-0 items-center gap-2">
+    <IconTile className="size-7"><Icon className="h-4 w-4" /></IconTile>
+    <div className="min-w-0"><p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{label}</p><p className="text-[13px] font-bold leading-4 text-slate-900 [overflow-wrap:anywhere] dark:text-white">{value}{subvalue && <span className="ml-1.5 font-semibold text-slate-400">{subvalue}</span>}</p></div>
   </div>
 );
 
@@ -89,8 +91,7 @@ const Contact = ({ label, party, icon: Icon, lines }: { label: string; party: Re
 );
 
 const Panel = ({ title, icon: Icon, children }: { title: string; icon?: LucideIcon; children: ReactNode }) => (
-  <Card className="shadow-none" contentClassName="p-3">
-    <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">{Icon && <Icon className="h-5 w-5 text-primary" />}{title}</h2>
+  <Card className="shadow-none" icon={Icon} title={<h2 className="font-bold">{title}</h2>}>
     {children}
   </Card>
 );
@@ -205,10 +206,20 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
   return (
     <div className="@container/shipment mx-auto w-full max-w-[1600px] space-y-3">
       <Card className="shadow-none" contentClassName="p-3">
+        <p className="mb-1 text-pretty text-xs font-bold text-slate-500 [overflow-wrap:anywhere]">
+          {u('shipmentDetails.shipments', 'Shipments')}
+          <span className="mx-2 text-slate-300 dark:text-slate-600" aria-hidden="true">/</span>
+          <span className="font-mono text-primary">{shipment.trackingNumber}</span>
+          {orderSummary && (
+            <>
+              <span className="mx-2 text-slate-300 dark:text-slate-600" aria-hidden="true">/</span>
+              <span className="font-medium text-slate-600 dark:text-slate-300">{orderSummary}</span>
+            </>
+          )}
+        </p>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0 flex-[1_1_21rem]">
-            <p className="text-xs font-bold text-slate-500">{u('shipmentDetails.shipments', 'Shipments')} <span className="mx-2 text-slate-300">/</span> <span className="font-mono text-primary">{shipment.trackingNumber}</span></p>
-            <div className="mt-1 flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h1 className="flex min-w-0 items-center gap-2 text-base font-black text-slate-950 dark:text-white sm:text-lg">
                 {transportType !== 'warehouse' && <>
                 <span className="flex min-w-0 items-center gap-2">
@@ -227,12 +238,6 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
               <TransportIcon className="h-4 w-4 shrink-0 text-primary" />
               {[transportLabel, shipment.cargoType, shipment.carrier].filter(Boolean).join(' · ')}
             </p>
-            {orderSummary && (
-              <p className="mt-1 flex items-start gap-2 text-xs font-medium leading-4 text-slate-600 dark:text-slate-300">
-                <ClipboardCheck className="h-4 w-4 shrink-0 text-primary" />
-                <span className="min-w-0 [overflow-wrap:anywhere]">{orderSummary}</span>
-              </p>
-            )}
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             {canEdit && <button type="button" onClick={() => (onEditLoad ? onEditLoad() : onEdit())} className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 hover:border-primary hover:text-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"><Pencil className="h-4 w-4" />{u('shipmentDetails.editLoad', 'Edit load')}</button>}
@@ -306,13 +311,7 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
               renderAction={hasShipmentStatus
                 ? () => (
                   // The overview only points at the work; the checklist tab is where it gets done.
-                  <button
-                    type="button"
-                    onClick={() => setSubTab('operations')}
-                    className="cursor-pointer rounded-lg border border-primary/40 px-3 py-1.5 text-xs font-bold text-primary hover:bg-primary/5"
-                  >
-                    {u('shipmentDetails.view', 'View')}
-                  </button>
+                  <TableActionButton icon={Eye} label={u('shipmentDetails.view', 'View')} onClick={() => setSubTab('operations')} />
                 )
                 : undefined}
             />
@@ -328,21 +327,6 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto pr-1 [scrollbar-width:thin] [scrollbar-color:rgb(148_163_184/0.72)_transparent]">
                 {documentsList}
-              </div>
-            </section>
-
-            <section className="rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
-              <div className="mb-2 flex items-center justify-between gap-3">
-                <h2 className="text-sm font-bold text-slate-900 dark:text-white">{u('shipmentDetails.recentActivity', 'Recent activity')}</h2>
-                <button type="button" onClick={() => setSubTab('activity')} className="cursor-pointer text-xs font-bold text-primary hover:underline">{u('shipmentDetails.view', 'View')}</button>
-              </div>
-              <div className="space-y-3">
-                {activity.length ? activity.slice(0, 4).map(([status, changedAt]) => (
-                  <div key={`${status}-${changedAt}`} className="flex gap-3">
-                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500" />
-                    <div><p className="text-sm font-bold text-slate-800 dark:text-slate-100">{trPackageStatus(lang, status)}</p><p className="text-[11px] text-slate-500">{displayDate(changedAt, lang, true)}</p></div>
-                  </div>
-                )) : <p className="text-sm text-slate-500">{u('shipmentDetails.noActivity', 'No recent activity.')}</p>}
               </div>
             </section>
           </aside>

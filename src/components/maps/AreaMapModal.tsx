@@ -83,8 +83,8 @@ export const AreaMapModal = ({ open, lang, title, initialQuery = '', initialPosi
       {open && <motion.div className="fixed inset-0 z-[300] flex h-[100dvh] flex-col bg-white dark:bg-slate-950" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2, ease: 'easeOut' }}>
       <header className="flex h-16 shrink-0 items-center gap-4 border-b border-slate-200 px-5 dark:border-slate-800">
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-black uppercase tracking-wider text-primary leading-none">{u('map.chooseArea', 'Choose area')}</p>
-          <h2 className="truncate text-base font-black text-slate-900 dark:text-white leading-tight mt-0.5">{title}</h2>
+          <h2 className="truncate text-base font-black text-slate-900 dark:text-white leading-tight">{title}</h2>
+          <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">{u('map.chooseArea', 'Choose area')}</p>
         </div>
         <button type="button" onClick={onClose} className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-900">
           <X className="h-4 w-4" />

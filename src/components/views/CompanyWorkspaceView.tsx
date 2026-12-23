@@ -293,7 +293,7 @@ const CompanyOverview = ({ lang, onPostLoad, companyId, displayName }: CompanyPr
     </section>
 
     <Card className="overflow-hidden p-0">
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-linear-to-r from-primary/10 via-transparent to-violet-500/10 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 bg-linear-to-r from-primary/10 via-transparent to-violet-500/10 p-5">
         <div><p className="font-black text-slate-900 dark:text-white">{copy.performance[0]}</p><p className="mt-1 text-sm text-slate-500">{copy.performance[1]}</p></div>
         <button className="inline-flex items-center gap-2 text-sm font-bold text-primary">{copy.performance[2]} <ArrowRight className={cn('h-4 w-4', lang === 'ar' && 'rotate-180')} /></button>
       </div>

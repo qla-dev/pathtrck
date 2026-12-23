@@ -5,6 +5,7 @@ import { cn } from '../../lib/cn';
 export { currencySymbol } from '../../lib/currency';
 import { flatpickrI18n } from '../../i18n';
 import { Language } from '../../types';
+import { TextField } from '../modals/AddWarehouseModal/fields';
 
 /** The controls shared by the transport bid form and the warehousing bid form. */
 
@@ -50,16 +51,14 @@ export const DateField = ({ value, onChange, lang, placeholder }: { value: strin
     options={{ dateFormat: 'd.m.Y', locale: flatpickrI18n(lang), allowInput: true }}
     onChange={(_, dateStr) => onChange(dateStr)}
     render={(_, ref) => (
-      <div className="relative">
-        <input
-          ref={ref}
-          value={value}
-          onChange={() => undefined}
-          placeholder={placeholder}
-          className={cn(fieldInputClass, 'cursor-pointer pr-9')}
-        />
-        <CalendarDays className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" />
-      </div>
+      <TextField
+        {...{ ref }}
+        icon={CalendarDays}
+        value={value}
+        onChange={() => undefined}
+        placeholder={placeholder}
+        className="cursor-pointer"
+      />
     )}
   />
 );
@@ -70,16 +69,14 @@ export const DateTimeField = ({ value, onChange, lang, placeholder }: { value: s
     options={{ enableTime: true, dateFormat: 'd.m.Y H:i', time_24hr: true, locale: flatpickrI18n(lang), allowInput: true }}
     onChange={(_, dateStr) => onChange(dateStr)}
     render={(_, ref) => (
-      <div className="relative">
-        <input
-          ref={ref}
-          value={value}
-          onChange={() => undefined}
-          placeholder={placeholder}
-          className={cn(fieldInputClass, 'cursor-pointer pr-9')}
-        />
-        <CalendarDays className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary" />
-      </div>
+      <TextField
+        {...{ ref }}
+        icon={CalendarDays}
+        value={value}
+        onChange={() => undefined}
+        placeholder={placeholder}
+        className="cursor-pointer"
+      />
     )}
   />
 );

@@ -1,3 +1,4 @@
+import { IconTile } from '../../ui/IconTile';
 import { HeaderButton } from '../../ui/HeaderButton';
 import {useFormRecovery,restoreFormValue} from '../../../hooks/useFormRecovery';
 import { useEffect, useMemo, useState } from 'react';
@@ -48,7 +49,7 @@ export function PosTerminal({ acc, onClose }: { acc: Accounting; onClose: () => 
   const [device, setDevice] = useState<Row | null>(null);
   const [now, setNow] = useState(new Date());
   const [done, setDone] = useState<Row | null>(null);
-  const recovery6=useFormRecovery({module:"invoices",formKey:'pos-basket',recordKey:'new',companyId:acc.company||undefined},{lines,selected,target,buffer,partnerId,method,received,lineSettings},recovered=>{setLines((previous:any)=>restoreFormValue(previous,recovered.lines));setSelected((previous:any)=>restoreFormValue(previous,recovered.selected));setTarget((previous:any)=>restoreFormValue(previous,recovered.target));setBuffer((previous:any)=>restoreFormValue(previous,recovered.buffer));setPartnerId((previous:any)=>restoreFormValue(previous,recovered.partnerId));setMethod((previous:any)=>restoreFormValue(previous,recovered.method));setReceived((previous:any)=>restoreFormValue(previous,recovered.received));setLineSettings((previous:any)=>restoreFormValue(previous,recovered.lineSettings));},{active:lines.length>0,scopeReady:!!(acc.company)});
+  const recovery6=useFormRecovery({module:"invoices",formKey:'pos-basket',recordKey:'new',companyId:acc.company||undefined},{lines,selected,target,buffer,partnerId,method,received,lineSettings},recovered=>{setLines((previous:any)=>restoreFormValue(previous,recovered.lines));setSelected((previous:any)=>restoreFormValue(previous,recovered.selected));setTarget((previous:any)=>restoreFormValue(previous,recovered.target));setBuffer((previous:any)=>restoreFormValue(previous,recovered.buffer));setPartnerId((previous:any)=>restoreFormValue(previous,recovered.partnerId));setMethod((previous:any)=>restoreFormValue(previous,recovered.method));setReceived((previous:any)=>restoreFormValue(previous,recovered.received));setLineSettings((previous:any)=>restoreFormValue(previous,recovered.lineSettings));},{active:lines.length>0,scopeReady:!!(acc.company),restoreOnMount:true});
 
 
   useEffect(() => { const timer = window.setInterval(() => setNow(new Date()), 30_000); return () => window.clearInterval(timer); }, []);
@@ -143,7 +144,7 @@ export function PosTerminal({ acc, onClose }: { acc: Accounting; onClose: () => 
     <div className="fixed inset-0 z-[230] flex flex-col bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-2.5 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-500 text-white"><ReceiptText className="h-4 w-4" /></span>
+          <IconTile className="size-9 rounded-xl bg-violet-500 text-white"><ReceiptText className="h-4 w-4" /></IconTile>
           <div><p className="text-sm font-black leading-tight">{t('smartPos')} · {t('pos_new_sale')}</p><p className="text-[11px] text-slate-500">{context?.company?.name} · {t('pos_cashier')} #{context?.user_id}</p></div>
         </div>
         <div className="flex items-center gap-2">

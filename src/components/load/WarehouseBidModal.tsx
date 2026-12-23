@@ -1,3 +1,6 @@
+import { formSubtitle } from '../../lib/formSubtitles';
+import { FormHeading } from '../ui/FormHeading';
+import { IconTile } from '../ui/IconTile';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useWorkspace } from '../workspace/useWorkspace';
@@ -138,21 +141,25 @@ const WAREHOUSE_SERVICE_UNITS = Array.from(new Set(WAREHOUSE_SERVICE_ITEMS.map((
 const Section = ({
   index,
   title,
+  subtitle,
   hint,
   className,
   children,
 }: {
   index: number;
   title: string;
+  subtitle: string;
   hint?: string;
   className?: string;
   children: React.ReactNode;
 }) => (
   <section className={cn('flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200 p-3 dark:border-slate-800', className)}>
-    <p className="text-xs font-black uppercase tracking-wider text-primary">
-      {index}. {title}
-      {hint && <span className="normal-case text-slate-400"> ({hint})</span>}
-    </p>
+    <FormHeading subtitle={subtitle}>
+      <p className="text-xs font-black uppercase tracking-wider text-primary">
+        {index}. {title}
+        {hint && <span className="normal-case text-slate-400"> ({hint})</span>}
+      </p>
+    </FormHeading>
     {children}
   </section>
 );
@@ -326,9 +333,9 @@ export const WarehouseBidModal = ({
         >
           <div className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-3 dark:border-slate-800">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-primary text-white shadow-lg shadow-primary/20">
+              <IconTile className="size-9 rounded-2xl bg-primary text-white shadow-lg shadow-primary/20">
                 <Gavel className="h-4 w-4" />
-              </div>
+              </IconTile>
               <div className="min-w-0">
                 <p className="truncate font-black text-slate-900 dark:text-white">
                   {variant === 'counter'
@@ -413,7 +420,7 @@ export const WarehouseBidModal = ({
               </BidSummary>
 
               <fieldset disabled={readOnly} className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0 lg:h-full lg:min-h-0 lg:-mx-2 lg:mr-3 lg:overflow-y-auto lg:px-2 lg:py-3">
-                <Section index={1} title={u('Your commercial offer', 'Your commercial offer')}>
+                <Section subtitle={formSubtitle(lang, 'payment')} index={1} title={u('Your commercial offer', 'Your commercial offer')}>
                   <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
                     <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
                       <label className="block"><FieldLabel required>{u('Total estimated price', 'Total estimated price')}</FieldLabel>
@@ -458,9 +465,9 @@ export const WarehouseBidModal = ({
                       <div className="min-w-0 sm:col-span-2">
                         {selectedWarehouse ? (
                           <div className="flex h-14 items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 dark:border-slate-800 dark:bg-slate-900">
-                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                            <IconTile className="size-8">
                               <WarehouseIcon className="h-4 w-4" />
-                            </div>
+                            </IconTile>
                             <div className="min-w-0">
                               <p className="truncate text-sm font-bold text-slate-800 dark:text-white">{[selectedWarehouse.city, selectedWarehouse.country_code].filter(Boolean).join(', ') || warehouseLabel(selectedWarehouse)}</p>
                               <p className="truncate text-xs text-slate-500">{[
@@ -548,7 +555,7 @@ export const WarehouseBidModal = ({
                   </div>
                 </Section>
 
-                <Section index={2} title={u('Warehouse availability', 'Warehouse availability')}>
+                <Section subtitle={formSubtitle(lang, 'availability')} index={2} title={u('Warehouse availability', 'Warehouse availability')}>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)]">
                     <div className="min-w-0">
                       <FieldLabel required>{u('Can you accept this request?', 'Can you accept this request?')}</FieldLabel>
@@ -597,7 +604,7 @@ export const WarehouseBidModal = ({
                   </div>
                 </Section>
 
-                <Section index={3} title={u('Services included in your offer', 'Services included in your offer')}>
+                <Section subtitle={formSubtitle(lang, 'included')} index={3} title={u('Services included in your offer', 'Services included in your offer')}>
                   {!selectedWarehouse ? (
                     <p className="rounded-xl border border-dashed border-slate-200 px-4 py-5 text-sm font-semibold text-slate-500 dark:border-slate-800">
                       {u('Choose a warehouse to see its available services.', 'Choose a warehouse to see its available services.')}
@@ -647,7 +654,7 @@ export const WarehouseBidModal = ({
                 </Section>
 
                 <div className="grid flex-1 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1.2fr)]">
-                  <Section index={4} title={u('Terms & notes', 'Terms & notes')} className="min-h-[190px]">
+                  <Section subtitle={formSubtitle(lang, 'terms')} index={4} title={u('Terms & notes', 'Terms & notes')} className="min-h-[190px]">
                     <label className="flex flex-1 flex-col">
                       <FieldLabel>{u('Additional notes', 'Additional notes')}</FieldLabel>
                       <div className="relative flex-1">
@@ -664,7 +671,9 @@ export const WarehouseBidModal = ({
                   </Section>
 
                   <section className="flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200 p-3 dark:border-slate-800">
-                    <p className="text-xs font-black uppercase tracking-wider text-primary">{u('Optional conditions', 'Optional conditions')}</p>
+                    <FormHeading subtitle={formSubtitle(lang, 'optional')}>
+                      <p className="text-xs font-black uppercase tracking-wider text-primary">{u('Optional conditions', 'Optional conditions')}</p>
+                    </FormHeading>
                     <div className="space-y-2">
                       {WAREHOUSE_OPTIONAL_CONDITION_ITEMS.map((item) => (
                         <label key={item.key} className="flex cursor-pointer items-center gap-2 text-sm has-[:disabled]:cursor-default">

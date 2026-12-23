@@ -1,3 +1,5 @@
+import { formSubtitle } from '../../lib/formSubtitles';
+import type { Language } from '../../types';
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { useCallback, useEffect, useState } from 'react';
 import { Package, Plus } from 'lucide-react';
@@ -6,6 +8,7 @@ import { api } from '../../services/api';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Dialog } from '../ui/Dialog';
+import { workspaceText } from '../workspace/workspaceCopy';
 import { IconSelect } from '../ui/IconSelect';
 import { Notice } from '../ui/Notice';
 import { RecordTable } from '../ui/RecordTable';
@@ -18,7 +21,7 @@ import { money, type Row } from './accounting/shared';
  * Articles from PANTHEON (item sets chosen in Integracije, with stock over all warehouses) are edited in
  * PANTHEON; here they can only be switched off. Products created here are pushed by the catalogue sync.
  */
-export function CatalogPanel({ company, t, canEdit, personal }: { company: number; t: (k: string) => string; canEdit: boolean; personal?: boolean }) {
+export function CatalogPanel({ lang, company, t, canEdit, personal }: { lang: Language; company: number; t: (k: string) => string; canEdit: boolean; personal?: boolean }) {
   const [rows, setRows] = useState<Row[]>([]); const [search, setSearch] = useState(''); const [edit, setEdit] = useState<Row | null>(null);
   const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   const recovery21=useFormRecovery({module:"catalog",formKey:"CatalogPanel",recordKey:String(edit?.id||'new'),companyId:company||undefined,submitPaths:[`^/accounting/${company}/catalog$`]},{edit},recovered=>{setEdit((previous:any)=>restoreFormValue(previous,recovered.edit));},{active:!!edit,scopeReady:!!(company)});
@@ -47,9 +50,12 @@ export function CatalogPanel({ company, t, canEdit, personal }: { company: numbe
       { key: 'source', header: t('status'), render: r => <span className="flex items-center gap-1"><StatusBadge tone={r.source === 'pantheon' ? 'info' : 'muted'}>{r.source === 'pantheon' ? 'PANTHEON' : 'SmartFreight'}</StatusBadge>{!r.active && <StatusBadge tone="muted">{t('ops_inactive')}</StatusBadge>}</span> },
     ]} /></Card>
 
-    {edit && <Dialog title={t(edit.id ? 'catalog_edit' : 'catalog_new')} icon={Package} onClose={() => setEdit(null)} closeLabel={t('close')} closeDisabled={busy}
-      footer={<Button disabled={busy || (!fromPantheon && (!edit.code || !edit.name))} onClick={() => void save()}>{t('save')}</Button>}>
-      {error && <Notice tone="bad" className="mb-3">{error}</Notice>}
+    {edit && <Dialog fullscreen={false} size="md" subtitle={formSubtitle(lang, 'catalog')} title={t(edit.id ? 'catalog_edit' : 'catalog_new')} icon={Package} onClose={() => setEdit(null)} closeLabel={t('close')} closeDisabled={busy}
+      footer={<>
+        <Button type="button" variant="outline" disabled={busy} onClick={() => setEdit(null)}>{workspaceText(lang, 'cancel')}</Button>
+        <Button disabled={busy || (!fromPantheon && (!edit.code || !edit.name))} onClick={() => void save()}>{t('save')}</Button>
+      </>}>
+      {error && <Notice static tone="bad" className="mb-3">{error}</Notice>}
       {fromPantheon && <Notice tone="info" className="mb-3">{t('catalog_pantheon_owned')}</Notice>}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block"><Label required>{t('code')}</Label><TextField value={edit.code ?? ''} maxLength={16} disabled={fromPantheon} onChange={e => setEdit({ ...edit, code: e.target.value.toUpperCase() })} /></label>

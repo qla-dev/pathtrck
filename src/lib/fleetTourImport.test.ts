@@ -1,6 +1,32 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeTourDate,tourImportRows } from './fleetTourImport';
+import { amazonExportDate, normalizeTourDate,tourImportRows } from './fleetTourImport';
+import { detectMapping, readTourWorkbook } from './tourWorkbook';
+
+test('Amazon DSP headers, station export date and route details are preserved', () => {
+  const headers = ['Routencode', 'Transporter-ID', 'DSP', 'Name des Fahrers', 'Geplante Abfahrtszeit'];
+  assert.deepEqual(detectMapping(headers), { id: '0', driver: '3', date: '' });
+  const date = amazonExportDate('Strecken_DHH1_2026-12-22_20_31 (GMT+1).xlsx');
+  assert.equal(date, '2026-12-22');
+  assert.equal(amazonExportDate('Strecken_DSY1_2026-02-30_11.xlsx'), null);
+  const { rows } = tourImportRows([headers, ['001', 'A1', 'B', 'Željko Čović', '11:30']], {
+    source: 'amazon', idColumn: 0, driverColumn: 3, dateColumn: null, date, manual: '',
+  });
+  assert.deepEqual(rows, [{ tour_code: '001', driver_name: 'Željko Čović',
+    source_data: { transporter_id: 'A1', dsp: 'B', departure: '11:30' } }]);
+});
+
+test('UTF-8 and Windows-1250 delimited files keep čćžšđ and leading zeroes', async () => {
+  const csv = 'Šifra ture;Vozač;Datum\n001;ČćŽšĐ;22.12.2026';
+  const legacy = new Uint8Array([...csv].map(c => 'ŠčČćŽšĐ'.includes(c)
+    ? [138, 232, 200, 230, 142, 154, 208]['ŠčČćŽšĐ'.indexOf(c)] : c.charCodeAt(0)));
+  for (const bytes of [new TextEncoder().encode(csv), legacy]) {
+    const book = await readTourWorkbook(new File([bytes], 'ture.csv'));
+    const table = Object.values(book.sheets)[0];
+    assert.deepEqual(detectMapping(table[0]), { id: '0', driver: '1', date: '2' });
+    assert.deepEqual(table[1], ['001', 'ČćŽšĐ', '22.12.2026']);
+  }
+});
 
 test('only chosen date is imported and leading zero identifiers remain text',()=>{
  const r=tourImportRows([['Tour','Date','Driver'],['000123','2026-11-12','A'],['000124','2026-11-11','B']],{idColumn:0,driverColumn:2,dateColumn:1,date:'2026-11-12',manual:''});

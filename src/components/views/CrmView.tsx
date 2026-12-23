@@ -1,3 +1,4 @@
+import { formSubtitle } from '../../lib/formSubtitles';
 import { HeaderButton } from '../ui/HeaderButton';
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -96,7 +97,6 @@ export function CrmView({ lang, onSendToTracking,initialDocumentId,initialCompan
       : !company ? null
       : !allowed ? <Notice tone="warn">{t('crm_no_access')}</Notice>
       : <>
-        {data && !data.pantheon && !context?.personal && <Notice tone="info">{t('crm_no_connector')}</Notice>}
         {data?.pantheon && <p className="text-xs text-slate-500">{t('crm_pantheon_readonly')} · {t('crm_last_sync')}: {data.pantheon.last_crm_sync_at ? String(data.pantheon.last_crm_sync_at).slice(0, 16).replace('T', ' ') : '—'}</p>}
 
         {tab === 'pipeline' && <div className="grid gap-3 md:grid-cols-3 xl:grid-cols-6">
@@ -148,7 +148,7 @@ export function CrmView({ lang, onSendToTracking,initialDocumentId,initialCompan
           { key: 'due_on', header: t('crm_due_on'), render: f => <span className={String(f.due_on) <= today() ? 'font-bold text-rose-600' : ''}>{shortDate(f.due_on)}</span> },
           { key: 'customer_name', header: t('crm_customer') }, { key: 'number', header: t('number') }, { key: 'note', header: t('crm_note') },
           { key: 'owner_user_id', header: t('crm_owner'), render: f => members.find(m => m.id === f.owner_user_id)?.name ?? '—' },
-          { key: 'done', header: '', render: f => <Button size="sm" variant="outline" disabled={busy} className="gap-1" onClick={e => { e.stopPropagation(); void run(() => send(`crm/follow-ups/${f.id}/done`, {})); }}><CheckCheck className="h-3.5 w-3.5" />{t('crm_done')}</Button> },
+          { key: 'actions', header: t('actions'), align: 'right', render: f => <Button size="sm" variant="outline" disabled={busy} className="gap-1" onClick={e => { e.stopPropagation(); void run(() => send(`crm/follow-ups/${f.id}/done`, {})); }}><CheckCheck className="h-3.5 w-3.5" />{t('crm_done')}</Button> },
         ]} /></Card>}
       </>}
 
@@ -157,7 +157,7 @@ export function CrmView({ lang, onSendToTracking,initialDocumentId,initialCompan
       onUpdate={payload => void run(async () => { await send(`crm/documents/${detail.document.id}`, payload, 'PATCH'); setDetail((await api.accounting.get<Row>(company, `crm/documents/${detail.document.id}`)).data); })}
       onFollowUp={payload => void run(async () => { await send('crm/follow-ups', { ...payload, crm_document_id: detail.document.id, partner_id: detail.document.partner_id }); setDetail((await api.accounting.get<Row>(company, `crm/documents/${detail.document.id}`)).data); })} />}
 
-    {lead && <Dialog size="xl" title={t('crm_new_lead')} icon={Plus} onClose={() => setLead(null)} closeLabel={t('close')} closeDisabled={busy}
+    {lead && <Dialog subtitle={formSubtitle(lang, 'lead')} size="xl" title={t('crm_new_lead')} icon={Plus} onClose={() => setLead(null)} closeLabel={t('close')} closeDisabled={busy}
       footer={<Button disabled={busy || !lead.title || !(lead.partner_id || lead.customer_name)} onClick={() => void run(async () => { await send('crm/documents', { ...lead, partner_id: lead.partner_id ? Number(lead.partner_id) : null, owner_user_id: lead.owner_user_id ? Number(lead.owner_user_id) : null, total_amount: lead.total_amount || 0,
         items: lead.items?.length ? crmLinesPayload(lead.items) : undefined }); setLead(null); })}>{t('save')}</Button>}>
       {error && <Notice tone="bad" className="mb-3">{error}</Notice>}

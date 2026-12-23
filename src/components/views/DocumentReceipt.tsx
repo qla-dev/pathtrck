@@ -1,3 +1,4 @@
+import { formSubtitle } from '../../lib/formSubtitles';
 import { useState, type ReactNode } from 'react';
 import { FileText, Upload } from 'lucide-react';
 import { Label, SectionCard, SelectField } from '../modals/AddWarehouseModal/fields';
@@ -40,9 +41,13 @@ export function IntakeDocuments({ state, company, order, orderDocuments = [], ..
         orderDocuments={[...orderDocuments, ...docs]} loading={!data && !error}
         busy={busy} onRefresh={() => void load()} onUpload={canUpload ? () => setOpen(true) : undefined} />
       {canUpload && open && (
-        <Dialog icon={Upload} title={title} closeLabel={c('Zatvori', 'Close', 'Schließen')}
+        <Dialog icon={Upload} title={title} subtitle={formSubtitle(lang, 'attachFiles')} closeLabel={c('Zatvori', 'Close', 'Schließen')}
           size="sm" fullscreen={false} onClose={() => setOpen(false)} closeDisabled={busy}>
-          <SectionCard icon={FileText} title={c('Dokumenti naloga', 'Order documents', 'Auftragsdokumente')}>
+          <SectionCard
+            icon={FileText}
+            title={c('Dokumenti naloga', 'Order documents', 'Auftragsdokumente')}
+            subtitle={formSubtitle(lang, 'documentType')}
+          >
             <div className="mb-3">
               <Label>{type}</Label>
               <SelectField icon={FileText} aria-label={type} value={documentRole} disabled={busy}

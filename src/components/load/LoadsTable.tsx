@@ -35,7 +35,7 @@ import { getBidState, getOfferLabel } from '../../lib/offerBid';
 import { cn } from '../../lib/cn';
 import type { TariffCategory } from '../../services/api';
 import { Language, Load } from '../../types';
-import { Button } from '../ui/Button';
+import { TableActionButton } from '../ui/TableActionButton';
 import { DataTable } from '../ui/DataTable';
 import { LoadCategoryBadges } from './LoadCategoryBadges';
 import { getPickupDisplay, LoadLocationFlag } from './LoadLocationFlag';
@@ -209,7 +209,7 @@ export const LoadsTable = ({ lang, loads, userId, ownerMode = false, storageMode
       resizeObserver?.disconnect();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows.length, storageMode]);
+  }, [rows.length, storageMode, lang, ownerMode, userId]);
 
   useEffect(() => {
     const el = theadRef.current;
@@ -452,20 +452,16 @@ export const LoadsTable = ({ lang, loads, userId, ownerMode = false, storageMode
                     'group-hover:bg-slate-50 dark:group-hover:bg-slate-800'
                   )}
                 >
-                  <Button
-                    size="sm"
-                    variant="primary"
+                  <TableActionButton
+                    icon={ChevronRight}
+                    label={actionLabel}
                     title={actionLabel}
-                    aria-label={actionLabel}
-                    className="size-9 rounded-lg px-1.5 sm:h-auto sm:w-full sm:min-w-max sm:px-2"
+                    className="w-full sm:min-w-max max-sm:my-1 max-sm:min-w-[min(9rem,46vw)] max-sm:max-w-[46vw] max-sm:whitespace-normal max-sm:text-balance max-sm:leading-tight"
                     onClick={(event) => {
                       event.stopPropagation();
                       onOpenDetails(load);
                     }}
-                  >
-                    <ChevronRight className="size-4 sm:hidden" aria-hidden="true" />
-                    <span className="hidden whitespace-nowrap leading-4 tracking-tight sm:block">{actionLabel}</span>
-                  </Button>
+                  />
                 </td>
               </tr>
             );

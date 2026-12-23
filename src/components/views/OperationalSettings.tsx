@@ -1,23 +1,107 @@
-import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
-import { useOpsCopy } from './opsCopy';
-import { useEffect, useState } from 'react';
-import { api } from '../../services/api';
+import { useRef } from 'react';
+import { ClipboardList, Container, LoaderCircle, Plus, Route, Save, Truck } from 'lucide-react';
+import { Label, SelectField, TextField } from '../modals/AddWarehouseModal/fields';
 import { Button } from '../ui/Button';
+import { Card } from '../ui/Card';
+import { IconSelect } from '../ui/IconSelect';
+import { InlineLoading } from '../ui/InlineDataState';
 import { Notice } from '../ui/Notice';
-import { transportModes } from './TransportFlowPanel';
-type Row=Record<string,any>;
-const field='rounded-lg border bg-white p-2 text-sm dark:border-slate-700 dark:bg-slate-900';
-export function OperationalSettings({company,canSetup}:{company:number;canSetup:boolean}) {
-  const {t}=useOpsCopy();
-  const [versions,setVersions]=useState<Row[]>([]),[mode,setMode]=useState('road'),[variant,setVariant]=useState(''),[items,setItems]=useState<Row[]>([]),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
-  const recovery20=useFormRecovery({module:"orders",formKey:"OperationalSettings",recordKey:'new',companyId:company||undefined,submitPaths:[`^/accounting/${company}/ops/checklist-versions$`]},{mode,variant,items},recovered=>{setMode((previous:any)=>restoreFormValue(previous,recovered.mode));setVariant((previous:any)=>restoreFormValue(previous,recovered.variant));setItems((previous:any)=>restoreFormValue(previous,recovered.items));},{active:true,scopeReady:!!(company)});
+import { filterPillClass } from '../ui/filterPill';
+import { documentCopy, useOpsCopy } from './opsCopy';
+import { ProfileFooter } from './profile/ProfileForm';
+import { useOperationalSettings } from './profile/useOperationalSettings';
+import { transportModeIcons, transportModes } from './TransportFlowPanel';
 
-  const load=()=>api.accounting.get<Row[]>(company,'ops/checklist-versions').then(r=>setVersions(r.data));
-  useEffect(()=>{void load().catch(e=>setError(e.message));},[company]);
-  useEffect(()=>{const current=versions.find(v=>v.transport_type===mode&&(v.variant||'')===variant);setItems(current?structuredClone(current.items):[{key:'booking',label:t("Potvrda bookinga"),phase:'booking',required_documents:[]},{key:'goods_documents',label:t("Roba i dokumentacija"),phase:'goods_documents',required_documents:[]}]);},[versions,mode,variant]);
-  const save=async()=>{setBusy(true);setError('');setNotice('');try{await api.accounting.send(company,'ops/checklist-versions',{transport_type:mode,variant:variant||null,items:items.map(x=>({key:x.key,label:x.label,phase:x.phase||'transport',required_documents:x.required_documents||[],depends_on:x.depends_on||[],applies_when:x.applies_when||[]}))});await load();setNotice(t("Nova verzija je objavljena. Aktivni nalozi zadržavaju prethodnu verziju."));}catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}};
-  return <section className="space-y-4"><h3 className="font-bold">{t("Operativne postavke")}</h3><p className="text-sm text-slate-500">{t("Predlošci zadataka i potrebnih dokumenata po vrsti transporta. Država, poslovni kapaciteti i verifikacija uređuju se u profilu firme.")}</p>{error&&<Notice tone="bad">{error}</Notice>}{notice&&<Notice tone="info">{notice}</Notice>}<div className="flex gap-3"><label className="grid gap-1 text-sm">Transport<select className={field} value={mode} onChange={e=>{setMode(e.target.value);setVariant('');}}>{Object.entries(transportModes).map(([k,v])=><option value={k} key={k}>{t(v)}</option>)}</select></label><label className="grid gap-1 text-sm">{t("Varijanta")}<select className={field} value={variant} onChange={e=>setVariant(e.target.value)}><option value="">Standard</option>{(mode==='road'?['FTL','LTL']:['sea','rail'].includes(mode)?['FCL','LCL']:[]).map(v=><option key={t(v)}>{t(v)}</option>)}</select></label></div>
-    {items.map((item,i)=><div key={i} className="grid gap-2 rounded-xl border p-3 sm:grid-cols-4 dark:border-slate-700">{[['key',t("Šifra stavke")],['label',t("Naziv zadatka")],['phase',t("Faza")]].map(([k,label])=><label className="grid gap-1 text-xs" key={k}>{t(label)}<input className={field} disabled={!canSetup||busy} value={item[k]||''} onChange={e=>setItems(items.map((x,n)=>n===i?{...x,[k]:e.target.value}:x))}/></label>)}<label className="grid gap-1 text-xs">{t("Potrebni dokumenti (odvojeni zarezom)")}<input className={field} disabled={!canSetup||busy} value={(item.required_documents||[]).join(', ')} onChange={e=>setItems(items.map((x,n)=>n===i?{...x,required_documents:e.target.value.split(',').map(v=>v.trim()).filter(Boolean)}:x))}/></label></div>)}
-    {canSetup&&<div className="flex gap-2"><Button variant="outline" disabled={busy} onClick={()=>setItems([...items,{key:`task_${items.length+1}`,label:t("Nova provjera"),phase:'transport',required_documents:[]}])}>{t("Dodaj zadatak")}</Button><Button disabled={busy||!items.length} onClick={()=>void save()}>{t("Objavi novu verziju")}</Button></div>}<p className="text-xs text-slate-500">{t("Sistemske provjere isporuke i naplate ostaju obavezne. Objavljivanje predloška ne mijenja već aktivne naloge.")}</p>
-  </section>;
+export function OperationalSettings({ company, canSetup }: { company: number; canSetup: boolean }) {
+  const { lang, t } = useOpsCopy();
+  const copy = documentCopy(lang);
+  const { mode, variant, items, select, update, add, publish, busy, loading, error, notice } = useOperationalSettings(company, canSetup);
+  const newTaskIndex = useRef<number | null>(null);
+  const modes = Object.entries(transportModes).map(([value, label]) => ({
+    value, label: t(label), icon: transportModeIcons[value] ?? Route,
+  }));
+  const variants = mode === 'road' ? ['FTL', 'LTL'] : ['sea', 'rail'].includes(mode) ? ['FCL', 'LCL'] : [];
+  const documents = copy('Potrebni dokumenti', 'Required documents', 'Erforderliche Dokumente');
+  const separatorHint = copy('Odvojite zarezom', 'Separate with commas', 'Durch Kommas trennen');
+  const taskFields = [
+    ['key', t('Šifra stavke'), 100], ['label', t('Naziv zadatka'), 200], ['phase', t('Faza'), 60],
+  ] as const;
+
+  return (
+    <Card className="flex flex-1 flex-col overflow-clip shadow-none" contentClassName="@container flex flex-1 flex-col p-0"
+      icon={ClipboardList} title={<h2 className="font-black">{t('Operativne postavke')}</h2>}
+      subtitle={t('Predlošci zadataka i potrebnih dokumenata po vrsti transporta. Država, poslovni kapaciteti i verifikacija uređuju se u profilu firme.')}
+      headerClassName="flex-nowrap"
+      headerAction={canSetup && !!items.length && (
+        <button type="button" disabled={busy} onClick={() => { newTaskIndex.current = items.length; add(); }}
+          className={filterPillClass(false) + ' disabled:cursor-default disabled:opacity-60'}>
+          <Plus className="size-3.5 shrink-0" />{t('Dodaj zadatak')}
+        </button>
+      )}>
+      <form className="flex min-w-0 flex-1 flex-col" onSubmit={event => { event.preventDefault(); void publish(); }}>
+        <div className="flex-1 p-4 sm:p-5">
+          {loading ? <InlineLoading label={t('Učitavanje…')} /> : <>
+            {error && <Notice static tone="bad" className="mb-4">{error}</Notice>}
+            {notice && <Notice static className="mb-4">{notice}</Notice>}
+            {!!items.length && <>
+              <div className="grid gap-4 border-b border-slate-200 pb-4 sm:grid-cols-2 dark:border-slate-800">
+                <div className="min-w-0">
+                  <Label>{t('Transport')}</Label>
+                  <IconSelect icon={Truck} options={modes} value={mode} placeholder={t('Transport')} ariaLabel={t('Transport')}
+                    onChange={value => select(value)} disabled={busy} />
+                </div>
+                <div className="min-w-0">
+                  <Label>{t('Varijanta')}</Label>
+                  <SelectField icon={Container} aria-label={t('Varijanta')} disabled={busy || !variants.length}
+                    value={variant} onChange={event => select(mode, event.target.value)}>
+                    <option value="">Standard</option>
+                    {variants.map(code => <option key={code} value={code}>{code}</option>)}
+                  </SelectField>
+                </div>
+              </div>
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                {items.map((item, index) => (
+                  <fieldset key={index} disabled={!canSetup || busy}
+                    className="grid min-w-0 items-end gap-4 py-4 sm:grid-cols-2 @3xl:grid-cols-[1fr_1.45fr_1fr_1.45fr]">
+                    <legend className="sr-only">{copy('Zadatak', 'Task', 'Aufgabe')} {index + 1}</legend>
+                    {taskFields.map(([key, label, max]) => (
+                      <label key={key} className="min-w-0">
+                        <Label>{label}</Label>
+                        <TextField placeholder={label} maxLength={max} value={item[key] ?? ''}
+                          ref={key === 'label' ? input => {
+                            if (!input || newTaskIndex.current !== index) return;
+                            newTaskIndex.current = null;
+                            input.focus({ preventScroll: true });
+                            input.select();
+                            input.scrollIntoView({ block: 'center' });
+                          } : undefined}
+                          onChange={event => update(index, { [key]: event.target.value })} />
+                      </label>
+                    ))}
+                    <label className="min-w-0">
+                      <Label>{documents}</Label>
+                      <TextField placeholder={separatorHint} title={separatorHint}
+                        value={item.documentText ?? (item.required_documents ?? []).join(', ')}
+                        onChange={event => update(index, { documentText: event.target.value })} />
+                    </label>
+                  </fieldset>
+                ))}
+              </div>
+              <p className="border-t border-slate-100 pt-4 text-xs leading-5 text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                {t('Sistemske provjere isporuke i naplate ostaju obavezne. Objavljivanje predloška ne mijenja već aktivne naloge.')}
+              </p>
+            </>}
+          </>}
+        </div>
+        {canSetup && !!items.length && (
+          <ProfileFooter>
+            <Button type="submit" className="h-10 gap-2 max-sm:flex-1 max-sm:px-2 max-sm:text-xs" disabled={busy}>
+              {busy ? <LoaderCircle size={16} className="shrink-0 animate-spin" /> : <Save size={16} className="shrink-0" />}
+              {t('Objavi novu verziju')}
+            </Button>
+          </ProfileFooter>
+        )}
+      </form>
+    </Card>
+  );
 }

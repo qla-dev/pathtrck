@@ -20,6 +20,18 @@ test('company roles stay scoped to the workspace and the owner role stays locked
   assert.equal(teamMembers(2, 10, rows, [], now)[0].role, 'manager');
 });
 
+test('team rows use the company joining date and contact fields from the linked account', () => {
+  const [member] = teamMembers(1, 12, [{
+    ...rows[1], joined_at: '2026-11-02',
+    user: { username: 'demo', phone: '+387 60 000 001', country_code: 'ba', created_at: '2026-01-15' },
+  }], [], now);
+  assert.equal(member.username, 'demo');
+  assert.equal(member.phone, '+387 60 000 001');
+  assert.equal(member.countryCode, 'BA');
+  assert.equal(member.joinedAt, '2026-11-02');
+  for (const lang of ['bs', 'hr'] as const) assert.equal(teamText(lang)('activeLicences'), 'Aktivne licence');
+});
+
 test('only pending invitations for this company appear and expired codes cannot be copied', () => {
   const invite = { id: 5, company_id: 1, status: 'pending', token: 'code', expires_at: '2099-01-01' };
   const invites = [invite, { ...invite, id: 6, expires_at: '2024-01-01' }, { ...invite, company_id: 2 }, { ...invite, status: 'accepted' }];

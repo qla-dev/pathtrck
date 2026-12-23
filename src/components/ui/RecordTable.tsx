@@ -67,10 +67,12 @@ function pinHeader(header: HTMLTableSectionElement | null) {
 export function RecordTable<T extends Record<string, any>>({ columns, rows, empty, rowKey, onRowClick, selectedKey, loading = false, error, onRetry, dense = false, stickyHeader = false, minWidth, footer }: Props<T>) {
   if (loading || error || !rows.length) return <InlineDataState loading={loading} error={error} empty={empty} onRetry={onRetry} />;
   const keyOf = (row: T, index: number) => rowKey ? rowKey(row, index) : (row.id ?? index);
+  // Keep the Actions column visible while a wide table scrolls sideways.
+  const stickyActions = columns[columns.length - 1]?.key === 'actions';
 
   return (
     <div className="overflow-x-auto">
-      <DataTable dense={dense} className={minWidth}>
+      <DataTable dense={dense} stickyActions={stickyActions} className={minWidth}>
         <thead ref={stickyHeader ? pinHeader : undefined}
           className={stickyHeader ? 'relative z-10 bg-white data-[stuck]:shadow-sm dark:bg-slate-900' : undefined}>
           <tr className="text-[10px] font-black uppercase tracking-wider text-slate-400">

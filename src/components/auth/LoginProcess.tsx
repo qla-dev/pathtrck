@@ -203,7 +203,7 @@ export const LoginProcess = ({ lang, labels, onComplete, onClose, onGetStarted }
 
         {pendingSocialAuth ? (
           <>
-            <Notice>
+            <Notice static>
               {u('login.socialFinishSignup', 'Choose a role below to finish creating your account.')}{' '}
               <button type="button" onClick={cancelSocialRegistration} disabled={isSubmitting} className="font-bold text-primary hover:underline">
                 {u('login.cancel', 'Cancel')}

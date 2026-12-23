@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import { CircleAlert, CreditCard, Rocket, Zap } from 'lucide-react';
 import { motion } from 'motion/react';
 
@@ -54,8 +55,8 @@ export const LenaOutOfTokensCard = ({ lang, resetAt, packageIcon, packageColor, 
       transition={{ type: 'spring', stiffness: 420, damping: 26, mass: 0.7 }}
       className="w-full max-w-sm select-none rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
     >
-      <div className="flex items-center gap-2.5">
-        <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-xl', packageIcon ? packageColor || 'bg-primary/10 text-primary' : 'bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400')}><PlanIcon className="h-4 w-4" /></span>
+      <div className="flex items-center gap-2.5 border-b border-slate-200 dark:border-slate-800 -mx-4 px-4 pb-3">
+        <IconTile className={cn('size-8 rounded-xl', packageIcon ? packageColor || 'bg-primary/10 text-primary' : 'bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400')}><PlanIcon className="h-4 w-4" /></IconTile>
         <p className="text-sm font-black text-slate-900 dark:text-white">{u('lena.outOfTokens.title', '')}</p>
       </div>
       <p className="mt-2.5 text-xs leading-5 text-slate-500 dark:text-slate-400">{body}</p>

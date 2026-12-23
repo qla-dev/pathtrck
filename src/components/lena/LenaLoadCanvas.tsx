@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import { useEffect, useMemo, useState } from 'react';
 import { Check, ChevronRight, FileSpreadsheet, FileText, Loader2, PackagePlus, Save, Sparkles } from 'lucide-react';
 import { Language } from '../../types';
@@ -138,9 +139,9 @@ export const LenaLoadCanvas = ({ lang, mode, attachments, conversationId, draftI
     <aside className="flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
       <div className="flex items-center justify-between gap-2 border-b border-slate-100 p-4 dark:border-slate-800">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <IconTile className="size-10 rounded-xl">
             {mode === 'bulk' ? <FileSpreadsheet className="h-5 w-5" /> : <PackagePlus className="h-5 w-5" />}
-          </span>
+          </IconTile>
           <p className="text-sm font-black text-slate-900 dark:text-white">
             {mode === 'bulk' ? u('LenaAI bulk canvas', '') : u('LenaAI new load canvas', '')}
           </p>

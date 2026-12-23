@@ -46,7 +46,7 @@ export const DualRangeControl = ({ config }: { config: RangeFilterConfig }) => {
     <>
       {config.allowManualInput ? (
         <div className="grid grid-cols-2 gap-2 mb-3">
-          <label className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-500 flex items-center gap-1 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/30 transition-colors">
+          <label className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-500 flex items-center gap-1 focus-within:border-primary transition-colors">
             {prefix && <span className="text-slate-400">{prefix}</span>}
             <input
               type="number"
@@ -64,7 +64,7 @@ export const DualRangeControl = ({ config }: { config: RangeFilterConfig }) => {
             />
             {suffix && <span className="text-slate-400">{suffix}</span>}
           </label>
-          <label className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-500 flex items-center gap-1 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/30 transition-colors">
+          <label className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-500 flex items-center gap-1 focus-within:border-primary transition-colors">
             {prefix && <span className="text-slate-400">{prefix}</span>}
             <input
               type="number"

@@ -1,3 +1,4 @@
+import { IconTile } from './IconTile';
 import { useId, type ReactNode } from 'react';
 import { X, type LucideIcon } from 'lucide-react';
 
@@ -28,12 +29,12 @@ export const Dialog = ({ title, subtitle, icon: Icon, onClose, closeDisabled = f
     <SmallModal labelledBy={titleId} onClose={onClose} closeDisabled={closeDisabled}
       fullscreen={fullscreen} closeOnBackdrop={closeOnBackdrop}
       className={cn('flex-col p-0 open:flex', SIZES[size])}>
-      <header className="sticky top-0 z-10 flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex min-w-0 items-start gap-3">
-          {Icon && <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Icon className="h-4 w-4" /></span>}
+      <header className="sticky top-0 z-10 flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex min-w-0 items-center gap-3">
+          {Icon && <IconTile className="size-9 rounded-xl"><Icon className="h-4 w-4" /></IconTile>}
           <div className="min-w-0">
             <h2 id={titleId} className="truncate text-base font-black text-slate-900 dark:text-white">{title}</h2>
-            {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
+            {subtitle && <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{subtitle}</p>}
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">

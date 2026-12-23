@@ -2,7 +2,7 @@ import { HeaderButton } from '../ui/HeaderButton';
 import { workspaceText } from '../workspace/workspaceCopy';
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { useMemo, useState } from 'react';
-import { BookCheck, BookOpen, Clock3, FilePlus2, HandCoins, Plus, ReceiptText, RefreshCw, ShieldCheck, Truck, WalletCards } from 'lucide-react';
+import { BookCheck, BookOpen, Clock3, FilePlus2, HandCoins, Plus, ReceiptText, Truck, WalletCards } from 'lucide-react';
 
 import type { Language } from '../../types';
 import { Card } from '../ui/Card';
@@ -15,6 +15,8 @@ import { InvoiceEditor } from './accounting/InvoiceEditor';
 import { InvoiceList } from './accounting/InvoiceList';
 import { AccountsPanel, AdvancesPanel, BankPanel, JournalPanel, MarginsPanel, NotConfigured, PartnersPanel, PeriodsPanel, PermissionsPanel, ReportsPanel, RulesPanel, SettingsPanel, VatPanel } from './accounting/LedgerPanels';
 import { CatalogPanel } from './CatalogPanel';
+import { FinanceView } from './FinanceView';
+import { FinanceQuickActions } from './FinanceQuickActions';
 import { PosTerminal } from './accounting/PosTerminal';
 import { StatusBadge } from '../ui/StatusBadge';
 import { money, type Row, today, useAccounting } from './accounting/shared';
@@ -27,14 +29,29 @@ export function AccountingView({ lang, mode = 'accounting' }: { lang: Language; 
   const pos = mode === 'pos';
   const acc = useAccounting(lang);
   const { t, company, displayName, context, data, loading, busy, error, can, run, refresh, send } = acc;
-  const [tab, setTab] = useState(pos ? 'outgoing' : 'incoming');
+  const [tab, setTab] = useState(pos ? 'finance' : 'incoming');
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [formName, setFormName] = useState(''); const [form, setForm] = useState<Row>({});
   const [draft, setDraft] = useState<Row | null>(null);
   const [terminal, setTerminal] = useState(false);
   const recovery5=useFormRecovery({module:"accounting",formKey:'accounting-action',recordKey:String(formName||'new'),companyId:company||undefined,submitPaths:[`^/accounting/${company}/(?:settings|accounts|periods|partners|rules|bank|allocations|advances|estimates|journal|entries|jobs/invoice|invoices/[^/]+/(?:corrective|deliver)|pos/invoices/[^/]+/(?:fiscalise|refund|confirm))(?:/[^?]*)?$`]},{formName,form},recovered=>{setFormName((previous:any)=>restoreFormValue(previous,recovered.formName));setForm((previous:any)=>restoreFormValue(previous,recovered.form));},{active:!!formName,scopeReady:!!(company)});
 
-  const recovery4=useFormRecovery({module:"invoices",formKey:pos?'outgoing-invoice':'incoming-invoice',recordKey:String(draft?.id||'new'),companyId:company||undefined,resource:"invoices",resourceId:Number(draft?.id)||undefined,baseVersion:draft?.draft_record_hash,submitPaths:[`^/accounting/${company}/invoices(?:/${draft?.id})?$`]},{draft,tab},recovered=>{setDraft((previous:any)=>restoreFormValue(previous,recovered.draft));setTab((previous:any)=>restoreFormValue(previous,recovered.tab));},{active:!!draft,scopeReady:!!(company)});
+  // Only recover an incoming draft after the user opens the invoice editor.
+  const invoiceRecoveryReady = Boolean(company && (pos || draft));
+  useFormRecovery({
+    module: 'invoices',
+    formKey: pos ? 'outgoing-invoice' : 'incoming-invoice',
+    recordKey: String(draft?.id || 'new'),
+    companyId: company || undefined,
+    resource: 'invoices',
+    resourceId: Number(draft?.id) || undefined,
+    baseVersion: draft?.draft_record_hash,
+    submitPaths: [`^/accounting/${company}/invoices(?:/${draft?.id})?$`],
+  }, { draft, tab }, recovered => {
+    if (!invoiceRecoveryReady) return;
+    setDraft(previous => restoreFormValue(previous, recovered.draft));
+    setTab(previous => restoreFormValue(previous, recovered.tab));
+  }, { active: !!draft, scopeReady: invoiceRecoveryReady });
 
   const selected = data.invoices.find(i => i.id === selectedId);
   const openForm = (name: string, defaults: Row = {}) => { acc.setError(''); setForm(defaults); setFormName(name); };
@@ -47,10 +64,11 @@ export function AccountingView({ lang, mode = 'accounting' }: { lang: Language; 
     const r = await send(draft.id ? `invoices/${draft.id}` : 'invoices', payload, draft.id ? 'PUT' : 'POST'); setSelectedId(Number(r.data.id)); setDraft(null);
   });
 
+  const posOn = !pos || context?.pos_enabled !== false;
   const tabs = pos
-    ? [...(can('view') ? ['outgoing', 'catalog'] : []), ...(can('pos') ? ['fiscalReports'] : [])]
+    ? (posOn ? [...(can('view') ? ['finance', 'outgoing', 'catalog'] : []), ...(can('pos') ? ['fiscalReports'] : [])] : [])
     : [...(can('view') ? ['incoming', 'journal', 'bank', 'advances', 'vat', 'accounts', 'periods', 'rules', 'margins', 'partners', 'reports', 'catalog'] : []), ...(can('setup') ? ['settings'] : [])];
-  if (context?.can_manage_permissions) tabs.push('permissions');
+  if (context?.can_manage_permissions && posOn) tabs.push('permissions');
   const activeTab = tabs.includes(tab) ? tab : tabs[0];
 
   const stats = useMemo<PageHeaderStat[]>(() => {
@@ -77,34 +95,34 @@ export function AccountingView({ lang, mode = 'accounting' }: { lang: Language; 
   const invoiceTab = ['incoming', 'outgoing'].includes(activeTab);
   const canCreate = invoiceTab && can('prepare') && context?.configured;
   const actions = <>
-    <HeaderButton iconOnly variant="outline" disabled={busy || !company} onClick={() => void run(refresh)} aria-label={t('refresh')}><RefreshCw /></HeaderButton>
+    {pos && can('view') && <FinanceQuickActions lang={lang} />}
     {canCreate && activeTab === 'outgoing' && <HeaderButton variant="outline" onClick={() => openForm('fromJob')}><Truck />{t('fromJob')}</HeaderButton>}
-    {canCreate && <HeaderButton onClick={() => pos ? setTerminal(true) : editInvoice()}>{pos ? <Plus /> : <FilePlus2 />}{t(pos ? 'newReceipt' : 'newIncoming')}</HeaderButton>}
+    {(pos ? (can('prepare') && context?.configured) : canCreate) && <HeaderButton onClick={() => pos ? setTerminal(true) : editInvoice()}>{pos ? <Plus /> : <FilePlus2 />}{t(pos ? 'newReceipt' : 'newIncoming')}</HeaderButton>}
   </>;
 
   const panelProps = { acc, openForm };
   return <div className="space-y-3">
     <PageHeader icon={pos ? ReceiptText : BookOpen} tone={pos ? 'violet' : 'emerald'} title={t(pos ? 'smartPos' : 'title')} subtitle={displayName ? `${displayName} · ${t(pos ? (context?.personal ? 'pos_personal_subtitle' : 'smartPosSubtitle') : 'subtitle')}` : t(pos ? 'smartPosSubtitle' : 'subtitle')}
-      badge={context?.personal
-        ? (pos && <StatusBadge tone="muted">{t('pos_device_unavailable')}</StatusBadge>)
-        : context && <StatusBadge tone="ok" icon={ShieldCheck}>{context.abilities.length} {t('permissions')}</StatusBadge>}
-      actions={actions} filters={tabs.map(k => ({ id: k, label: t(k) }))} activeFilter={activeTab} onFilterChange={id => { setTab(String(id)); setSelectedId(null); }}
+      badge={context?.personal && pos ? <StatusBadge tone="muted">{t('pos_device_unavailable')}</StatusBadge> : undefined}
+      actions={posOn ? actions : undefined} filters={tabs.map(k => ({ id: k, label: t(k) }))} activeFilter={activeTab} onFilterChange={id => { setTab(String(id)); setSelectedId(null); }}
       stats={can('view') && invoiceTab && !selected ? stats : undefined} />
 
     {error && !formName && !draft && !terminal && <Notice tone="bad">{error}</Notice>}
     {loading ? <Card className="shadow-none" contentClassName="p-0"><InlineDataState loading empty="" /></Card>
       : !company ? null
+      : !posOn ? <Notice static tone="warn">{t('posDisabled')}</Notice>
       : <>
         {context && !can('view') && !(pos && can('pos')) && <Notice tone="warn">
           {context.can_manage_permissions ? t('noAccess') : workspaceText(lang, 'requestAccess')}
         </Notice>}
-        {can('view') && !context?.configured && activeTab !== 'catalog' && <NotConfigured {...panelProps} />}
+        {can('view') && !context?.configured && activeTab !== 'catalog' && activeTab !== 'finance' && <NotConfigured {...panelProps} />}
+        {activeTab === 'finance' && pos && can('view') && <FinanceView lang={lang} embedded displayCurrency={data.settings?.pos_currency || data.settings?.base_currency} />}
         {activeTab === 'catalog' && can('view') &&
-          <CatalogPanel key={company} company={company} t={t} canEdit={can('prepare') || can('setup')} personal={context?.personal} />}
+          <CatalogPanel lang={lang} key={company} company={company} t={t} canEdit={can('prepare') || can('setup')} personal={context?.personal} />}
         {activeTab === 'permissions' && context?.can_manage_permissions && <PermissionsPanel acc={acc} />}
         {activeTab === 'fiscalReports' && pos && can('pos') && <SmartPosReports acc={acc} />}
         {/* The PANTHEON connection moved to company details -> Integracije (CompanyIntegrations). */}
-        {activeTab === 'settings' && can('setup') && <SettingsPanel {...panelProps} />}
+        {!pos && activeTab === 'settings' && can('setup') && <SettingsPanel {...panelProps} />}
         {can('view') && invoiceTab && (selected
           ? <InvoiceDetail key={selected.id} acc={acc} invoice={selected} onBack={() => setSelectedId(null)} onEdit={editInvoice} openForm={openForm} />
           : <InvoiceList acc={acc} direction={activeTab as 'incoming' | 'outgoing'} onSelect={i => setSelectedId(i.id)} />)}
@@ -120,8 +138,8 @@ export function AccountingView({ lang, mode = 'accounting' }: { lang: Language; 
         {can('view') && activeTab === 'reports' && <ReportsPanel acc={acc} />}
       </>}
 
-    {formName && <AccountingForm acc={acc} name={formName} form={form} setForm={setForm} onClose={() => setFormName('')} />}
-    {draft && <InvoiceEditor acc={acc} draft={draft} setDraft={next => setDraft(current => current && (typeof next === 'function' ? next(current) : next))} onSave={saveInvoice} onClose={() => setDraft(null)} />}
-    {terminal && <PosTerminal acc={acc} onClose={() => setTerminal(false)} />}
+    {posOn && formName && <AccountingForm acc={acc} name={formName} form={form} setForm={setForm} onClose={() => setFormName('')} />}
+    {posOn && draft && <InvoiceEditor acc={acc} draft={draft} setDraft={next => setDraft(current => current && (typeof next === 'function' ? next(current) : next))} onSave={saveInvoice} onClose={() => setDraft(null)} />}
+    {posOn && terminal && <PosTerminal acc={acc} onClose={() => setTerminal(false)} />}
   </div>;
 }

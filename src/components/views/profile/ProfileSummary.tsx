@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import {
-  AtSign, BriefcaseBusiness, Building2, CalendarDays, ChevronRight,
+  Activity, AtSign, BriefcaseBusiness, Building2, CalendarDays, ChevronRight, CircleUserRound,
   Globe2, Mail, Phone, ShieldCheck, Star, type LucideIcon,
 } from "lucide-react";
 import { Button } from "../../ui/Button";
@@ -16,8 +16,8 @@ export function Detail({ icon: Icon, label, value }: {
 }) {
   if (!value) return null;
   return (
-    <div className="flex min-w-0 items-start gap-2.5">
-      <Icon size={16} className="mt-0.5 shrink-0 text-slate-400" />
+    <div className="flex min-w-0 items-center gap-2.5">
+      <Icon size={16} className="shrink-0 text-slate-400" />
       <div className="min-w-0">
         <dt className="text-xs text-slate-500 dark:text-slate-400">{label}</dt>
         <dd className="mt-0.5 text-[13px] font-semibold text-slate-800 [overflow-wrap:anywhere] dark:text-slate-100">
@@ -28,10 +28,12 @@ export function Detail({ icon: Icon, label, value }: {
   );
 }
 
-export function ProfileSummary({ profile, action, plan }: {
+export function ProfileSummary({ profile, action, plan, record }: {
   profile: ProfileState;
   action?: ReactNode;
   plan?: ReactNode;
+  /** The "Organizacija" / record detail panel, shown in the sidebar. */
+  record?: ReactNode;
 }) {
   const {
     text, user, company, companyMode, detailKind, profileType, formatFullDate, readOnly,
@@ -40,11 +42,12 @@ export function ProfileSummary({ profile, action, plan }: {
   if (!user) return null;
 
   return (
-    <aside className="order-2 min-w-0 space-y-3 xl:order-1 xl:col-span-4">
+    <aside className="order-2 min-w-0 space-y-3 xl:order-1 xl:col-span-3 xl:sticky xl:top-4 xl:self-start">
       {action}
       {plan && <div className="hidden xl:block">{plan}</div>}
       <Card
         className="shadow-none"
+        icon={CircleUserRound}
         title={readOnly ? profileType : text.personalSection}
         headerAction={<StatusBadge tone={user.is_active ? "ok" : "muted"} icon={ShieldCheck}>
           {user.is_active ? text.active : text.inactive}
@@ -72,14 +75,10 @@ export function ProfileSummary({ profile, action, plan }: {
         )}
       </Card>
       {!readOnly && companyMode && company && (
-        <Card className="shadow-none" contentClassName="p-4" title={
-          <span className="flex items-center gap-2">
-            {company.logo_url
-              ? <img className="size-8 shrink-0 rounded-md object-contain" src={company.logo_url} alt="" />
-              : <Building2 className="size-4 shrink-0 text-primary" />}
-            <span className="[overflow-wrap:anywhere]">{company.name || text.companyDetails}</span>
-          </span>
-        }>
+        <Card className="shadow-none" contentClassName="p-4"
+          icon={company.logo_url ? <img className="size-7 rounded-md object-contain" src={company.logo_url} alt="" /> : Building2}
+          title={<span className="[overflow-wrap:anywhere]">{company.name || text.companyDetails}</span>}
+        >
           <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
             <Detail icon={Mail} label={text.email} value={company.email || user.email} />
             <Detail icon={Phone} label={text.phone} value={company.phone} />
@@ -87,8 +86,10 @@ export function ProfileSummary({ profile, action, plan }: {
           </dl>
         </Card>
       )}
+      {record}
       {stats.length > 0 && <Card
         className="shadow-none"
+        icon={Activity}
         title={text.activity}
         headerAction={displayedReviewCount > 0 && (
           <StatusBadge tone="warn" icon={Star}>

@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import { Check, FileText, IdCard, type LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { Card } from '../ui/Card';
@@ -27,9 +28,9 @@ export function VerificationConditions({ title, hint, items, disabled }: {
               checked ? 'border-primary bg-primary/5' : 'border-slate-200 dark:border-slate-800',
             )}
           >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <IconTile className="size-8">
               <Icon className="size-4" />
-            </span>
+            </IconTile>
             <span className="min-w-0 flex-1">
               <span className="block text-xs font-bold text-slate-800 dark:text-white">{title}</span>
               {description && <span className="block text-[11px] text-slate-500 dark:text-slate-400">{description}</span>}

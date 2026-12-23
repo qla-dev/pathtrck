@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import { Truck } from 'lucide-react';
 import type { Language } from '../../types';
 import { ui } from '../../i18n';
@@ -28,7 +29,7 @@ export function FleetCapacitySlider({ vehicles, totals, lang }: {
   if (!vehicles.length) return null;
 
   return (
-    <ScrollableRow>
+    <ScrollableRow standalone>
       <div className="flex gap-2">
         {vehicles.map(vehicle => {
           const name = vehicle.plate || vehicle.systemName;
@@ -41,9 +42,9 @@ export function FleetCapacitySlider({ vehicles, totals, lang }: {
           return (
             <Card key={vehicle.id} className="h-12 w-52 shrink-0 snap-start rounded-xl shadow-none"
               contentClassName="flex h-full items-center gap-2 px-3 py-2">
-              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+              <IconTile className="size-7">
                 <Truck className="h-4 w-4" aria-hidden="true" />
-              </span>
+              </IconTile>
               <div className="min-w-0 flex-1 space-y-1.5">
                 <div className="flex min-w-0 items-center justify-between gap-2 leading-none" title={details}>
                   <span className="truncate text-xs font-bold text-slate-800 dark:text-slate-100" title={name}>{name}</span>

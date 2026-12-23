@@ -3,7 +3,7 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import Flatpickr from 'react-flatpickr';
 import type { Instance as FlatpickrInstance } from 'flatpickr/dist/types/instance';
-import { Check, LoaderCircle, RotateCcw, Upload } from 'lucide-react';
+import { Check, ClipboardCheck, Files, LoaderCircle, Pencil, RotateCcw, Truck, Upload } from 'lucide-react';
 
 import type { Language, Role } from '../../types';
 import { flatpickrI18n, ui } from '../../i18n';
@@ -11,6 +11,7 @@ import { datePlaceholder, formatDate } from '../../lib/dates';
 import { api } from '../../services/api';
 import { showError } from '../../lib/swal';
 import { checklistOwner } from '../../lib/shipmentChecklist';
+import { TableActionButton } from '../ui/TableActionButton';
 import { Button } from '../ui/Button';
 import { Notice } from '../ui/Notice';
 import { ShipmentChecklistTable } from './ShipmentChecklistTable';
@@ -334,8 +335,7 @@ const ShipmentOperationsEditor = ({ workspace, lang, role, onOpenDocuments, read
 
   // Tasks whose answer is a form rather than a single value are filled in their own dialog.
   const enterDataButton = (onClick: () => void) => (
-    <button type="button" disabled={busyKey !== null} onClick={onClick}
-      className={`${CONTROL_CLASS} cursor-pointer hover:border-primary`}>{lang === 'bs' ? 'Unesi podatke' : lang === 'de' ? 'Daten eingeben' : 'Enter data'}</button>
+    <TableActionButton icon={Pencil} disabled={busyKey !== null} onClick={onClick} label={lang === 'bs' ? 'Unesi podatke' : lang === 'de' ? 'Daten eingeben' : 'Enter data'} />
   );
 
   const completionButton = (item: Record<string, unknown>) => {
@@ -407,9 +407,9 @@ const ShipmentOperationsEditor = ({ workspace, lang, role, onOpenDocuments, read
     switch (taskKey) {
       case 'cargo_documents':
       case 'cargo_reconciliation':
-        return onOpenDocuments ? <Button size="sm" variant="outline" onClick={onOpenDocuments}>{ui(lang, 'shipmentDetails.documents', 'Documents')}</Button> : <span className="text-xs text-amber-600">{lang==='bs'?'Provjera komercijalne fakture i pakirne liste u transportnom nalogu':'Review commercial invoice and packing list in Transport orders'}</span>;
+        return onOpenDocuments ? <TableActionButton icon={Files} label={ui(lang, 'shipmentDetails.documents', 'Documents')} onClick={onOpenDocuments} /> : <span className="text-xs text-amber-600">{lang==='bs'?'Provjera komercijalne fakture i pakirne liste u transportnom nalogu':'Review commercial invoice and packing list in Transport orders'}</span>;
       case 'vehicle_return':
-        return onVehicleReturn && item.status !== 'completed' ? <button type="button" onClick={onVehicleReturn} className="font-bold text-primary">{lang === 'bs' ? 'Povratak vozila' : lang === 'de' ? 'Fahrzeugrückgabe' : 'Vehicle return'}</button> : null;
+        return onVehicleReturn && item.status !== 'completed' ? <TableActionButton icon={Truck} label={lang === 'bs' ? 'Povratak vozila' : lang === 'de' ? 'Fahrzeugrückgabe' : 'Vehicle return'} onClick={onVehicleReturn} /> : null;
       case 'confirm_storage_arrival':
         return valueField(item, 'datetime-local');
       case 'check_storage_documents':
@@ -433,7 +433,7 @@ const ShipmentOperationsEditor = ({ workspace, lang, role, onOpenDocuments, read
       case 'cmr_and_documents':
         return uploadField(taskKey, 'cmr');
       case 'proof_of_delivery':
-        return <button type="button" disabled={busyKey !== null || !canSubmitPod} onClick={() => setPodOpen(true)} className={`${CONTROL_CLASS} cursor-pointer hover:border-primary`}>{podCopy(lang).title}</button>;
+        return <TableActionButton icon={ClipboardCheck} label={podCopy(lang).title} disabled={busyKey !== null || !canSubmitPod} onClick={() => setPodOpen(true)} />;
       case 'security_and_customs_documents':
         return uploadField(taskKey, 'customs');
       case 'shipping_instructions':
@@ -448,8 +448,7 @@ const ShipmentOperationsEditor = ({ workspace, lang, role, onOpenDocuments, read
         return uploadField(taskKey, 'arrival_release');
       case 'shipping_line_and_agent':
       case 'airline_and_agent':
-        return <button type="button" disabled={busyKey !== null} onClick={() => setAgentModalOpen(taskKey)}
-          className={`${CONTROL_CLASS} cursor-pointer hover:border-primary`}>{lang === 'bs' ? 'Unesi podatke' : lang === 'de' ? 'Daten eingeben' : 'Enter data'}</button>;
+        return enterDataButton(() => setAgentModalOpen(taskKey));
       case 'vessel_and_voyage':
         return <ChecklistVesselSearch key={`${workspace.id}-${taskKey}`} lang={lang} value={String(item.action_value || '')} disabled={busyKey !== null}
           onSave={async (value) => {

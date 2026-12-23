@@ -52,9 +52,9 @@ export function VehicleDetailsDialog({
 
   return <Dialog fullscreen icon={Truck} title={vehicle.registration_number}
     subtitle={t('Pregled vozila')} closeLabel={t('Zatvori')} onClose={onClose}>
-    <div className="mx-auto grid max-w-[1800px] items-start gap-4 xl:grid-cols-12">
+    <div className="isolate mx-auto grid max-w-[1800px] items-start gap-4 xl:grid-cols-12">
       <Card className="min-w-0 shadow-none xl:col-span-8" contentClassName="p-0">
-        <Tabs value={tab} items={tabs} onChange={onTabChange} label={t('Pregled vozila')} />
+        <Tabs variant="pills" className="p-3 pb-0 sm:px-4" value={tab} items={tabs} onChange={onTabChange} label={t('Pregled vozila')} />
         <div role="tabpanel" aria-label={tabs.find(item => item.value === tab)?.label} className="space-y-3 p-3 sm:p-4">
           {tab === 'command' && <VehicleShowcase vehicle={vehicle} lang={lang} />}
           {tab === 'overview' && <>

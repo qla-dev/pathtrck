@@ -1,3 +1,4 @@
+import { IconTile } from "../../ui/IconTile";
 import { Star } from "lucide-react";
 import { Card } from "../../ui/Card";
 import { initials, value, type ProfileState } from "./useProfile";
@@ -6,10 +7,10 @@ export function ProfileReviews({ profile }: { profile: ProfileState }) {
   const { text, profileRating, displayedReviewCount, profileReviews, formatFullDate } = profile;
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="grid h-12 w-12 place-items-center rounded-xl bg-amber-50 text-amber-500 dark:bg-amber-500/10">
+      <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
+        <IconTile className="size-12 rounded-xl bg-amber-50 text-amber-500 dark:bg-amber-500/10">
           <Star className="h-6 w-6 fill-current" />
-        </div>
+        </IconTile>
         <div>
           <strong className="text-xl font-black">{Number.isFinite(profileRating) ? profileRating.toFixed(1) : "—"}</strong>
           <span className="ml-1 text-sm text-slate-500">/ 5</span>

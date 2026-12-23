@@ -7,7 +7,9 @@ import { cn } from '../../../lib/cn';
 // direction, so every such row in the app navigates the same way instead of relying purely on
 // drag/wheel scrolling. Buttons are absolutely positioned and pushed out past the row's own edge
 // (into the surrounding card's padding, toward its border) so they never sit on top of a pill.
-export const ScrollableRow = ({ children, className }: { children: ReactNode; className?: string }) => {
+export const ScrollableRow = ({ children, className, standalone = false }: {
+  children: ReactNode; className?: string; standalone?: boolean;
+}) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -57,6 +59,11 @@ export const ScrollableRow = ({ children, className }: { children: ReactNode; cl
     el.scrollTo({ left: target, behavior: 'smooth' });
   };
 
+  // Standalone sliders have no surrounding card padding for the arrows.
+  const arrowClass = cn(
+    'absolute top-1/2 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-md hover:border-primary hover:text-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',
+    standalone ? '-translate-y-1/2' : '-translate-y-[calc(50%+4px)]',
+  );
   return (
     <div className="relative">
       {canScrollLeft && (
@@ -64,14 +71,14 @@ export const ScrollableRow = ({ children, className }: { children: ReactNode; cl
           type="button"
           onClick={() => scrollByStep(-1)}
           aria-label="Scroll left"
-          className="absolute -left-[1.05rem] top-1/2 z-10 flex h-7 w-7 -translate-y-[calc(50%+4px)] cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-md hover:border-primary hover:text-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+          className={cn(arrowClass, standalone ? '-left-2' : '-left-[1.05rem]')}
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
       )}
       <div
         ref={scrollRef}
-        className={cn('overflow-x-auto [scroll-padding-inline:0.25rem] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden snap-x snap-mandatory', className)}
+        className={cn('overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden snap-x snap-mandatory', !standalone && '[scroll-padding-inline:0.25rem]', className)}
       >
         {children}
       </div>
@@ -80,7 +87,7 @@ export const ScrollableRow = ({ children, className }: { children: ReactNode; cl
           type="button"
           onClick={() => scrollByStep(1)}
           aria-label="Scroll right"
-          className="absolute -right-[1.05rem] top-1/2 z-10 flex h-7 w-7 -translate-y-[calc(50%+4px)] cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-md hover:border-primary hover:text-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+          className={cn(arrowClass, standalone ? '-right-2' : '-right-[1.05rem]')}
         >
           <ChevronRight className="h-4 w-4" />
         </button>

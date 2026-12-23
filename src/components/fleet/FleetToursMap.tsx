@@ -21,7 +21,7 @@ export function FleetToursMap({ rows, lang, onOpen }: {
     load.points?.length ? [{ tour, load, points: load.points as [number, number][] }] : [])), [rows]);
   const points = useMemo(() => routes.flatMap(route => route.points), [routes]);
 
-  if (!points.length) return <Notice tone="info">{t('Nema lokacija tereta za prikaz tura na mapi.')}</Notice>;
+  if (!points.length) return <Notice static tone="info">{t('Nema lokacija tereta za prikaz tura na mapi.')}</Notice>;
 
   return <MapContainer center={points[0]} zoom={7} className="isolate h-[60dvh] min-h-72 rounded-2xl">
     <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap contributors" />

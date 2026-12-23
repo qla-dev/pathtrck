@@ -1,9 +1,11 @@
+import { IconTile } from './IconTile';
 import { ReactNode } from 'react';
 import { LucideIcon } from 'lucide-react';
 
 import { cn } from '../../lib/cn';
 import { Card } from './Card';
 import { CompactCard } from './CompactCard';
+import { HorizontalScrollMenu } from './HorizontalScrollMenu';
 
 // The page header every screen opens with: a tinted title bar, an optional row of scope filters,
 // and an optional row of KPI tiles. It was factored out of the warehouse dashboard, which is where
@@ -149,9 +151,9 @@ export const PageHeader = ({
         <div className={cn('flex min-w-0 items-center gap-3', cover && 'flex-1 basis-64 sm:gap-4')}>
           {leading && <div className={cn('flex shrink-0 items-center gap-2', cover && 'relative -mt-10 self-start')}>{leading}</div>}
           {Icon && (
-            <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white', palette.icon)}>
+            <IconTile className={cn('size-9 rounded-xl text-white', palette.icon)}>
               <Icon className="h-4 w-4" />
-            </div>
+            </IconTile>
           )}
           <div className={cn('min-w-0', cover && 'pt-2')}>
             <h1 className={cn('font-black leading-tight text-slate-900 dark:text-white', cover ? 'text-xl [overflow-wrap:anywhere]' : 'truncate text-base')}>{title}</h1>
@@ -177,25 +179,34 @@ export const PageHeader = ({
       {cover ? <Card className="shadow-none" contentClassName="p-0">{cover}{heading}</Card> : heading}
 
       {((filters && filters.length > 1) || filtersAside) && (
-        <div className="flex min-w-0 items-center gap-2 overflow-x-auto">
-          {filters && filters.length > 1 && filters.map((filter) => (
-            <button
-              key={filter.id}
-              type="button"
-              aria-pressed={filter.id === activeFilter}
-              title={filter.label}
-              onClick={() => onFilterChange?.(filter.id)}
-              className={cn(
-                'max-w-[240px] shrink-0 cursor-pointer truncate rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors',
-                filter.id === activeFilter
-                  ? cn(palette.activeChip, 'text-white')
-                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',
-              )}
+        <div className="flex min-w-0 items-center gap-2">
+          {filters && filters.length > 1 && (
+            <HorizontalScrollMenu
+              ariaLabel={typeof title === 'string' ? title : 'Sections'}
+              activeTab={String(activeFilter ?? '')}
+              className="flex-1"
             >
-              {filter.label}{filter.count === undefined ? '' : ` (${filter.count})`}
-            </button>
-          ))}
-          {filtersAside && <div className="ml-auto flex shrink-0 items-center">{filtersAside}</div>}
+              {filters.map((filter) => (
+                <button
+                  key={filter.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={filter.id === activeFilter}
+                  title={filter.label}
+                  onClick={() => onFilterChange?.(filter.id)}
+                  className={cn(
+                    'max-w-[240px] shrink-0 cursor-pointer truncate rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors',
+                    filter.id === activeFilter
+                      ? cn(palette.activeChip, 'text-white')
+                      : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',
+                  )}
+                >
+                  {filter.label}{filter.count === undefined ? '' : ` (${filter.count})`}
+                </button>
+              ))}
+            </HorizontalScrollMenu>
+          )}
+          {filtersAside && <div className="flex shrink-0 items-center">{filtersAside}</div>}
         </div>
       )}
 

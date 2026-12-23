@@ -130,9 +130,9 @@ export function useCompanyTeam(lang: Language, pricingRefreshSignal: number, onU
   };
 
   const assign = async (member: Member | null, nextRole: string) => {
-    if (busy || !active?.can_manage_team || (member && !member.canManage)) return;
+    if (busy || !active?.can_manage_team || (member && !member.canManage)) return false;
     const selected = roles.items.find(item => item.name === nextRole);
-    if (!selected || !roleOptions.some(option => option.value === nextRole)) return;
+    if (!selected || !roleOptions.some(option => option.value === nextRole)) return false;
     setCreated(false);
     setError('');
     setBusy(true);
@@ -147,7 +147,7 @@ export function useCompanyTeam(lang: Language, pricingRefreshSignal: number, onU
         const address = email.trim();
         if (members.some(row => row.email.toLowerCase() === address.toLowerCase() && row.status !== 'expired')) {
           setError(t('duplicate'));
-          return;
+          return false;
         }
         await api.companyInvitations.create({ company_id: companyId, role_id, email: address });
         await invitations.refresh();
@@ -156,8 +156,10 @@ export function useCompanyTeam(lang: Language, pricingRefreshSignal: number, onU
         setCreated(true);
         setSection('members');
       }
+      return true;
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
+      return false;
     } finally {
       setBusy(false);
     }

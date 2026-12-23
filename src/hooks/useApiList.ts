@@ -3,7 +3,7 @@ import { ApiEnvelope } from '../services/api';
 
 type Request<T> = (params?: Record<string, string | number | boolean | undefined>) => Promise<ApiEnvelope<T[]>>;
 
-export const useApiList = <T extends Record<string, unknown>>(request: Request<T>, params: Record<string, string | number | boolean | undefined> = {}) => {
+export const useApiList = <T extends Record<string, unknown>>(request: Request<T> | null, params: Record<string, string | number | boolean | undefined> = {}) => {
   const [items, setItems] = useState<T[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -19,6 +19,11 @@ export const useApiList = <T extends Record<string, unknown>>(request: Request<T
   const pagesLoaded = useRef(1);
   useEffect(() => { pagesLoaded.current = 1; }, [serialized]);
   const refresh = useCallback(async () => {
+    if (!request) {
+      setItems([]); setTotal(0); setPage(1); setLastPage(1); setLoading(false); setError('');
+      pagesLoaded.current = 1;
+      return;
+    }
     setLoading(true); setError('');
     const loaded = Math.max(1, pagesLoaded.current);
     try {
@@ -36,7 +41,7 @@ export const useApiList = <T extends Record<string, unknown>>(request: Request<T
     finally { setLoading(false); }
   }, [pageKey, pageSize, request, serialized]);
   const loadMore = useCallback(async () => {
-    if (loading || loadingMore || page >= lastPage) return;
+    if (!request || loading || loadingMore || page >= lastPage) return;
     setLoadingMore(true); setError('');
     try {
       const nextPage = page + 1;

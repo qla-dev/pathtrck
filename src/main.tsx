@@ -1,6 +1,7 @@
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import { LenaCallProvider } from './lib/useLenaCall';
+import { Toaster } from './components/ui/Toaster';
 import 'flatpickr/dist/flatpickr.min.css';
 import { api } from './services/api';
 import { installLenaCatalog } from './lib/lenaCatalog';
@@ -67,7 +68,7 @@ if (window.location.protocol === 'file:') {
       // Option imports are evaluated only after the server-owned catalog is installed.
       const { default: App } = await import('./App.tsx');
       // Above App, so a live call survives every navigation App can perform.
-      root.render(<StrictMode><LenaCallProvider><App /></LenaCallProvider></StrictMode>);
+      root.render(<StrictMode><LenaCallProvider><App /><Toaster /></LenaCallProvider></StrictMode>);
     } catch {
       root.render(<BootScreen onRetry={() => void start()} />);
     }

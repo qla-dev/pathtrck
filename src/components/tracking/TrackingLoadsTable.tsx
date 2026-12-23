@@ -1,9 +1,9 @@
 import type { Language, Package } from '../../types';
 import { trPackageStatus, ui } from '../../i18n';
 import { formatDate } from '../../lib/dates';
-import { Card } from '../ui/Card';
+import { TrackingTable } from './TrackingResults';
 import { TableText } from '../ui/DataTable';
-import { RecordTable, type RecordColumn } from '../ui/RecordTable';
+import type { RecordColumn } from '../ui/RecordTable';
 import { StatusBadge } from '../ui/StatusBadge';
 import { TrackingLocation } from './TrackingLocation';
 
@@ -31,8 +31,7 @@ export function TrackingLoadsTable({ lang, rows, loading, onOpen }: {
         <TableText className="min-w-0">{trPackageStatus(lang, row.status)}</TableText>
       </StatusBadge> },
   ];
-  return <Card className="mt-3 shadow-none" contentClassName="p-0">
-    <RecordTable stickyHeader columns={columns} rows={rows} loading={loading} minWidth="min-w-[1008px] table-fixed [&_th]:truncate"
-      empty={t('tracking.noPackagesFound', 'No tracking items found for this filter.')} onRowClick={row => onOpen(row.id)} />
-  </Card>;
+  return <TrackingTable columns={columns} rows={rows} loading={loading}
+    minWidth="min-w-[1008px] table-fixed [&_th]:truncate"
+    empty={t('tracking.noPackagesFound', 'No tracking items found for this filter.')} onOpen={row => onOpen(row.id)} />;
 }

@@ -91,7 +91,7 @@ export const WarehousesView = ({ lang, role }: { lang: Language; role: Role }) =
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={u('warehouses.search', 'Search warehouses...')} className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
         </div>
         <div className="mt-3 overflow-x-auto">
-          <DataTable className="min-w-[640px] text-sm">
+          <DataTable stickyActions className="min-w-[640px] text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500 dark:border-slate-800">
                 <th className="py-2 pr-3">{u('warehouses.colName', 'Warehouse')}</th>

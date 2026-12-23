@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import { useRef, useState, type DragEvent } from 'react';
 import { motion } from 'motion/react';
 import { AlertTriangle, Check, Loader2, RotateCcw, Sparkles, UploadCloud, X } from 'lucide-react';
@@ -124,11 +125,11 @@ export const DocumentDropzone = ({ open, onClose, onApply }: DocumentDropzonePro
       animate={{ opacity: 1 }}
       transition={{ duration: 0.2, ease: 'easeOut' }}
     >
-      <div className="flex items-center justify-between p-5 sm:p-6">
+      <div className="flex items-center justify-between border-b border-white/15 p-5 sm:p-6">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/15">
+          <IconTile className="size-11 rounded-2xl bg-primary/15">
             <Sparkles className="h-5 w-5 text-primary" />
-          </div>
+          </IconTile>
           <div>
             <h3 className="text-lg font-black text-white">Fill up with AI</h3>
             <p className="text-xs text-white/60">

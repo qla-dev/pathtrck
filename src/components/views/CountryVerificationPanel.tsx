@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import { BriefcaseBusiness, Globe2, History, Link2, Loader2, Route, Send, ShieldCheck } from 'lucide-react';
+import { ui } from '../../i18n';
 import { Label, SelectField, TextField } from '../modals/AddWarehouseModal/fields';
 import { Button } from '../ui/Button';
+import { Dialog } from '../ui/Dialog';
 import { Notice } from '../ui/Notice';
 import { StatusBadge } from '../ui/StatusBadge';
 import { VerificationConditions } from '../verification/VerificationConditions';
 import { VerificationDocument } from '../verification/VerificationDocument';
 import { VerificationHistory } from '../verification/VerificationHistory';
 import { VerificationProgress } from '../verification/VerificationProgress';
+import { verificationCopy } from '../verification/copy';
 import { useCompanyVerification, type CompanyVerificationProps } from '../verification/useCompanyVerification';
 
 export function CountryVerificationPanel(props: CompanyVerificationProps) {
@@ -19,7 +22,7 @@ export function CountryVerificationPanel(props: CompanyVerificationProps) {
   } = model;
   const [showHistory, setShowHistory] = useState(false);
   if (!profile) return error ? (
-    <Notice tone="bad">{error} <Button variant="outline" size="sm" onClick={retry}>{t('error')}</Button></Notice>
+    <><Notice tone="bad">{error}</Notice> <Button variant="outline" size="sm" onClick={retry}>{t('error')}</Button></>
   ) : <Loader2 className="mx-auto my-10 size-5 animate-spin text-primary" />;
 
   const { countries, activities } = profile.rules;
@@ -113,5 +116,19 @@ export function CountryVerificationPanel(props: CompanyVerificationProps) {
       )}
       {showHistory && <VerificationHistory model={model} close={() => setShowHistory(false)} />}
     </section>
+  );
+}
+
+/** Company verification, always presented in its own modal (no in-page tab). */
+export function CompanyVerificationModal({ open, onClose, ...props }: CompanyVerificationProps & {
+  open: boolean; onClose: () => void;
+}) {
+  if (!open) return null;
+  const t = verificationCopy(props.lang);
+  return (
+    <Dialog fullscreen icon={ShieldCheck} onClose={onClose} closeLabel={t('close')}
+      title={t('company')} subtitle={ui(props.lang, 'companyVerification.subtitle', 'Submit your company documents.')}>
+      <CountryVerificationPanel {...props} />
+    </Dialog>
   );
 }

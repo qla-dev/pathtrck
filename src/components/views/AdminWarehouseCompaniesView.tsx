@@ -6,7 +6,6 @@ import {
   BadgeCheck,
   Ban,
   Clock3,
-  Eye,
   Loader2,
   Mail,
   Star,
@@ -24,7 +23,7 @@ import { Card } from "../ui/Card";
 import { ProfileModal } from "./ProfileModal";
 import { ServerDataTable, type ServerDataTableColumn } from "../ui/ServerDataTable";
 import { IconSelect } from "../ui/IconSelect";
-import { AdminSubscriptionButton, AdminSubscriptionModal, LenaTokenCount, type AdminSubscriptionTarget } from "./AdminSubscriptionModal";
+import { AdminProfileActions, AdminSubscriptionModal, LenaTokenCount, type AdminSubscriptionTarget } from "./AdminSubscriptionModal";
 
 const initial = {
   company_name: "",
@@ -133,7 +132,23 @@ export const AdminWarehouseCompaniesView = ({
     { key: "rating", header: "Rating", render: (row) => <span className="inline-flex items-center gap-1 font-bold"><Star className="h-4 w-4 fill-amber-400 text-amber-400" />{Number(row.rating || row.average_rating || 0).toFixed(1)}</span>, exportValue: (row) => Number(row.rating || row.average_rating || 0).toFixed(1) },
     ...(canManageSubscriptions ? [{ key: "lena_ai", header: "LenaAI", render: (row) => { const owner = (row.owner || {}) as Record<string, unknown>; return <LenaTokenCount subscription={(owner.subscription || null) as UserSubscription | null} />; }, exportValue: (row) => { const owner = (row.owner || {}) as Record<string, unknown>; return Number(((owner.subscription || null) as UserSubscription | null)?.remaining_tokens || 0); } } satisfies ServerDataTableColumn<Record<string, unknown>>] : []),
     { key: "status", header: "Status", render: (row) => { const status = String(row.status || "pending") as WarehouseStatus; const saving = statusSavingId === String(row.id); return <div className="relative w-40">{saving && <Loader2 className="pointer-events-none absolute left-3 top-1/2 z-10 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-primary" />}<IconSelect value={status} disabled={saving} onChange={(next) => void updateStatus(row, next as WarehouseStatus)} placeholder="Status" ariaLabel={`Change status for ${String(row.name || "warehouse")}`} icon={Clock3} className={saving ? "[&_button]:pl-9" : undefined} options={[{ value: "pending", label: "Pending", icon: Clock3 }, { value: "verified", label: "Verified", icon: BadgeCheck }, { value: "suspended", label: "Suspended", icon: Ban }]} /></div>; } },
-    { key: "actions", header: u('Action', 'Action'), className: "text-right", exportable: false, render: (row) => { const owner = (row.owner || {}) as Record<string, unknown>; const userId = Number(row.owner_user_id || owner.id || 0); return <div className="flex items-center justify-end gap-2">{canManageSubscriptions && <AdminSubscriptionButton disabled={!userId} ariaLabel={userId ? `${u('adminSubscription.open', 'Edit subscription')}: ${String(row.name || '')}` : u('adminSubscription.noAccount', 'No user account available')} onClick={() => userId && setSubscriptionTarget({ userId, name: String(row.name || owner.name || ''), subscription: (owner.subscription || null) as UserSubscription | null })} />}<button type="button" aria-label="Open warehouse profile" onClick={() => setSelected(row)} className="cursor-pointer rounded-lg bg-slate-100 p-2 transition hover:text-primary dark:bg-slate-800"><Eye className="h-4 w-4" /></button></div>; } },
+    { key: "actions", header: u('Action', 'Action'), className: "text-right", exportable: false,
+      render: (row) => {
+        const owner = (row.owner || {}) as Record<string, unknown>;
+        return (
+          <AdminProfileActions
+            lang={lang}
+            target={{
+              userId: Number(row.owner_user_id || owner.id || 0),
+              name: String(row.name || owner.name || ''),
+              subscription: (owner.subscription || null) as UserSubscription | null,
+            }}
+            onSubscription={canManageSubscriptions ? setSubscriptionTarget : undefined}
+            onProfile={() => setSelected(row)}
+          />
+        );
+      },
+    },
   ], [canManageSubscriptions, statusSavingId, lang]);
 
   const save = async () => {

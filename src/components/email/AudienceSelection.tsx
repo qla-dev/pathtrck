@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
@@ -74,9 +75,9 @@ export const AudienceSelection = ({
           >
             <header className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-primary/10 via-cyan-500/5 to-transparent px-6 py-5 dark:border-slate-800">
               <div className="flex items-center gap-3">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary text-white shadow-lg shadow-primary/20">
+                <IconTile className="size-11 rounded-2xl bg-primary text-white shadow-lg shadow-primary/20">
                   <Users className="h-5 w-5" />
-                </span>
+                </IconTile>
                 <div>
                   <h2 id="audience-selection-title" className="text-lg font-black text-slate-900 dark:text-white">Audience selection</h2>
                   <p className="text-sm text-slate-500">Review recipients and test the campaign before preparing it.</p>

@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import { Plus, Circle, Loader2, Search, Sparkles, Trash2, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -142,9 +143,9 @@ export const ChatSidebar = ({
       </div>
     ) : conversations.length === 0 ? (
       <div className="flex flex-1 min-h-0 flex-col items-center justify-center gap-3 px-6 text-center">
-        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+        <IconTile className="size-14 rounded-2xl">
           <Sparkles className="h-7 w-7" />
-        </span>
+        </IconTile>
         {emptyStateTitle && <p className="text-sm font-bold text-slate-900 dark:text-white">{emptyStateTitle}</p>}
         {emptyStateDescription && <p className="max-w-[220px] text-xs text-slate-400 dark:text-slate-500">{emptyStateDescription}</p>}
         {emptyStateActionLabel && onEmptyStateAction && (

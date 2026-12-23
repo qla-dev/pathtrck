@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import { lenaText } from '../../lib/lenaCatalog';
 import { useEffect, useMemo, useState } from 'react';
 import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet';
@@ -28,7 +29,7 @@ export const LenaLocationChoiceCard = ({ lang, kind, onSelect }: { lang: Languag
     <>
       <div className="flex w-full items-center justify-between gap-4 rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/10 to-white p-4 shadow-sm dark:to-slate-900">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-white"><MapPinned className="h-5 w-5" /></span>
+          <IconTile className="size-11 rounded-xl bg-primary text-white"><MapPinned className="h-5 w-5" /></IconTile>
           <div className="min-w-0">
             <p className="text-sm font-black text-slate-900 dark:text-white">{title}</p>
             <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-300">{description}</p>
@@ -62,7 +63,7 @@ export const LenaLoadStatusCard = ({ lang, load }: { lang: Language; load: Recor
   return (
     <div className="flex w-full max-w-xl items-center justify-between gap-4 rounded-2xl border border-primary/25 bg-white p-4 shadow-sm dark:bg-slate-900">
       <div className="flex min-w-0 items-center gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Activity className="h-5 w-5" /></span>
+        <IconTile className="size-11 rounded-xl"><Activity className="h-5 w-5" /></IconTile>
         <div className="min-w-0">
           <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{u('Current load status', '')}</p>
           <p className="mt-0.5 truncate text-sm font-black text-slate-900 dark:text-white">{String(load.title || load.booking_reference || `#${load.id}`)}</p>
@@ -110,7 +111,7 @@ export const LenaLoadDetailsCard = ({ lang, load, onOpen }: LenaLoadDetailsCardP
     <div className="w-full max-w-xl overflow-hidden rounded-2xl border border-primary/25 bg-primary/[0.035] shadow-sm">
       <div className="flex items-center justify-between gap-3 border-b border-primary/10 px-4 py-3">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-white"><Truck className="h-4 w-4" /></span>
+          <IconTile className="size-9 rounded-xl bg-primary text-white"><Truck className="h-4 w-4" /></IconTile>
           <div className="min-w-0">
             <p className="truncate text-sm font-black text-slate-900 dark:text-white">{String(load.title || u('Load details', ''))}</p>
             <p className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-400"><Hash className="h-3 w-3" />{String(load.booking_reference || `#${load.id}`)}</p>
@@ -258,7 +259,7 @@ export const LenaLoadMapCard = ({ lang, load }: { lang: Language; load: Record<s
   return (
     <div className="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
       <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-white"><MapPin className="h-4 w-4" /></span>
+        <IconTile className="size-9 rounded-xl bg-primary text-white"><MapPin className="h-4 w-4" /></IconTile>
         <div className="min-w-0">
           <p className="text-[10px] font-black uppercase tracking-wider text-primary">
             {mapPoint?.isCurrentPosition ? lastLocationLabel : pickupLocationLabel}
@@ -299,7 +300,7 @@ export const LenaBookingCard = ({ lang, load, onBook }: { lang: Language; load?:
   return (
     <div className="flex w-full max-w-xl items-center justify-between gap-4 rounded-2xl border border-emerald-300/60 bg-emerald-50 p-4 dark:border-emerald-500/25 dark:bg-emerald-500/10">
       <div className="flex min-w-0 items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-white"><PackageCheck className="h-5 w-5" /></span>
+        <IconTile className="size-10 rounded-xl bg-emerald-500 text-white"><PackageCheck className="h-5 w-5" /></IconTile>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <p className="text-sm font-black text-slate-900 dark:text-white">{u('Direct booking', '')}</p>

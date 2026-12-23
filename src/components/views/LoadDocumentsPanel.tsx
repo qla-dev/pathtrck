@@ -1,12 +1,14 @@
+import { formSubtitle } from '../../lib/formSubtitles';
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { ChangeEvent, DragEvent, useMemo, useRef, useState } from 'react';
-import { Archive, Camera, Download, FileText, Search, Trash2, Upload } from 'lucide-react';
+import { Archive, Camera, FileText, Search, Upload } from 'lucide-react';
 
 import { ui } from '../../i18n';
 import { cn } from '../../lib/cn';
 import { Language } from '../../types';
 import { api, type CustomsDocument } from '../../services/api';
 import { Card } from '../ui/Card';
+import { DocumentTableActions } from './DocumentTableActions';
 import { DataTable } from '../ui/DataTable';
 import { DOCUMENT_TYPES, documentTypeLabel, documentTypeTone } from './documentTypes';
 import { CustomsDocumentList } from '../load/CustomsDocumentList';
@@ -124,12 +126,11 @@ export const DocumentUploadCard = ({
   };
 
   return (
-      <Card className="shadow-none" contentClassName="p-3.5">
+      <Card subtitle={formSubtitle(lang, 'upload')} className="shadow-none" contentClassName="p-3.5" icon={Upload} title={u('documents.uploadNew', 'Upload new document')}>
         <div className="flex flex-col gap-3">
           {/* The drop zone stretches to whatever height the fields beside it need, so the row has
               no dead space under it. */}
           <div className="flex flex-col">
-            <p className={labelClass}>{u('documents.uploadNew', 'Upload new document')}</p>
             <div
               onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
               onDragLeave={() => setDragging(false)}
@@ -298,7 +299,7 @@ export const LoadDocumentsPanel = ({
         )}
 
         <div className="mt-2.5 overflow-x-auto">
-          <DataTable className="min-w-[680px] text-[13px]">
+          <DataTable stickyActions className="min-w-[680px] text-[13px]">
             <thead>
               <tr className="border-b border-slate-100 text-[10px] font-black uppercase tracking-wider text-slate-400 dark:border-slate-800">
                 <th className="pb-1.5 pr-3">{u('documents.column.name', 'Document name')}</th>
@@ -341,25 +342,12 @@ export const LoadDocumentsPanel = ({
                   </td>
                   <td className="py-1.5 pr-3 text-slate-600 dark:text-slate-300">{document.uploadedBy}</td>
                   <td className="py-1.5 pr-3 text-[11px] text-slate-500">{document.uploadedAt}</td>
-                  <td className="py-1.5">
-                    <span className="flex items-center justify-end gap-0.5">
-                      <button
-                        type="button"
-                        title={u('documents.download', 'Download')}
-                        onClick={() => void api.documents.open(document.id, document.name, false)}
-                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-primary dark:hover:bg-slate-800"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        title={u('common.delete', 'Delete')}
-                        onClick={() => void remove(document.id)}
-                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-red-500 dark:hover:bg-slate-800"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </span>
+                  <td className="py-1.5 text-right">
+                    <DocumentTableActions
+                      lang={lang}
+                      onDownload={() => void api.documents.open(document.id, document.name, false)}
+                      onDelete={() => void remove(document.id)}
+                    />
                   </td>
                 </tr>
               ))}

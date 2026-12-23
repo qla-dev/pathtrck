@@ -1,12 +1,14 @@
+import { IconTile } from '../ui/IconTile';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { CalendarDays, CreditCard, Loader2, PackageCheck, Save, Sparkles, X } from 'lucide-react';
+import { CalendarDays, CreditCard, Eye, Loader2, PackageCheck, Save, Sparkles, X } from 'lucide-react';
 import Flatpickr from 'react-flatpickr';
 
 import { api } from '../../services/api';
 import { flatpickrI18n, ui } from '../../i18n';
 import { fromFlatpickrDateTime, toFlatpickrDateTime } from '../../lib/offerBid';
 import type { Language, UserSubscription } from '../../types';
+import { TableActionButton } from '../ui/TableActionButton';
 import { Button } from '../ui/Button';
 
 export type AdminSubscriptionTarget = {
@@ -28,26 +30,30 @@ export const LenaTokenCount = ({ subscription }: { subscription?: UserSubscripti
   </span>
 );
 
-export const AdminSubscriptionButton = ({
-  disabled,
-  ariaLabel,
-  onClick,
-}: {
-  disabled?: boolean;
-  ariaLabel: string;
-  onClick: () => void;
-}) => (
-  <button
-    type="button"
-    disabled={disabled}
-    title={disabled ? ariaLabel : undefined}
-    aria-label={ariaLabel}
-    onClick={onClick}
-    className="inline-flex cursor-pointer items-center rounded-lg bg-slate-100 p-2 transition hover:text-primary disabled:cursor-not-allowed disabled:opacity-40 dark:bg-slate-800"
-  >
-    <CreditCard className="h-4 w-4" />
-  </button>
-);
+export function AdminProfileActions({ lang, target, onSubscription, onProfile }: {
+  lang: Language;
+  target: AdminSubscriptionTarget;
+  onSubscription?: (target: AdminSubscriptionTarget) => void;
+  onProfile: () => void;
+}) {
+  const subscription = ui(lang, 'tableAction.subscription', 'Subscription');
+  const profile = ui(lang, 'tableAction.profile', 'Profile');
+  return (
+    <div className="flex items-center justify-end gap-2">
+      {onSubscription && (
+        <TableActionButton
+          icon={CreditCard}
+          label={subscription}
+          disabled={!target.userId}
+          title={target.userId ? ui(lang, 'adminSubscription.open', 'Edit subscription') : ui(lang, 'adminSubscription.noAccount', 'No user account available')}
+          aria-label={`${subscription} ${target.name}`}
+          onClick={() => onSubscription(target)}
+        />
+      )}
+      <TableActionButton icon={Eye} label={profile} aria-label={`${profile} ${target.name}`} onClick={onProfile} />
+    </div>
+  );
+}
 
 export const AdminSubscriptionModal = ({
   open,
@@ -143,9 +149,9 @@ export const AdminSubscriptionModal = ({
           >
             <header className="flex items-center justify-between gap-4 border-b border-slate-200 px-6 py-5 dark:border-slate-800">
               <div className="flex min-w-0 items-center gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                <IconTile className="size-11 rounded-2xl">
                   <CreditCard className="h-5 w-5" />
-                </span>
+                </IconTile>
                 <div className="min-w-0">
                   <h2 id="admin-subscription-title" className="truncate text-lg font-black text-slate-950 dark:text-white">
                     {u('adminSubscription.title', 'Edit user subscription')}

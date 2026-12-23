@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import { HeaderButton } from '../ui/HeaderButton';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
@@ -194,7 +195,7 @@ export const AircraftView = ({ lang }: { lang: Language }) => {
         <div className="pointer-events-auto mx-auto max-w-6xl overflow-hidden rounded-2xl border border-white/60 bg-white/85 shadow-xl backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/85">
           <div className="flex flex-wrap items-center gap-3 p-3">
             <div className="flex min-w-56 flex-1 items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-white"><Plane className="h-5 w-5" /></span>
+              <IconTile className="size-10 rounded-xl bg-primary text-white"><Plane className="h-5 w-5" /></IconTile>
               <div className="min-w-0">
                 <p className="font-black text-slate-900 dark:text-white">{u('aircraft.title', 'Live aircraft')}</p>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{selected ? 1 : 0} {u('aircraft.inView', 'aircraft in view')}</p>
@@ -205,7 +206,6 @@ export const AircraftView = ({ lang }: { lang: Language }) => {
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={u('aircraft.search', 'Callsign, registration, type or hex...')} className="h-9 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-xs outline-none focus:border-primary dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
             </div>
-            <HeaderButton onClick={() => void loadAircraft()} title={u('aircraft.refresh', 'Refresh')} variant="outline" iconOnly aria-label={u('aircraft.refresh', 'Refresh')}><RefreshCw className="h-4 w-4" /></HeaderButton>
             <HeaderButton onClick={() => void toggleFullscreen()} title={isFullscreen ? u('map.exitFullscreen', 'Exit fullscreen') : u('map.fullscreen', 'Fullscreen')} aria-label={isFullscreen ? u('map.exitFullscreen', 'Exit fullscreen') : u('map.fullscreen', 'Fullscreen')} variant="outline" iconOnly>{isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</HeaderButton>
           </div>
 

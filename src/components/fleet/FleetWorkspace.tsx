@@ -1,12 +1,15 @@
+import { formSubtitle } from '../../lib/formSubtitles';
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { useEffect, useState } from 'react';
-import { Building2 } from 'lucide-react';
+import { Building2, Pencil } from 'lucide-react';
 import type { Language } from '../../types';
 import { api } from '../../services/api';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
-import { DataTable } from '../ui/DataTable';
+import { TableActionButton } from '../ui/TableActionButton';
+import { RecordTable } from '../ui/RecordTable';
 import { Dialog } from '../ui/Dialog';
+import { InlineLoading } from '../ui/InlineDataState';
 import { Notice } from '../ui/Notice';
 import { RegisterVehicleModal } from '../modals/RegisterVehicleModal';
 import { VehicleReturnModal } from '../tracking/VehicleReturnModal';
@@ -28,6 +31,8 @@ type FleetWorkspaceProps = {
   depot: string;
   initialVehicle?: number;
   initialDamage?: number;
+  initialAction?: 'depot' | 'handover';
+  onActionConsumed?: () => void;
   detailTarget: { id: number; tab: string } | null;
   onOpenVehicle: (id: number, tab: string) => void;
   onCloseVehicle: () => void;
@@ -37,7 +42,7 @@ type FleetWorkspaceProps = {
 
 // Operations and vehicle detail live inside FleetView, which owns the page and vehicle list.
 export function FleetWorkspace({
-  lang, scope, section, depot, initialVehicle, initialDamage, detailTarget,
+  lang, scope, section, depot, initialVehicle, initialDamage, initialAction, onActionConsumed, detailTarget,
   onOpenVehicle, onCloseVehicle, onOpenLog, onChanged,
 }: FleetWorkspaceProps) {
   const t = fleetCopy(lang);
@@ -54,19 +59,21 @@ export function FleetWorkspace({
   const [serviceDraft, setServiceDraft] = useState<FleetRow | null>(null);
   const vehicle = detailTarget && detail?.vehicle?.id === detailTarget.id ? detail.vehicle : null;
 
+  const vehicleEdit = statusDraft ?? depotDraft;
   useFormRecovery({
-    module: 'vehicles', formKey: 'status-depot', recordKey: 'new', companyId: company || undefined,
-    submitPaths: [`^/fleet-operations/${company}/(?:vehicle-status|vehicle-depot)/[^/]+$`],
+    module: 'vehicles', formKey: 'status-depot', companyId: company || undefined,
+    recordKey: vehicleEdit ? `${statusDraft ? 'status' : 'depot'}-${vehicleEdit.id}` : undefined,
+    submitPaths: [`^/fleet-operations/${company}/${statusDraft ? 'vehicles' : 'vehicle-depots'}/${vehicleEdit?.id}$`],
   }, { statusDraft, depotDraft }, recovered => {
-    setStatusDraft(previous => restoreFormValue(previous, recovered.statusDraft));
-    setDepotDraft(previous => restoreFormValue(previous, recovered.depotDraft));
-  }, { active: !!statusDraft || !!depotDraft, scopeReady: !!company && !!context });
+    if (statusDraft) setStatusDraft(previous => restoreVehicleDraft(previous, recovered.statusDraft));
+    if (depotDraft) setDepotDraft(previous => restoreVehicleDraft(previous, recovered.depotDraft));
+  }, { active: !!vehicleEdit, scopeReady: !!company && !!context });
 
   useFormRecovery({
     module: 'maintenance', formKey: 'FleetWorkspace', recordKey: String(serviceDraft?.id || 'new'),
-    companyId: company || undefined, submitPaths: [`^/fleet-operations/${company}/vehicle-service/[^/]+$`],
+    companyId: company || undefined, submitPaths: [`^/fleet-operations/${company}/vehicle-service/${serviceDraft?.id}$`],
   }, { serviceDraft }, recovered => {
-    setServiceDraft(previous => restoreFormValue(previous, recovered.serviceDraft));
+    setServiceDraft(previous => restoreVehicleDraft(previous, recovered.serviceDraft));
   }, { active: !!serviceDraft, scopeReady: !!company && !!context });
 
   const detailId = detailTarget?.id;
@@ -123,7 +130,7 @@ export function FleetWorkspace({
     <div className="space-y-3">
       {scope.error && <Notice tone="bad">{scope.error}</Notice>}
       {section && !company && !scope.error && <Notice>{t('Nema pristupa floti.')}</Notice>}
-      {section && company > 0 && !context && !scope.error && <Notice>{t('Učitavanje…')}</Notice>}
+      {section && company > 0 && !context && !scope.error && <InlineLoading label={t('Učitavanje…')} />}
       {section && context && !canAccessSection && <Notice>{t('Nema pristupa floti.')}</Notice>}
       {context && canAccessSection && (section === 'handovers' || section === 'damages') && (
         <FleetOperationsPanel
@@ -134,6 +141,8 @@ export function FleetWorkspace({
           suppliedDepot={depot}
           initialVehicle={initialVehicle}
           initialDamage={initialDamage}
+          autoHandover={section === 'handovers' && initialAction === 'handover'}
+          onAutoHandoverConsumed={onActionConsumed}
           onChanged={onChanged}
         />
       )}
@@ -141,10 +150,11 @@ export function FleetWorkspace({
         <FleetWorkflowAlerts key={depot} company={company} depot={depot} lang={lang} onOpen={id => onOpenVehicle(id, 'workflow')} />
       )}
       {section === 'depots' && context && can('depots') && (
-        <DepotSettings lang={lang} company={company} context={context} onChanged={scope.refresh} />
+        <DepotSettings lang={lang} company={company} context={context} onChanged={scope.refresh}
+          openCreate={initialAction === 'depot'} onOpenConsumed={onActionConsumed} />
       )}
       {detailTarget && detailError && (
-        <Dialog title={t('Pregled')} closeLabel={t('Zatvori')} onClose={onCloseVehicle}>
+        <Dialog subtitle={t('Vozila')} title={t('Pregled')} closeLabel={t('Zatvori')} onClose={onCloseVehicle}>
           <Notice tone="bad">{detailError}</Notice>
         </Dialog>
       )}
@@ -175,22 +185,57 @@ export function FleetWorkspace({
           onChangeVehicle={() => { setHandover(null); setSelectVehicle(true); }}
           onCompleted={() => { setHandover(null); void run(async () => {}); }} />
       )}
-  {serviceDraft&&<Dialog title={t('Uredi servis')} closeLabel={t('Zatvori')} onClose={()=>setServiceDraft(null)} closeDisabled={busy} footer={<Button disabled={busy||!serviceDraft.reason.trim()} onClick={()=>void run(async()=>{await api.fleetOperations.send(company,`vehicle-service/${serviceDraft.id}`,serviceDraft,'PATCH');setServiceDraft(null);if(vehicle)await refreshDetail(vehicle.id);})}>{t('Sačuvaj')}</Button>}><div className="space-y-3">{scope.error&&<Notice tone="bad">{scope.error}</Notice>}<label className="grid gap-1 text-sm">{t('Sljedeći servis')}<input className={field} value={serviceDraft.next_service} onChange={e=>setServiceDraft({...serviceDraft,next_service:e.target.value})}/></label><textarea className={field} placeholder={t('Razlog promjene')} value={serviceDraft.reason} onChange={e=>setServiceDraft({...serviceDraft,reason:e.target.value})}/></div></Dialog>}
-  {statusDraft&&<Dialog title={t('Promjena statusa')} closeLabel={t('Zatvori')} onClose={()=>setStatusDraft(null)} closeDisabled={busy} footer={<Button disabled={busy||!statusDraft.reason.trim()} onClick={()=>void run(async()=>{await api.fleetOperations.send(company,`vehicles/${statusDraft.id}`,{status:statusDraft.status,dispatch_blocked:!!statusDraft.dispatch_blocked,reason:statusDraft.reason},'PATCH');setStatusDraft(null);if(vehicle)await refreshDetail(vehicle.id);})}>{t('Sačuvaj')}</Button>}><div className="space-y-3">{scope.error&&<Notice tone="bad">{scope.error}</Notice>}<select className={field} value={statusDraft.status} onChange={e=>setStatusDraft({...statusDraft,status:e.target.value})}>{states.filter(s=>context?.role==='workshop'?['maintenance','depot'].includes(s):s!=='returned').map(s=><option key={s} value={s}>{t(statusKey[s]||s)}</option>)}</select><label className="flex gap-2 text-sm"><input type="checkbox" disabled={context?.role==='workshop'} checked={!!statusDraft.dispatch_blocked} onChange={e=>setStatusDraft({...statusDraft,dispatch_blocked:e.target.checked})}/>{t('Blokiraj vozilo za vožnju')}</label><textarea className={field} placeholder={t('Razlog promjene')} value={statusDraft.reason} onChange={e=>setStatusDraft({...statusDraft,reason:e.target.value})}/><p className="text-xs text-slate-500">{t('Za povrat rentanog vozila koristi primopredaju.')}</p></div></Dialog>}
-  {depotDraft&&<Dialog title={t('Dodjela depoa')} closeLabel={t('Zatvori')} onClose={()=>setDepotDraft(null)} closeDisabled={busy} footer={<Button disabled={busy||!depotDraft.reason.trim()} onClick={()=>void run(async()=>{await api.fleetOperations.send(company,`vehicle-depots/${depotDraft.id}`,{home_depot_id:depotDraft.home_depot_id||null,depot_id:depotDraft.depot_id||null,reason:depotDraft.reason},'PATCH');setDepotDraft(null);if(vehicle)await refreshDetail(vehicle.id);})}>{t('Sačuvaj')}</Button>}><div className="space-y-3">{scope.error&&<Notice tone="bad">{scope.error}</Notice>}{['home_depot_id','depot_id'].map(key=><label className="grid gap-1 text-sm" key={key}>{t(key==='home_depot_id'?'Matični depo':'Trenutni depo')}<select className={field} value={depotDraft[key]||''} onChange={e=>setDepotDraft({...depotDraft,[key]:Number(e.target.value)||null})}><option value="">{t('Nerazvrstano')}</option>{context?.depot_records?.filter((d:FleetRow)=>d.active).map((d:FleetRow)=><option key={d.id} value={d.id}>{d.code} · {d.name}</option>)}</select></label>)}<textarea className={field} placeholder={t('Razlog promjene')} value={depotDraft.reason} onChange={e=>setDepotDraft({...depotDraft,reason:e.target.value})}/></div></Dialog>}
+  {serviceDraft&&<Dialog subtitle={formSubtitle(lang, 'service')} title={t('Uredi servis')} closeLabel={t('Zatvori')} onClose={()=>setServiceDraft(null)} closeDisabled={busy} footer={<Button disabled={busy||!serviceDraft.reason.trim()} onClick={()=>void run(async()=>{await api.fleetOperations.send(company,`vehicle-service/${serviceDraft.id}`,serviceDraft,'PATCH');setServiceDraft(null);if(vehicle)await refreshDetail(vehicle.id);})}>{t('Sačuvaj')}</Button>}><div className="space-y-3">{scope.error&&<Notice tone="bad">{scope.error}</Notice>}<label className="grid gap-1 text-sm">{t('Sljedeći servis')}<input className={field} value={serviceDraft.next_service} onChange={e=>setServiceDraft({...serviceDraft,next_service:e.target.value})}/></label><textarea className={field} placeholder={t('Razlog promjene')} value={serviceDraft.reason} onChange={e=>setServiceDraft({...serviceDraft,reason:e.target.value})}/></div></Dialog>}
+  {statusDraft&&<Dialog subtitle={formSubtitle(lang, 'status')} title={t('Promjena statusa')} closeLabel={t('Zatvori')} onClose={()=>setStatusDraft(null)} closeDisabled={busy} footer={<Button disabled={busy||!statusDraft.reason.trim()} onClick={()=>void run(async()=>{await api.fleetOperations.send(company,`vehicles/${statusDraft.id}`,{status:statusDraft.status,dispatch_blocked:!!statusDraft.dispatch_blocked,reason:statusDraft.reason},'PATCH');setStatusDraft(null);if(vehicle)await refreshDetail(vehicle.id);})}>{t('Sačuvaj')}</Button>}><div className="space-y-3">{scope.error&&<Notice tone="bad">{scope.error}</Notice>}<select className={field} value={statusDraft.status} onChange={e=>setStatusDraft({...statusDraft,status:e.target.value})}>{states.filter(s=>context?.role==='workshop'?['maintenance','depot'].includes(s):s!=='returned').map(s=><option key={s} value={s}>{t(statusKey[s]||s)}</option>)}</select><label className="flex gap-2 text-sm"><input type="checkbox" disabled={context?.role==='workshop'} checked={!!statusDraft.dispatch_blocked} onChange={e=>setStatusDraft({...statusDraft,dispatch_blocked:e.target.checked})}/>{t('Blokiraj vozilo za vožnju')}</label><textarea className={field} placeholder={t('Razlog promjene')} value={statusDraft.reason} onChange={e=>setStatusDraft({...statusDraft,reason:e.target.value})}/><p className="text-xs text-slate-500">{t('Za povrat rentanog vozila koristi primopredaju.')}</p></div></Dialog>}
+  {depotDraft&&<Dialog subtitle={formSubtitle(lang, 'assignDepot')} title={t('Dodjela depoa')} closeLabel={t('Zatvori')} onClose={()=>setDepotDraft(null)} closeDisabled={busy} footer={<Button disabled={busy||!depotDraft.reason.trim()} onClick={()=>void run(async()=>{await api.fleetOperations.send(company,`vehicle-depots/${depotDraft.id}`,{home_depot_id:depotDraft.home_depot_id||null,depot_id:depotDraft.depot_id||null,reason:depotDraft.reason},'PATCH');setDepotDraft(null);if(vehicle)await refreshDetail(vehicle.id);})}>{t('Sačuvaj')}</Button>}><div className="space-y-3">{scope.error&&<Notice tone="bad">{scope.error}</Notice>}{['home_depot_id','depot_id'].map(key=><label className="grid gap-1 text-sm" key={key}>{t(key==='home_depot_id'?'Matični depo':'Trenutni depo')}<select className={field} value={depotDraft[key]||''} onChange={e=>setDepotDraft({...depotDraft,[key]:Number(e.target.value)||null})}><option value="">{t('Nerazvrstano')}</option>{context?.depot_records?.filter((d:FleetRow)=>d.active).map((d:FleetRow)=><option key={d.id} value={d.id}>{d.code} · {d.name}</option>)}</select></label>)}<textarea className={field} placeholder={t('Razlog promjene')} value={depotDraft.reason} onChange={e=>setDepotDraft({...depotDraft,reason:e.target.value})}/></div></Dialog>}
     </div>
   );
 }
 
-function DepotSettings({lang,company,context,onChanged}:{lang:Language;company:number;context:FleetRow;onChanged:()=>Promise<void>}) {
+function restoreVehicleDraft(current: FleetRow | null, saved: FleetRow | null) {
+  return current && saved && current.id === saved.id ? restoreFormValue(current, saved) : current;
+}
+
+function DepotSettings({lang,company,context,onChanged,openCreate,onOpenConsumed}:{lang:Language;company:number;context:FleetRow;onChanged:()=>Promise<void>;openCreate?:boolean;onOpenConsumed?:()=>void}) {
  const t=fleetCopy(lang),[draft,setDraft]=useState<FleetRow|null>(null),[permission,setPermission]=useState<FleetRow|null>(null),[members,setMembers]=useState<FleetRow[]>([]),[scopes,setScopes]=useState<FleetRow[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState(false);
-  const recovery32=useFormRecovery({module:"vehicles",formKey:'depot-form',recordKey:'new',companyId:company||undefined,submitPaths:[`^/fleet-operations/${company}/depots(?:/[^/]+)?$`]},{draft},recovered=>{setDraft((previous:any)=>restoreFormValue(previous,recovered.draft));},{active:!!draft,scopeReady:!!(company)});
+  useFormRecovery({
+    module: 'vehicles', formKey: 'depot-form', recordKey: String(draft?.id ?? 'create'), companyId: company || undefined,
+    submitPaths: [`^/fleet-operations/${company}/depots${draft?.id ? '/' + draft.id : ''}$`],
+  }, { draft }, recovered => {
+    setDraft(previous => restoreVehicleDraft(previous, recovered.draft));
+  }, { active: !!draft, scopeReady: !!company });
 
  useEffect(()=>{let live=true;api.fleetOperations.get(company,'permissions').then(r=>{if(live){setMembers(r.data.members);setScopes(r.data.scopes);}}).catch(e=>{if(live)setError(e.message);});return()=>{live=false;};},[company]);
+ useEffect(()=>{if(openCreate){setDraft({code:'',name:'',city:'',address:'',active:true});onOpenConsumed?.();}},[openCreate]);
  const run=async(fn:()=>Promise<unknown>)=>{setBusy(true);setError('');try{await fn();await onChanged();const r=await api.fleetOperations.get(company,'permissions');setScopes(r.data.scopes);}catch(e){setError((e as Error).message);}finally{setBusy(false);}};
  const ids=(v:unknown):number[]=>Array.isArray(v)?v:typeof v==='string'?JSON.parse(v):[];
- return <div className="space-y-3">{error&&<Notice tone="bad">{error}</Notice>}<div className="flex gap-2"><Button onClick={()=>setDraft({code:'',name:'',city:'',address:'',active:true})}><Building2 className="mr-2 h-4 w-4"/>{t('Dodaj depo')}</Button><Button variant="outline" onClick={()=>setPermission({user_id:'',fleet_role:'dispatcher',all_depots:false,depot_ids:[],vehicle_ids:[]})}>{t('Dodijeli pristup')}</Button></div><Card contentClassName="p-0"><div className="overflow-x-auto"><DataTable><thead><tr>{['Kod','Depo i grad','Grad','Status','Akcije'].map(x=><th key={x}>{t(x)}</th>)}</tr></thead><tbody>{context.depot_records?.map((d:FleetRow)=><tr key={d.id}><td>{d.code}</td><td>{d.name}</td><td>{d.city||'—'}</td><td>{t(d.active?'Aktivan':'Neaktivan')}</td><td><Button size="sm" variant="outline" onClick={()=>setDraft({...d,active:!!d.active})}>{t('Uredi')}</Button></td></tr>)}</tbody></DataTable></div></Card><Card contentClassName="p-0"><div className="overflow-x-auto"><DataTable><thead><tr>{['Član tima','Uloga','Obuhvat','Akcije'].map(x=><th key={x}>{t(x)}</th>)}</tr></thead><tbody>{scopes.map(s=><tr key={s.id}><td>{members.find(m=>m.id===s.user_id)?.name||s.user_id}</td><td>{t(s.fleet_role)}</td><td>{s.fleet_role==='workshop'?ids(s.vehicle_ids).map(id=>context.vehicles.find((v:FleetRow)=>v.id===id)?.registration_number||id).join(', '):s.all_depots?t('Svi depoi'):ids(s.depot_ids).map(id=>context.depot_records.find((d:FleetRow)=>d.id===id)?.name||id).join(', ')||t('Bez pristupa')}</td><td><Button variant="outline" size="sm" onClick={()=>setPermission({...s,all_depots:!!s.all_depots,depot_ids:ids(s.depot_ids),vehicle_ids:ids(s.vehicle_ids)})}>{t('Uredi')}</Button></td></tr>)}</tbody></DataTable></div></Card>
- {draft&&<Dialog title={t(draft.id?'Uredi depo':'Dodaj depo')} closeLabel={t('Zatvori')} onClose={()=>setDraft(null)} closeDisabled={busy} footer={<Button disabled={busy||!draft.code.trim()||!draft.name.trim()} onClick={()=>void run(async()=>{await api.fleetOperations.send(company,draft.id?`depots/${draft.id}`:'depots',draft,draft.id?'PATCH':'POST');setDraft(null);})}>{t('Sačuvaj')}</Button>}><div className="space-y-3">{error&&<Notice tone="bad">{error}</Notice>}{[['code','Kod'],['name','Naziv'],['city','Grad'],['address','Adresa']].map(([key,label])=><label className="grid gap-1 text-sm" key={key}>{t(label)}<input className={field} value={draft[key]||''} onChange={e=>setDraft({...draft,[key]:e.target.value})}/></label>)}<label className="flex gap-2"><input type="checkbox" checked={draft.active} onChange={e=>setDraft({...draft,active:e.target.checked})}/>{t('Aktivan')}</label></div></Dialog>}
- {permission&&<Dialog title={t('Dodijeli pristup')} closeLabel={t('Zatvori')} onClose={()=>setPermission(null)} closeDisabled={busy} footer={<Button disabled={busy||!permission.user_id} onClick={()=>void run(async()=>{await api.fleetOperations.send(company,`permissions/${permission.user_id}`,permission,'PUT');setPermission(null);})}>{t('Sačuvaj')}</Button>}><div className="space-y-3">{error&&<Notice tone="bad">{error}</Notice>}<select className={field} aria-label={t('Član tima')} value={permission.user_id} onChange={e=>setPermission({...permission,user_id:Number(e.target.value)})}><option value="">{t('Član tima')}</option>{members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select><select className={field} value={permission.fleet_role} onChange={e=>setPermission({...permission,fleet_role:e.target.value})}>{['fleet_manager','depot_manager','dispatcher','workshop','driver'].map(role=><option value={role} key={role}>{t(role)}</option>)}</select>{permission.fleet_role!=='workshop'&&<label className="flex gap-2"><input type="checkbox" checked={permission.all_depots} onChange={e=>setPermission({...permission,all_depots:e.target.checked})}/>{t('Svi depoi')}</label>}<p className="text-xs text-slate-500">{t('Prazan izbor bez opcije svi depoi ukida pristup.')}</p>{(permission.fleet_role==='workshop'?context.vehicles:context.depot_records).map((item:FleetRow)=>{const key=permission.fleet_role==='workshop'?'vehicle_ids':'depot_ids';return <label className="flex gap-2 text-sm" key={item.id}><input type="checkbox" checked={permission[key].includes(item.id)} onChange={e=>setPermission({...permission,[key]:e.target.checked?[...permission[key],item.id]:permission[key].filter((id:number)=>id!==item.id)})}/>{item.registration_number||`${item.code} · ${item.name}`}</label>;})}</div></Dialog>}
+ return <div className="space-y-3">{error&&<Notice tone="bad">{error}</Notice>}<div className="flex gap-2"><Button onClick={()=>setDraft({code:'',name:'',city:'',address:'',active:true})}><Building2 className="mr-2 h-4 w-4"/>{t('Dodaj depo')}</Button><Button variant="outline" onClick={()=>setPermission({user_id:'',fleet_role:'dispatcher',all_depots:false,depot_ids:[],vehicle_ids:[]})}>{t('Dodijeli pristup')}</Button></div>
+   <Card className="shadow-none" contentClassName="p-0">
+     <RecordTable<FleetRow> rows={context.depot_records ?? []} empty={t('Nema zapisa.')} columns={[
+       { key: 'code', header: t('Kod') },
+       { key: 'name', header: t('Depo i grad') },
+       { key: 'city', header: t('Grad') },
+       { key: 'active', header: t('Status'), render: d => t(d.active ? 'Aktivan' : 'Neaktivan') },
+       { key: 'actions', header: t('Akcije'), align: 'right', render: d => (
+         <TableActionButton icon={Pencil} label={t('Uredi')} onClick={() => setDraft({ ...d, active: !!d.active })} />
+       ) },
+     ]} />
+   </Card>
+   <Card className="shadow-none" contentClassName="p-0">
+     <RecordTable rows={scopes} empty={t('Nema zapisa.')} columns={[
+       { key: 'user_id', header: t('Član tima'), render: s => members.find(m => m.id === s.user_id)?.name || s.user_id },
+       { key: 'fleet_role', header: t('Uloga'), render: s => t(s.fleet_role) },
+       { key: 'scope', header: t('Obuhvat'), render: s => s.fleet_role === 'workshop'
+         ? ids(s.vehicle_ids).map(id => context.vehicles.find((v: FleetRow) => v.id === id)?.registration_number || id).join(', ')
+         : s.all_depots ? t('Svi depoi') : ids(s.depot_ids).map(id => context.depot_records.find((d: FleetRow) => d.id === id)?.name || id).join(', ') || t('Bez pristupa') },
+       { key: 'actions', header: t('Akcije'), align: 'right', render: s => (
+         <TableActionButton icon={Pencil} label={t('Uredi')} onClick={() => setPermission({
+           ...s, all_depots: !!s.all_depots, depot_ids: ids(s.depot_ids), vehicle_ids: ids(s.vehicle_ids),
+         })} />
+       ) },
+     ]} />
+   </Card>
+ {draft&&<Dialog subtitle={formSubtitle(lang, 'depot')} title={t(draft.id?'Uredi depo':'Dodaj depo')} closeLabel={t('Zatvori')} onClose={()=>setDraft(null)} closeDisabled={busy} footer={<Button disabled={busy||!draft.code.trim()||!draft.name.trim()} onClick={()=>void run(async()=>{await api.fleetOperations.send(company,draft.id?`depots/${draft.id}`:'depots',draft,draft.id?'PATCH':'POST');setDraft(null);})}>{t('Sačuvaj')}</Button>}><div className="space-y-3">{error&&<Notice tone="bad">{error}</Notice>}{[['code','Kod'],['name','Naziv'],['city','Grad'],['address','Adresa']].map(([key,label])=><label className="grid gap-1 text-sm" key={key}>{t(label)}<input className={field} value={draft[key]||''} onChange={e=>setDraft({...draft,[key]:e.target.value})}/></label>)}<label className="flex gap-2"><input type="checkbox" checked={draft.active} onChange={e=>setDraft({...draft,active:e.target.checked})}/>{t('Aktivan')}</label></div></Dialog>}
+ {permission&&<Dialog subtitle={formSubtitle(lang, 'depotAccess')} title={t('Dodijeli pristup')} closeLabel={t('Zatvori')} onClose={()=>setPermission(null)} closeDisabled={busy} footer={<Button disabled={busy||!permission.user_id} onClick={()=>void run(async()=>{await api.fleetOperations.send(company,`permissions/${permission.user_id}`,permission,'PUT');setPermission(null);})}>{t('Sačuvaj')}</Button>}><div className="space-y-3">{error&&<Notice tone="bad">{error}</Notice>}<select className={field} aria-label={t('Član tima')} value={permission.user_id} onChange={e=>setPermission({...permission,user_id:Number(e.target.value)})}><option value="">{t('Član tima')}</option>{members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select><select className={field} value={permission.fleet_role} onChange={e=>setPermission({...permission,fleet_role:e.target.value})}>{['fleet_manager','depot_manager','dispatcher','workshop','driver'].map(role=><option value={role} key={role}>{t(role)}</option>)}</select>{permission.fleet_role!=='workshop'&&<label className="flex gap-2"><input type="checkbox" checked={permission.all_depots} onChange={e=>setPermission({...permission,all_depots:e.target.checked})}/>{t('Svi depoi')}</label>}<p className="text-xs text-slate-500">{t('Prazan izbor bez opcije svi depoi ukida pristup.')}</p>{(permission.fleet_role==='workshop'?context.vehicles:context.depot_records).map((item:FleetRow)=>{const key=permission.fleet_role==='workshop'?'vehicle_ids':'depot_ids';return <label className="flex gap-2 text-sm" key={item.id}><input type="checkbox" checked={permission[key].includes(item.id)} onChange={e=>setPermission({...permission,[key]:e.target.checked?[...permission[key],item.id]:permission[key].filter((id:number)=>id!==item.id)})}/>{item.registration_number||`${item.code} · ${item.name}`}</label>;})}</div></Dialog>}
  </div>;
 }

@@ -1,3 +1,4 @@
+import { Card } from '../ui/Card';
 import { Bot, CheckCircle2, Cpu, Gauge, Radar, Rocket, ShieldCheck, Sparkles, TimerReset, Zap } from 'lucide-react';
 import { Language } from '../../types';
 import { ui } from '../../i18n';
@@ -36,11 +37,8 @@ export const AutomationsView = ({ lang }: { lang: Language }) => {
     </div>
 
     <div className="grid lg:grid-cols-3 gap-3">
-      <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
-        <div className="flex items-center gap-2 text-primary text-xs font-black uppercase tracking-[0.2em] mb-4">
-          <Cpu className="w-4 h-4" />
-          {u('legacy.automationsView.workflowQueue', 'Workflow Queue')}
-        </div>
+      <Card className="shadow-none" icon={Cpu}
+        title={<h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary">{u('legacy.automationsView.workflowQueue', 'Workflow Queue')}</h3>}>
         <div className="space-y-3">
           {[
             u('legacy.automationsView.workflowEtaUpdate', 'ETA update for HAM-SJJ-214'),
@@ -53,13 +51,10 @@ export const AutomationsView = ({ lang }: { lang: Language }) => {
             </div>
           ))}
         </div>
-      </div>
+      </Card>
 
-      <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
-        <div className="flex items-center gap-2 text-primary text-xs font-black uppercase tracking-[0.2em] mb-4">
-          <Gauge className="w-4 h-4" />
-          {u('legacy.automationsView.triggerRules', 'Trigger Rules')}
-        </div>
+      <Card className="shadow-none" icon={Gauge}
+        title={<h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary">{u('legacy.automationsView.triggerRules', 'Trigger Rules')}</h3>}>
         <div className="space-y-3">
           {[
             { name: u('legacy.automationsView.triggerDelay', 'Delay > 20 min'), pct: '92%' },
@@ -77,13 +72,10 @@ export const AutomationsView = ({ lang }: { lang: Language }) => {
             </div>
           ))}
         </div>
-      </div>
+      </Card>
 
-      <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 flex flex-col">
-        <div className="flex items-center gap-2 text-primary text-xs font-black uppercase tracking-[0.2em] mb-4">
-          <Rocket className="w-4 h-4" />
-          {u('legacy.automationsView.executionLog', 'Execution Log')}
-        </div>
+      <Card className="flex flex-col shadow-none" contentClassName="flex flex-1 flex-col" icon={Rocket}
+        title={<h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary">{u('legacy.automationsView.executionLog', 'Execution Log')}</h3>}>
         <div className="space-y-4">
           {[
             { time: '09:18', label: u('legacy.automationsView.logAiEtaMessage', 'AI suggested a new ETA message') },
@@ -104,7 +96,7 @@ export const AutomationsView = ({ lang }: { lang: Language }) => {
           <Bot className="w-4 h-4 text-primary" />
           {u('legacy.automationsView.autoRefreshEvery2Seconds', 'Auto-refresh every 2 seconds')}
         </div>
-      </div>
+      </Card>
     </div>
   </div>
   );

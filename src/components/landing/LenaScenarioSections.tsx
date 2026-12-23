@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import { useState } from 'react';
 import {
   ArrowRight,
@@ -211,7 +212,7 @@ const LoadCreationVisual = ({ text }: { text: ScenarioText }) => {
   <motion.div ref={ref} initial="hidden" animate={controls} className="relative grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
     <div className="space-y-6">
       <motion.div custom={0} variants={messageVariants} className="ml-auto w-fit max-w-[90%] rounded-2xl rounded-br-md bg-primary px-4 py-3 text-sm font-bold text-white shadow-lg shadow-primary/15">{text.loadUser}</motion.div>
-      <motion.div custom={1} variants={messageVariants} className="ml-auto w-fit max-w-[90%] rounded-2xl border border-slate-200 bg-white p-4 shadow-lg shadow-slate-950/5 dark:border-slate-700 dark:bg-slate-900"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-500/10 text-rose-500"><FileText className="h-5 w-5" /></span><div><p className="text-xs font-black text-slate-900 dark:text-white">{text.loadFile}</p><p className="mt-1 text-[10px] uppercase tracking-wider text-slate-400">PDF · 248 KB</p></div></div></motion.div>
+      <motion.div custom={1} variants={messageVariants} className="ml-auto w-fit max-w-[90%] rounded-2xl border border-slate-200 bg-white p-4 shadow-lg shadow-slate-950/5 dark:border-slate-700 dark:bg-slate-900"><div className="flex items-center gap-3"><IconTile className="size-10 rounded-xl bg-rose-500/10 text-rose-500"><FileText className="h-5 w-5" /></IconTile><div><p className="text-xs font-black text-slate-900 dark:text-white">{text.loadFile}</p><p className="mt-1 text-[10px] uppercase tracking-wider text-slate-400">PDF · 248 KB</p></div></div></motion.div>
       <motion.div custom={2} variants={messageVariants} className="w-fit max-w-[60%]">
         <span className="mb-1.5 flex items-center gap-2 text-[10px] font-black uppercase tracking-wider text-primary"><BrainCircuit className="h-4 w-4" />LenaAI</span>
         <div className="rounded-2xl rounded-bl-md border border-sky-200 bg-sky-50 p-4 text-sm leading-6 text-slate-700 shadow-lg shadow-sky-500/10 dark:border-sky-500/20 dark:bg-sky-500/10 dark:text-slate-200">{text.loadAi}</div>
@@ -296,7 +297,7 @@ const HsVisual = ({ text }: { text: ScenarioText }) => {
   return (
   <motion.div ref={ref} initial="hidden" animate={controls} className="relative space-y-6">
     <motion.div custom={0} variants={messageVariants} className="ml-auto w-fit rounded-2xl rounded-br-md bg-primary px-4 py-3 text-sm font-bold text-white">{text.hsUser}</motion.div>
-    <motion.div custom={1} variants={messageVariants} className="ml-auto w-fit max-w-[90%] rounded-3xl border border-slate-200 bg-white p-5 shadow-xl shadow-violet-500/10 dark:border-slate-700 dark:bg-slate-900"><div className="flex items-center gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-violet-500/10 text-violet-500"><FileText className="h-5 w-5" /></span><div><p className="font-black text-slate-900 dark:text-white">{text.hsDocument}</p><p className="text-xs text-slate-400">18 product lines</p></div></div><div className="mt-5 space-y-2">{[84, 66, 92, 58].map((width) => <span key={width} className="block h-2 rounded-full bg-slate-100 dark:bg-slate-800" style={{ width: `${width}%` }} />)}</div></motion.div>
+    <motion.div custom={1} variants={messageVariants} className="ml-auto w-fit max-w-[90%] rounded-3xl border border-slate-200 bg-white p-5 shadow-xl shadow-violet-500/10 dark:border-slate-700 dark:bg-slate-900"><div className="flex items-center gap-3"><IconTile className="size-11 rounded-2xl bg-violet-500/10 text-violet-500"><FileText className="h-5 w-5" /></IconTile><div><p className="font-black text-slate-900 dark:text-white">{text.hsDocument}</p><p className="text-xs text-slate-400">18 product lines</p></div></div><div className="mt-5 space-y-2">{[84, 66, 92, 58].map((width) => <span key={width} className="block h-2 rounded-full bg-slate-100 dark:bg-slate-800" style={{ width: `${width}%` }} />)}</div></motion.div>
     <motion.div custom={2} variants={messageVariants} className="w-fit max-w-[60%]">
       <span className="mb-1.5 flex items-center gap-2 text-[10px] font-black uppercase tracking-wider text-violet-600"><BrainCircuit className="h-4 w-4" />LenaAI</span>
       <div className="rounded-2xl rounded-bl-md border border-violet-200 bg-violet-50 p-4 text-sm leading-6 text-slate-700 dark:border-violet-500/20 dark:bg-violet-500/10 dark:text-slate-200">{text.hsAi}</div>
@@ -322,7 +323,7 @@ const BookingVisual = ({ text }: { text: ScenarioText }) => {
     <motion.div custom={2} variants={messageVariants} className="rounded-3xl border border-slate-200 bg-slate-50 p-5 shadow-2xl shadow-green-500/10 dark:border-slate-700 dark:bg-slate-900">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600"><PackageCheck className="h-5 w-5" /></span>
+          <IconTile className="size-11 rounded-2xl bg-emerald-500/10 text-emerald-600"><PackageCheck className="h-5 w-5" /></IconTile>
           <div className="min-w-0">
             <p className="truncate font-black text-slate-900 dark:text-white">{text.bookCardTitle}</p>
             <p className="truncate text-xs text-slate-500">{text.bookCardSubtitle}</p>

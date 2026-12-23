@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import { HeaderButton } from '../ui/HeaderButton';
 import { registryLabel } from '../fleet/vehicleRegistry';
 import { useEffect, useMemo, useState } from 'react';
@@ -5,8 +6,9 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   Plus,
   Truck,
-  CheckCircle2,
   Settings,
+  Search,
+  RotateCcw,
   BarChart3,
   ShieldCheck,
   ChevronRight,
@@ -49,6 +51,7 @@ const isOperationSection = (value: FleetSection): value is FleetOperationSection
 
 /** The superadmin's company picker value for vehicles that belong to no company. */
 const NO_COMPANY = 'none';
+const vehicleDepot = (vehicle: FleetVehicle) => String(vehicle.source?.depot_id || 'unassigned');
 
 const INITIAL_VEHICLES: FleetVehicle[] = [
   {
@@ -156,6 +159,8 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
   const [detailTarget, setDetailTarget] = useState<{ company: number; id: number; tab: string } | null>(null);
   const operationSection = isOperationSection(fleetSection) ? fleetSection : undefined;
   const [depotFilter, setDepotFilter] = useState('all');
+  const [vehicleQuery, setVehicleQuery] = useState('');
+  const [pendingAction, setPendingAction] = useState<'depot' | 'handover'>();
   const allDepots = useFleetDepotOptions(fleetScope.companies, operatingCompany, fleetContext?.depot_records);
   const scopeCompany = operationSection ? String(operatingCompany) : companyFilter;
   const depots = allDepots
@@ -164,15 +169,26 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
   const scopedVehicles = operationSection
     ? allVehicles.filter(vehicle => Number(vehicle.companyId) === operatingCompany)
     : companyVehicles;
+  const vehicleCounts = new Map<string, number>();
+  for (const vehicle of scopedVehicles) {
+    const id = vehicleDepot(vehicle);
+    vehicleCounts.set(id, (vehicleCounts.get(id) ?? 0) + 1);
+  }
   const depotFilters = [
-    { id: 'all', label: t('Svi depoi'), count: depots.length },
-    ...depots.map(depot => ({ id: String(depot.id), label: depot.name })),
-    ...((operationSection ? fleetContext?.all_depots : scopedVehicles.some(vehicle => !vehicle.source?.depot_id))
-      ? [{ id: 'unassigned', label: t('Nerazvrstano') }] : []),
+    { id: 'all', label: t('Svi depoi'), count: scopedVehicles.length },
+    ...depots.map(depot => ({
+      id: String(depot.id), label: depot.name, count: vehicleCounts.get(String(depot.id)) ?? 0,
+    })),
+    ...((operationSection ? fleetContext?.all_depots : vehicleCounts.has('unassigned'))
+      ? [{ id: 'unassigned', label: t('Nerazvrstano'), count: vehicleCounts.get('unassigned') ?? 0 }] : []),
   ];
   const activeDepot = depotFilters.some(filter => filter.id === depotFilter) ? depotFilter : 'all';
-  const vehicles = scopedVehicles.filter(vehicle => activeDepot === 'all' ||
-    (activeDepot === 'unassigned' ? !vehicle.source?.depot_id : String(vehicle.source?.depot_id) === activeDepot));
+  const vehicles = activeDepot === 'all' ? scopedVehicles : scopedVehicles.filter(vehicle => vehicleDepot(vehicle) === activeDepot);
+  const vehicleSearch = vehicleQuery.trim().toLowerCase();
+  const visibleVehicles = vehicleSearch
+    ? vehicles.filter(vehicle => `${vehicle.systemName} ${vehicle.plate} ${vehicle.model}`.toLowerCase().includes(vehicleSearch))
+    : vehicles;
+  const resetFleetFilters = () => { setVehicleQuery(''); setDepotFilter('all'); if (isPlatformAdmin) setCompanyFilter('all'); };
 
   const can = (ability: string) => Boolean(fleetContext?.abilities?.includes(ability));
   const isWorkshop = fleetContext?.role === 'workshop';
@@ -339,36 +355,6 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
     other: u('fleet.ownership.other', 'Other'),
   }[value] || value || '—');
 
-  const fleetStats = useMemo(
-    () => [
-      {
-        label: u('fleet.stats.totalVehicles', 'Total Vehicles'),
-        value: String(vehicles.length),
-        icon: Truck,
-        tone: 'bg-blue-500/10 text-blue-600',
-      },
-      {
-        label: u('fleet.stats.activeNow', 'Active Now'),
-        value: String(vehicles.filter((item) => item.status === 'Active').length),
-        icon: CheckCircle2,
-        tone: 'bg-emerald-500/10 text-emerald-600',
-      },
-      {
-        label: u('fleet.stats.inMaintenance', 'In Maintenance'),
-        value: String(vehicles.filter((item) => item.status === 'Maintenance').length),
-        icon: Settings,
-        tone: 'bg-amber-500/10 text-amber-600',
-      },
-      {
-        label: u('fleet.stats.avgEfficiency', 'Registry Coverage'),
-        value: `${vehicles.length ? Math.round((vehicles.filter((item) => item.systemName && item.category && item.bodyType).length / vehicles.length) * 100) : 0}%`,
-        icon: BarChart3,
-        tone: 'bg-purple-500/10 text-purple-600',
-      },
-    ],
-    [vehicles, lang]
-  );
-
   const openAddVehicle = () => {
     setEditingVehicle(null);
     setIsAddModalOpen(true);
@@ -393,20 +379,13 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
         title={isPlatformAdmin ? fleetCopy(lang)('Globalna flota') : u('fleet.title', 'My Fleet')}
         subtitle={u('fleet.subtitle', 'Manage and monitor your vehicle assets')}
         actions={
-          <>
-            <SegmentedControl
-              label={u('fleet.title', 'My Fleet')}
-              wrap
-              value={fleetSection}
-              onChange={changeSection}
-              options={sectionOptions}
-            />
-            {(!isCompanyOperationsRole(role) || companyIds.length > 0) && (!fleetContext || can('create')) && !isWorkshop && (
-              <HeaderButton onClick={openAddVehicle}>
-                <Plus />{u('fleet.addVehicle', 'Add Vehicle')}
-              </HeaderButton>
-            )}
-          </>
+          <SegmentedControl
+            label={u('fleet.title', 'My Fleet')}
+            wrap
+            value={fleetSection}
+            onChange={changeSection}
+            options={sectionOptions}
+          />
         }
         filters={operationSection === 'depots' ? undefined : depotFilters}
         activeFilter={activeDepot}
@@ -443,7 +422,6 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
             className="w-56 max-w-full [&_button]:h-8 [&_button]:rounded-xl [&_button]:text-xs"
           />
         )}
-        stats={fleetStats}
       />
 
       <AnimatePresence initial={false} mode="popLayout">
@@ -455,6 +433,33 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
         transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
         className="space-y-3"
       >
+      {vehicles.length > 0 && (
+        <Card className="shadow-none" contentClassName="p-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="relative min-w-48 flex-1 sm:max-w-sm">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input value={vehicleQuery} onChange={e => setVehicleQuery(e.target.value)} placeholder={u('fleet.searchVehicle', 'Pretraži vozilo…')} className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-[13px] outline-none focus:border-primary dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
+            </label>
+            <button type="button" onClick={resetFleetFilters} className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 hover:text-primary dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300">
+              <RotateCcw className="h-3.5 w-3.5" />{u('legacy.sidebarFilter.resetFilters', 'Reset filters')}
+            </button>
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              {(!isCompanyOperationsRole(role) || companyIds.length > 0) && (!fleetContext || can('create')) && !isWorkshop && (
+                <HeaderButton onClick={openAddVehicle}><Plus />{u('fleet.addVehicle', 'Add Vehicle')}</HeaderButton>
+              )}
+              {can('depots') && (
+                <HeaderButton variant="outline" onClick={() => { changeSection('depots'); setPendingAction('depot'); }}><Building2 />{t('Dodaj depo')}</HeaderButton>
+              )}
+              {operatingCompany && !isWorkshop && (
+                <HeaderButton variant="outline" onClick={() => { changeSection('handovers'); setPendingAction('handover'); }}><Handshake />{t('Primopredaja vozila')}</HeaderButton>
+              )}
+            </div>
+          </div>
+        </Card>
+      )}
+      {vehicles.length > 0 && (
+        <FleetCapacitySlider key={`${scopeCompany}:${activeDepot}`} lang={lang} vehicles={visibleVehicles} totals={vehicleLoads} />
+      )}
       {fleetSection === 'statistics' && <section className="grid gap-3 xl:grid-cols-12">
         <Card className="shadow-none xl:col-span-3" contentClassName="p-4">
           <div className="flex items-center gap-2"><Gauge className="h-4 w-4 text-emerald-500" /><div><p className="text-sm font-black dark:text-white">{u('fleet.statusMix', 'Fleet readiness')}</p><p className="text-[11px] text-slate-500">{u('fleet.statusMixSub', 'Vehicles grouped by live status')}</p></div></div>
@@ -469,12 +474,6 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
           <div className="mt-3 h-56"><ResponsiveContainer width="100%" height="100%"><BarChart data={capacityData} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}><CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" opacity={0.35} vertical={false} /><XAxis dataKey="name" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} /><YAxis yAxisId="kg" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} /><YAxis yAxisId="m3" orientation="right" tick={{ fontSize: 10, fill: '#64748b' }} axisLine={false} tickLine={false} /><Tooltip cursor={false} contentStyle={chartTooltip} /><Legend wrapperStyle={{ fontSize: '11px' }} /><Bar yAxisId="kg" dataKey="capacity" name="Payload kg" fill="#8b5cf6" radius={[5, 5, 0, 0]} /><Bar yAxisId="m3" dataKey="volume" name="Volume m³" fill="#0ea5e9" radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer></div>
         </Card>
       </section>}
-
-      {fleetSection === 'vehicles' && vehicles.length > 0 && (
-        <div className="px-1.5">
-          <FleetCapacitySlider lang={lang} vehicles={vehicles} totals={vehicleLoads} />
-        </div>
-      )}
 
       {fleetSection === 'statistics' && <div className="grid gap-3 lg:grid-cols-3">
         <Card title={u('fleet.fuelEfficiencyTitle', 'Fuel Consumption & Efficiency')} className="lg:col-span-2">
@@ -534,7 +533,7 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
       {fleetSection === 'vehicles' && (
         <FleetVehicleTable
           lang={lang}
-          vehicles={vehicles}
+          vehicles={visibleVehicles}
           vehicleLoads={vehicleLoads}
           showCompany={isPlatformAdmin}
           isWorkshop={isWorkshop}
@@ -596,8 +595,8 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
                     const type = String(document.type || 'OTHER');
                     const comment = String(document.comment || '');
                     return (
-                      <div key={id} className="flex items-start gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><FileText className="h-4 w-4" /></span>
+                      <div key={id} className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+                        <IconTile className="size-9"><FileText className="h-4 w-4" /></IconTile>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-bold text-slate-800 dark:text-white" title={name}>{name}</p>
                           <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -634,6 +633,8 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
           depot={activeDepot === 'all' ? '' : activeDepot}
           initialVehicle={operationsVehicle}
           initialDamage={damageTarget}
+          initialAction={pendingAction}
+          onActionConsumed={() => setPendingAction(undefined)}
           detailTarget={detailTarget?.company === operatingCompany ? detailTarget : null}
           onOpenVehicle={(id, tab) => openVehicle(operatingCompany, id, tab)}
           onCloseVehicle={() => {

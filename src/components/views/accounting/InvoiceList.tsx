@@ -28,10 +28,9 @@ export function InvoiceList({ acc, direction, onSelect }: { acc: Accounting; dir
   return (
     <Card className="min-w-0 shadow-none" contentClassName="p-0">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4 dark:border-slate-800">
-        <div><p className="text-sm font-black dark:text-white">{t(direction)}</p><p className="text-xs text-slate-500">{rows.length} / {all.length}</p></div>
+        <label className="relative min-w-48 max-w-md flex-1"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('search')} className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-[13px] outline-none focus:border-primary dark:border-slate-800 dark:bg-slate-950 dark:text-white" /></label>
         <div className="flex flex-wrap gap-1">{Object.keys(FILTERS).map(key => <button key={key} type="button" onClick={() => setFilter(key)} className={cn('cursor-pointer rounded-lg px-2.5 py-1.5 text-[11px] font-bold', filter === key ? 'bg-primary text-white' : 'bg-slate-100 text-slate-500 dark:bg-slate-800')}>{t(key === 'all' ? 'all' : key === 'unposted' ? 'kpi_unposted' : key)}</button>)}</div>
       </div>
-      <div className="p-3"><label className="relative block max-w-md"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={query} onChange={e => setQuery(e.target.value)} placeholder={t('search')} className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-[13px] outline-none focus:border-primary dark:border-slate-800 dark:bg-slate-950 dark:text-white" /></label></div>
       <RecordTable loading={loading} empty={t('empty')} minWidth="min-w-[900px]" rows={rows} onRowClick={onSelect} columns={[
         { key: 'number', header: t('number'), render: i => <span className="font-black text-primary">{i.supplier_number || i.number}<span className="mt-0.5 block text-[10px] font-normal text-slate-400">{shortDate(i.issued_at)}</span></span> },
         { key: 'partner_name', header: t('partner_name'), render: i => <span className="font-semibold dark:text-white">{i.partner_name}</span> },

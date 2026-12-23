@@ -1,3 +1,4 @@
+import { IconTile } from './IconTile';
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
@@ -88,7 +89,7 @@ export const PinnedPanelLeft = ({
         >
           {/* One header for both columns. While collapsed the whole bar expands on click. */}
           <header onClick={() => { if (collapsed) setCollapsed(false); }} className={cn('flex h-14 shrink-0 items-center gap-3 border-b border-slate-200 px-3 dark:border-slate-800', collapsed && 'cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-900')}>
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary text-white"><Icon className="h-4 w-4" /></div>
+            <IconTile className="size-8 rounded-xl bg-primary text-white"><Icon className="h-4 w-4" /></IconTile>
             <div className="min-w-0 flex-1">
               <h2 className="truncate text-sm font-black text-slate-900 dark:text-white">{collapsed && collapsedTitle ? collapsedTitle : title}</h2>
               {subtitle && <p className="truncate text-[11px] text-slate-500">{subtitle}</p>}

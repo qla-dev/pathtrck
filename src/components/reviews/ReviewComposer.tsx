@@ -1,3 +1,4 @@
+import { IconTile } from '../ui/IconTile';
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { createPortal } from 'react-dom';
@@ -199,8 +200,8 @@ export const ReviewComposer = ({
   return (
     <>
       <section className="rounded-3xl border border-sky-200 bg-sky-50 p-5 dark:border-sky-900/60 dark:bg-sky-950/30">
-        <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white text-primary shadow-sm dark:bg-slate-900"><MessageSquareText className="h-5 w-5" /></div>
+        <div className="flex items-center gap-3 -mx-5 border-b border-sky-200 px-5 pb-4 dark:border-sky-900/60">
+          <IconTile className="size-10 rounded-2xl bg-white shadow-sm dark:bg-slate-900"><MessageSquareText className="h-5 w-5" /></IconTile>
           <div className="min-w-0">
             <h3 className="font-black text-slate-950 dark:text-white">{actionCopy?.title || text.quickTitle}</h3>
             <p className="mt-1 text-sm leading-5 text-slate-600 dark:text-slate-300">{text.quickText} <strong>{targetName}</strong>?</p>

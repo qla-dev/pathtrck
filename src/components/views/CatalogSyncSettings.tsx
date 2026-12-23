@@ -1,9 +1,10 @@
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { useEffect, useState } from 'react';
-import { Package, RefreshCw } from 'lucide-react';
+import { Package } from 'lucide-react';
 
 import { api } from '../../services/api';
-import { Button } from '../ui/Button';
+import { ProfileToggle } from './profile/ProfileForm';
+import { IntegrationActions } from './profile/IntegrationActions';
 import { Card } from '../ui/Card';
 import { Label, TextField } from '../modals/AddWarehouseModal/fields';
 import type { Row } from './accounting/shared';
@@ -21,20 +22,21 @@ export function CatalogSyncSettings({ company, t, fail }: { company: number; t: 
   const run = async (fn: () => Promise<void>) => { if (busy) return; setBusy(true); try { await fn(); } catch (e) { fail(e); } finally { setBusy(false); } };
   const sync = (write: boolean) => run(async () => setResult((await api.accounting.send<Row>(company, 'catalog/pantheon/sync', { write })).data));
   if (!ready) return null;
-  return <Card className="shadow-none" contentClassName="space-y-3 p-4">
-    <h3 className="flex items-center gap-2 font-black"><Package className="h-4 w-4" />{t('catalog_sync_title')}</h3>
-    <p className="text-sm text-slate-500">{t('catalog_sync_note')}{last ? ` · ${t('crm_last_sync')}: ${last.slice(0, 16).replace('T', ' ')}` : ''}</p>
-    <div className="grid gap-3 sm:grid-cols-3">
-      <label className="block"><Label>{t('catalog_item_sets')}</Label><TextField value={form.catalog_item_sets} placeholder="USL,OPR" onChange={e => setForm({ ...form, catalog_item_sets: e.target.value.toUpperCase().replace(/\s/g, '') })} /></label>
-      <label className="block"><Label>{t('catalog_push_item_set')}</Label><TextField value={form.catalog_push_item_set} maxLength={3} placeholder="USL" onChange={e => setForm({ ...form, catalog_push_item_set: e.target.value.toUpperCase() })} /></label>
-      <label className="flex items-end gap-2 pb-2 text-sm font-semibold"><input type="checkbox" checked={form.catalog_push_enabled} onChange={e => setForm({ ...form, catalog_push_enabled: e.target.checked })} />{t('catalog_push_enabled')}</label>
+  return <Card className="shadow-none" contentClassName="p-0"
+    icon={Package} subtitle={t('catalog_sync_note')} title={<h3 className="font-black">{t('catalog_sync_title')}</h3>}>
+    <div className="space-y-4 p-4 sm:p-5">
+      <ProfileToggle icon={Package} title={t('catalog_push_enabled')} checked={!!form.catalog_push_enabled} disabled={busy}
+        onChange={value => setForm({ ...form, catalog_push_enabled: value })} />
+      {last && <p className="text-xs text-slate-500">{`${t('crm_last_sync')}: ${last.slice(0, 16).replace('T', ' ')}`}</p>}
+      <div className="grid items-end gap-4 sm:grid-cols-2">
+        <label className="block min-w-0"><Label>{t('catalog_item_sets')}</Label><TextField value={form.catalog_item_sets} placeholder="USL,OPR" onChange={e => setForm({ ...form, catalog_item_sets: e.target.value.toUpperCase().replace(/\s/g, '') })} /></label>
+        <label className="block min-w-0"><Label>{t('catalog_push_item_set')}</Label><TextField value={form.catalog_push_item_set} maxLength={3} placeholder="USL" onChange={e => setForm({ ...form, catalog_push_item_set: e.target.value.toUpperCase() })} /></label>
+      </div>
     </div>
-    <div className="flex flex-wrap gap-2">
-      <Button size="sm" disabled={busy} onClick={() => void run(async () => { await api.accounting.send<Row>(company, 'catalog/pantheon/settings', { ...form, catalog_item_sets: form.catalog_item_sets || null, catalog_push_item_set: form.catalog_push_item_set || null }); })}>{t('save')}</Button>
-      <Button size="sm" variant="outline" disabled={busy} onClick={() => void sync(false)}>{t('preview')}</Button>
-      <Button size="sm" variant="outline" className="gap-1.5" disabled={busy} onClick={() => void sync(true)}><RefreshCw className="h-3.5 w-3.5" />{t('ops_sync_now')}</Button>
-    </div>
-    {result && <div className="space-y-1 text-sm">
+    <IntegrationActions t={t} busy={busy} canSync={true}
+      onSave={() => void run(async () => { await api.accounting.send<Row>(company, 'catalog/pantheon/settings', { ...form, catalog_item_sets: form.catalog_item_sets || null, catalog_push_item_set: form.catalog_push_item_set || null }); })}
+      onSync={sync} />
+    {result && <div className="space-y-1 border-t border-slate-100 p-4 text-sm sm:px-5 dark:border-slate-800">
       <p>{t('catalog_pulled')}: {result.pulled} (+{result.created}) · {t('ops_pushed')}: {result.pushed.length} · {t('pantheon_linked')}: {result.linked.length}</p>
       {result.waiting.slice(0, 20).map((w: Row) => <p key={w.code} className="text-xs text-amber-700 dark:text-amber-400">{w.code}: {(w.problems ?? []).map((p: string) => t(`crm_problem_${p}`)).join(' · ')}</p>)}
     </div>}

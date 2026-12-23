@@ -1,3 +1,5 @@
+import { formSubtitle } from '../../lib/formSubtitles';
+import { FormHeading } from '../ui/FormHeading';
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { useState, type ReactNode } from 'react';
 import { SmallModal } from '../ui/SmallModal';
@@ -99,6 +101,7 @@ export const ChecklistShippingInstructionsModal = ({ lang, value, draftRecordKey
   const partySection = (party: PartyKey, title: string, fields: readonly PartyField[], extra?: ReactNode) => (
     <fieldset className="rounded-2xl border border-slate-200 p-3 dark:border-slate-700">
       <legend className="px-1 text-xs font-black uppercase tracking-wide text-slate-500 dark:text-slate-400">{title}</legend>
+      <p className="text-[11px] font-normal leading-tight text-slate-500 dark:text-slate-400 mb-2">{formSubtitle(lang, party === 'shipper' ? 'sender' : party === 'consignee' ? 'recipient' : 'notify')}</p>
       {extra}
       <div className="grid gap-3 sm:grid-cols-2">
         {fields.map((field) => (
@@ -146,7 +149,9 @@ export const ChecklistShippingInstructionsModal = ({ lang, value, draftRecordKey
       }
     }}>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h3 id="checklist-si-title" className="text-base font-black">{text.title}</h3>
+        <FormHeading subtitle={formSubtitle(lang, 'instructions')}>
+          <h3 id="checklist-si-title" className="text-base font-black">{text.title}</h3>
+        </FormHeading>
 
       </div>
       <fieldset disabled={saving} className="space-y-4">
@@ -161,6 +166,7 @@ export const ChecklistShippingInstructionsModal = ({ lang, value, draftRecordKey
         ))}
         <fieldset className="rounded-2xl border border-slate-200 p-3 dark:border-slate-700">
           <legend className="px-1 text-xs font-black uppercase tracking-wide text-slate-500 dark:text-slate-400">{text.additional}</legend>
+          <p className="text-[11px] font-normal leading-tight text-slate-500 dark:text-slate-400 mb-2">{formSubtitle(lang, 'shippingNotes')}</p>
           <div className="space-y-3">
             <div className="space-y-1">
               <FieldLabel>{text.blWording}</FieldLabel>
