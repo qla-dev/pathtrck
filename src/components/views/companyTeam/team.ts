@@ -14,6 +14,7 @@ export const statusTone = { active: 'ok', invited: 'warn', inactive: 'muted', ex
 export type Member = {
   id: string;
   databaseId: number;
+  userId?: number;
   name: string;
   email: string;
   username?: string;
@@ -36,9 +37,10 @@ export function teamMembers(companyId: number, ownerId: number, memberships: Row
   const current = (row: Row) => Number(row.company_id) === companyId;
   const members = memberships.filter(current).map((row): Member => {
     const user = (row.user ?? {}) as Row;
-    const owner = Number(row.user_id ?? user.id) === ownerId;
+    const userId = Number(row.user_id ?? user.id) || undefined;
+    const owner = userId === ownerId;
     return {
-      id: 'm-' + row.id, databaseId: Number(row.id),
+      id: 'm-' + row.id, databaseId: Number(row.id), userId,
       name: String(user.name || '—'), email: String(user.email || ''),
       username: String(user.username || '').trim(),
       phone: String(user.phone || '').trim(),

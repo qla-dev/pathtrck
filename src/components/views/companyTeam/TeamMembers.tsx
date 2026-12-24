@@ -1,6 +1,6 @@
 import { IconTile } from '../../ui/IconTile';
 import { useState } from 'react';
-import { Pencil, Search } from 'lucide-react';
+import { Eye, Pencil, Search } from 'lucide-react';
 import { formatDate } from '../../../lib/dates';
 import { LoadLocationFlag } from '../../load/LoadLocationFlag';
 import { TextField } from '../../modals/AddWarehouseModal/fields';
@@ -12,11 +12,14 @@ import { StatusBadge } from '../../ui/StatusBadge';
 import { CopyInvitation } from '../../workspace/CompanyInvitation';
 import { type Member, roleIcons, statusTone } from './team';
 import { TeamMemberDialog } from './TeamMemberDialog';
+import { TeamMemberDetail } from './TeamMemberDetail';
 import type { CompanyTeam } from './useCompanyTeam';
 
 export function TeamMembers({ team }: { team: CompanyTeam }) {
   const { t, members, roleOptions, busy } = team;
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [viewingId, setViewingId] = useState<string | null>(null);
+  const viewing = members.find(member => member.id === viewingId);
   const canEdit = (member: Member) => team.active?.can_manage_team && member.canManage &&
     roleOptions.some(option => option.value === member.role);
   const editing = members.find(member => member.id === editingId && canEdit(member));
@@ -65,9 +68,12 @@ export function TeamMembers({ team }: { team: CompanyTeam }) {
       </span>;
     } },
     { key: 'actions', header: t('actions'), align: 'right', className: 'w-px', render: row =>
-      row.token ? <CopyInvitation token={row.token} /> : canEdit(row)
-        ? <TableActionButton icon={Pencil} label={t('edit')} disabled={busy} onClick={() => setEditingId(row.id)} />
-        : null },
+      <div className="flex items-center justify-end gap-1">
+        <TableActionButton icon={Eye} label={t('viewDetails')} onClick={() => setViewingId(row.id)} />
+        {row.token ? <CopyInvitation token={row.token} /> : canEdit(row)
+          ? <TableActionButton icon={Pencil} label={t('edit')} disabled={busy} onClick={() => setEditingId(row.id)} />
+          : null}
+      </div> },
   ];
 
   return <Card className="min-w-0 shadow-none" contentClassName="p-0">
@@ -85,5 +91,6 @@ export function TeamMembers({ team }: { team: CompanyTeam }) {
     <RecordTable rows={visible} columns={columns} loading={team.loading} empty={t('empty')}
       error={team.listError} onRetry={team.reload} />
     {editing && <TeamMemberDialog key={editing.id} team={team} member={editing} onClose={() => setEditingId(null)} />}
+    {viewing && <TeamMemberDetail key={viewing.id} team={team} member={viewing} onClose={() => setViewingId(null)} />}
   </Card>;
 }

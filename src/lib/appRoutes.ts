@@ -40,6 +40,12 @@ export const viewPaths = {
   'legal-sources': '/legal-sources',
   aircraft: '/aircraft',
   vessels: '/vessels',
+  absences: '/absences',
+  'time-tracking': '/time-tracking',
+  'shift-planner': '/shifts',
+  payroll: '/payroll',
+  onboarding: '/onboarding',
+  offboarding: '/offboarding',
 } as const;
 
 export type AppView = keyof typeof viewPaths;
@@ -110,6 +116,7 @@ export function canVisit(role: Role, view: string, access: NavigationAccess) {
     return role === 'superadmin' || role === 'master';
   }
   if (view === 'company-team') return access.canManageTeam;
+  if (['absences', 'time-tracking', 'shift-planner', 'payroll', 'onboarding', 'offboarding'].includes(view)) return access.canManageTeam;
   if (view === 'company') return isCompanyOperationsRole(role);
   if (view === 'finance' && !canViewCompanyFinance(role)) return false;
   return canOpenView(role, view === 'map' ? 'tracking' : view, access);

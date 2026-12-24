@@ -62,6 +62,11 @@ import {
   ReceiptText,
   Handshake,
   ClipboardList,
+  CalendarDays,
+  CalendarRange,
+  Wallet,
+  UserPlus,
+  UserMinus,
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { useScrollDownReveal } from "./hooks/useScrollDownReveal";
@@ -149,6 +154,12 @@ import { WarehouseOverviewView } from "./components/views/WarehouseOverviewView"
 import { WarehousesView } from "./components/views/WarehousesView";
 import { AdminWarehouseCompaniesView } from "./components/views/AdminWarehouseCompaniesView";
 import { CompanyTeamView } from "./components/views/CompanyTeamView";
+import { AbsencesView } from "./components/views/absences/AbsencesView";
+import { TimeTrackingView } from "./components/views/timeTracking/TimeTrackingView";
+import { ShiftPlannerView } from "./components/views/shiftPlanner/ShiftPlannerView";
+import { PayrollView } from "./components/views/payroll/PayrollView";
+import { OnboardingView } from "./components/views/onboarding/OnboardingView";
+import { OffboardingView } from "./components/views/offboarding/OffboardingView";
 import { teamText } from "./components/views/companyTeam/copy";
 import { FinanceView } from "./components/views/FinanceView";
 import { AccountingView } from "./components/views/AccountingView";
@@ -6826,6 +6837,13 @@ function Workspace({ session, handleLogout }: { session: SessionState; handleLog
     { id: "accounting", label: accountingText(lang, "title"), icon: Banknote },
     { id: "crm", label: accountingText(lang, "crm"), icon: Handshake },
     { id: "ops", label: accountingText(lang, "ops"), icon: ClipboardList },
+    { id: "company-team", label: u("nav.employees", "Employees"), icon: ContactRound },
+    { id: "onboarding", label: u("nav.onboarding", "Onboarding"), icon: UserPlus },
+    { id: "absences", label: u("nav.absences", "Absences"), icon: CalendarDays },
+    { id: "time-tracking", label: u("nav.timeTracking", "Time tracking"), icon: Clock },
+    { id: "shift-planner", label: u("nav.shiftPlanner", "Shift planner"), icon: CalendarRange },
+    { id: "payroll", label: u("nav.payroll", "Payroll"), icon: Wallet },
+    { id: "offboarding", label: u("nav.offboarding", "Offboarding"), icon: UserMinus },
     ...(roleNavItems.some((item) => item.id === "admin-customers")
       ? []
       : [
@@ -6849,6 +6867,57 @@ function Workspace({ session, handleLogout }: { session: SessionState; handleLog
     .filter((item) => (item.id !== "tracking" || navigation.tracking.visible) && navigation.allowed(item.id))
     // Two lists can both offer the same feature under different labels; the first one wins.
     .filter((item, index, items) => items.findIndex((other) => other.id === item.id) === index);
+
+  // Visual grouping for the expanded sidebar (section layout). Items keep the
+  // role-based filtering already applied to navItems; only presentation changes.
+  const navGroupDefs: { id: string; label: string; ids: string[] }[] = [
+    { id: "overview", label: u("nav.group.overview", "Overview"), ids: ["admin", "company", "feed", "tracking"] },
+    { id: "operations", label: u("nav.group.operations", "Operations"), ids: ["warehouse-overview", "warehouses", "docks", "fleet", "ops"] },
+    { id: "workforce", label: u("nav.group.workforce", "Workforce"), ids: ["company-team", "onboarding", "absences", "time-tracking", "shift-planner", "payroll", "offboarding"] },
+    { id: "finance", label: u("nav.group.finance", "Finance"), ids: ["finance", "accounting", "smart-pos"] },
+    { id: "network", label: u("nav.group.network", "Network"), ids: ["crm", "admin-customers", "admin-companies", "admin-warehouse-companies", "admin-drivers"] },
+    { id: "resources", label: u("nav.group.resources", "Resources"), ids: ["tariffs-hs", "legal-sources", "email-studio", "notes"] },
+  ];
+  const navGroupedIds = new Set(navGroupDefs.flatMap((group) => group.ids));
+  const navGroups = [
+    ...navGroupDefs.map((group) => ({
+      id: group.id,
+      label: group.label,
+      items: navItems.filter((item) => group.ids.includes(item.id)),
+    })),
+    { id: "more", label: u("nav.group.more", "More"), items: navItems.filter((item) => !navGroupedIds.has(item.id)) },
+  ].filter((group) => group.items.length > 0);
+
+  const renderNavLink = (item: (typeof navItems)[number]) => (
+    <Link
+      key={item.id}
+      aria-label={item.label}
+      aria-current={isNavItemActive(item.id) ? "page" : undefined}
+      to={pathFor(item.id)}
+      className={cn(
+        "group relative flex shrink-0 cursor-pointer items-center rounded-xl font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+        isSidebarOpen ? "w-full justify-start gap-2.5 px-2.5 py-2 text-[13px]" : "mx-auto size-10 justify-center",
+        isNavItemActive(item.id)
+          ? "bg-primary text-white shadow-lg shadow-primary/20 hover:bg-primary-dark"
+          : "text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800",
+      )}
+    >
+      <item.icon size={isSidebarOpen ? 16 : 18} className="shrink-0" />
+      {isSidebarOpen && (
+        <span title={item.label} className="block min-w-0 truncate">
+          {item.label}
+        </span>
+      )}
+      {!isSidebarOpen && (
+        <span
+          role="tooltip"
+          className="pointer-events-none fixed left-14 z-[120] whitespace-nowrap rounded-lg bg-primary px-3 py-2 text-xs font-bold text-white opacity-0 shadow-xl transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+        >
+          {item.label}
+        </span>
+      )}
+    </Link>
+  );
 
   const renderAccountMenu = (placement: "sidebar" | "mobile") => {
     const expanded = placement === "sidebar" && isSidebarOpen;
@@ -6997,45 +7066,22 @@ function Workspace({ session, handleLogout }: { session: SessionState; handleLog
 
         <nav
           className={cn(
-            "min-h-0 flex-1 space-y-1 overflow-y-auto",
+            "min-h-0 flex-1 overflow-y-auto",
             isSidebarOpen
-              ? "px-2 [scrollbar-color:#cbd5e1_transparent] dark:[scrollbar-color:#334155_transparent]"
-              : "px-1 [scrollbar-width:none]",
+              ? "space-y-4 px-2 py-1 [scrollbar-color:#cbd5e1_transparent] dark:[scrollbar-color:#334155_transparent]"
+              : "space-y-1 px-1 [scrollbar-width:none]",
           )}
         >
-          {navItems.map((item) => (
-            <Link
-              key={item.id}
-              aria-label={item.label}
-              aria-current={isNavItemActive(item.id) ? "page" : undefined}
-              to={pathFor(item.id)}
-              className={cn(
-                "group relative flex shrink-0 cursor-pointer items-center rounded-xl text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
-                isSidebarOpen ? "w-full justify-start gap-3 px-2 py-2.5" : "mx-auto size-10 justify-center",
-                isNavItemActive(item.id)
-                  ? "bg-primary text-white shadow-lg shadow-primary/20 hover:bg-primary-dark"
-                  : "text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800",
-              )}
-            >
-              <item.icon size={18} className="shrink-0" />
-              {isSidebarOpen && (
-                <span
-                  title={item.label}
-                  className="block min-w-0 truncate"
-                >
-                  {item.label}
-                </span>
-              )}
-              {!isSidebarOpen && (
-                <span
-                  role="tooltip"
-                  className="pointer-events-none fixed left-14 z-[120] whitespace-nowrap rounded-lg bg-primary px-3 py-2 text-xs font-bold text-white opacity-0 shadow-xl transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
-                >
-                  {item.label}
-                </span>
-              )}
-            </Link>
-          ))}
+          {isSidebarOpen
+            ? navGroups.map((group) => (
+                <div key={group.id}>
+                  <p className="px-2 pb-1 text-[10px] font-black uppercase tracking-wider text-slate-400">
+                    {group.label}
+                  </p>
+                  <div className="space-y-0.5">{group.items.map(renderNavLink)}</div>
+                </div>
+              ))
+            : navItems.map(renderNavLink)}
         </nav>
 
         <div className={cn("shrink-0", isSidebarOpen ? "border-t border-slate-100 p-2 dark:border-slate-800" : "p-1")}>
@@ -7524,6 +7570,12 @@ function Workspace({ session, handleLogout }: { session: SessionState; handleLog
                 <CompanyTeamView lang={lang} onUserUpdated={setCurrentUser}
                   onUpgrade={() => setView("pricing")} pricingRefreshSignal={pricingRefreshSignal} />
               )}
+              {view === "onboarding" && <OnboardingView lang={lang} />}
+              {view === "absences" && <AbsencesView lang={lang} />}
+              {view === "time-tracking" && <TimeTrackingView lang={lang} />}
+              {view === "shift-planner" && <ShiftPlannerView lang={lang} />}
+              {view === "payroll" && <PayrollView lang={lang} />}
+              {view === "offboarding" && <OffboardingView lang={lang} />}
               {view === "finance" && canViewFinance && <FinanceView lang={lang} onOpenAccounting={() => setView("accounting")} />}
               {view === "accounting" && <AccountingView lang={lang} />}
               {view === "smart-pos" && <AccountingView lang={lang} mode="pos" />}
