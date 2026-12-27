@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CalendarDays, CircleCheck, Clock3, FolderOpen, Plus } from 'lucide-react';
 import { Button } from '../../ui/Button';
+import { HeaderButton } from '../../ui/HeaderButton';
 import { Card } from '../../ui/Card';
 import { Notice } from '../../ui/Notice';
 import { PageHeader } from '../../ui/PageHeader';
@@ -61,9 +62,16 @@ function AbsencesScreen({ lang, employees = [], companyId, preview = false }: Pe
 
   return (
     <div className="min-w-0 space-y-3">
-      <PageHeader icon={CalendarDays} tone="violet" title={t('title', 'Absences')}
+      <PageHeader icon={CalendarDays} title={t('title', 'Absences')}
         subtitle={t('subtitle', 'Leave requests, balances and team availability')}
-        actions={<Button className="gap-1.5" disabled={!ready || !data.types.length || !employees.length} onClick={() => setRequestOpen(true)}><Plus size={15} />{t('newRequest', 'New leave request')}</Button>}
+        actions={<>
+          <HeaderButton variant="outline" disabled={!ready} onClick={() => setEditType(null)}>
+            <Plus />{t('newType', 'New leave type')}
+          </HeaderButton>
+          <HeaderButton disabled={!ready || !data.types.length || !employees.length} onClick={() => setRequestOpen(true)}>
+            <Plus />{t('newRequest', 'New leave request')}
+          </HeaderButton>
+        </>}
         filters={(Object.keys(labels) as Section[]).map(id => ({ id, label: labels[id] }))}
         activeFilter={section} onFilterChange={value => { setError(''); setSection(value as Section); }}
         stats={[
@@ -114,8 +122,7 @@ function AbsencesScreen({ lang, employees = [], companyId, preview = false }: Pe
       )}
       {ready && section === 'calendar' && <LeaveCalendar {...data} employees={employees} lang={lang} t={t} />}
       {ready && section === 'types' && (
-        <Card className="shadow-none" contentClassName="p-0" title={labels.types}
-          headerAction={<Button size="sm" onClick={() => setEditType(null)}>{t('newType', 'New leave type')}</Button>}>
+        <Card className="shadow-none" contentClassName="p-0" title={labels.types}>
           <RecordTable rows={data.types} empty={t('noTypes', 'No leave types configured.')} columns={[
             { key: 'name', header: t('common.name', 'Name'), render: nameOf },
             { key: 'allowance', header: t('allowance', 'Annual allowance'), align: 'right', render: row => row.allowance ?? t('unlimited', 'Unlimited') },

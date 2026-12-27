@@ -168,7 +168,6 @@ export const AdminDriversView = ({ lang, role }: { lang: Language; role: Role })
               label: `Verified ${carriers.toLowerCase()}`,
               value: drivers.total,
               icon: UsersRound,
-              tone: "bg-sky-500/10 text-sky-500",
             },
             {
               label: "Available",
@@ -176,7 +175,6 @@ export const AdminDriversView = ({ lang, role }: { lang: Language; role: Role })
                 (row) => row.availability_status === "available",
               ).length,
               icon: CircleCheckBig,
-              tone: "bg-emerald-500/10 text-emerald-500",
             },
             {
               label: "On load",
@@ -184,7 +182,6 @@ export const AdminDriversView = ({ lang, role }: { lang: Language; role: Role })
                 (row) => row.availability_status === "on_load",
               ).length,
               icon: Truck,
-              tone: "bg-sky-500/10 text-sky-500",
             },
           ]}
         />

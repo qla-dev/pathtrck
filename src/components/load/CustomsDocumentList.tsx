@@ -1,8 +1,10 @@
 import { IconTile } from '../ui/IconTile';
 import { FormEvent, useState } from 'react';
 import { Download, FileCheck2, FileText, Loader2, X } from 'lucide-react';
+import { cn } from '../../lib/cn';
 import type { Language } from '../../types';
 import { api, type CustomsDocument } from '../../services/api';
+import { loadInfoTextClass, loadInfoValueClass } from './LoadInfoTile';
 
 type Props = { loadId: string | number; documents?: CustomsDocument[]; lang: Language; className?: string; variant?: 'list' | 'cards' };
 type FormValues = Record<string, string | boolean>;
@@ -45,7 +47,10 @@ function DocumentForm({ document, lang, busy, onClose, onSubmit }: { document: C
         {type === 'dv1' && <div className="mb-5 grid gap-3 sm:grid-cols-3">{['7a', '7b', '7c', '8a', '8b', '9a', '9b'].map((section) => <label key={section} className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold dark:border-slate-700"><span>{section.toUpperCase()}</span><span className="flex items-center gap-2 text-xs"><span>{values[`section${section}_da`] ? text.yes : text.no}</span><input type="checkbox" checked={Boolean(values[`section${section}_da`])} onChange={(event) => setValues((current) => ({ ...current, [`section${section}_da`]: event.target.checked }))} /></span></label>)}</div>}
         <div className="grid gap-4 sm:grid-cols-2">{Object.keys(values).filter((key) => !key.startsWith('section')).map((key) => <label key={key} className={TEXTAREAS.has(key) ? 'sm:col-span-2' : ''}><span className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-500">{LABELS[key]?.[lang] || key}</span>{TEXTAREAS.has(key) ? <textarea rows={4} value={String(values[key])} onChange={(event) => setValues((current) => ({ ...current, [key]: event.target.value }))} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-primary dark:border-slate-700 dark:bg-slate-950" /> : <input required={key === 'currency_tariff'} type={DATES.has(key) ? 'date' : key === 'rok' ? 'number' : 'text'} value={String(values[key])} onChange={(event) => setValues((current) => ({ ...current, [key]: event.target.value }))} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-primary dark:border-slate-700 dark:bg-slate-950" />}</label>)}</div>
       </div>
-      <div className="flex justify-end gap-2 border-t border-slate-200 px-3 py-2.5 dark:border-slate-700"><button type="button" onClick={onClose} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold dark:border-slate-700">{text.cancel}</button><button type="submit" disabled={busy} className="flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-bold text-white disabled:opacity-50">{busy && <Loader2 className="h-4 w-4 animate-spin" />}{text.generate}</button></div>
+      <div className="flex flex-wrap justify-between gap-2 border-t border-slate-200 px-3 py-2.5 dark:border-slate-700">
+        <button type="button" onClick={onClose} className="mr-auto rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold dark:border-slate-700">{text.cancel}</button>
+        <button type="submit" disabled={busy} className="ml-auto flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-bold text-white disabled:opacity-50">{busy && <Loader2 className="h-4 w-4 animate-spin" />}{text.generate}</button>
+      </div>
     </form>
   </div>;
 }
@@ -64,11 +69,20 @@ export function CustomsDocumentList({ loadId, documents = [], lang, className = 
     finally { setDownloading(null) }
   };
 
-  if (documents.length === 0) return <div className={`rounded-xl border border-dashed border-slate-200 px-3 py-8 text-center text-xs text-slate-500 dark:border-slate-700 ${className}`}>{text.empty}</div>;
+  if (documents.length === 0) return <div className={cn('rounded-xl border border-dashed border-slate-200 px-3 py-8 text-center text-slate-500 dark:border-slate-700', loadInfoTextClass, className)}>{text.empty}</div>;
 
   const downloadButton = (document: CustomsDocument, tone = 'text-primary hover:bg-primary/10') => document.downloadable && <button type="button" title={text.download} disabled={downloading !== null} onClick={() => document.formType ? setConfiguredDocument(document) : void download(document)} className={`cursor-pointer rounded-lg p-2 transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${tone}`}>{downloading === document.code ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}</button>;
 
   return <div className={className}>{variant === 'cards'
     ? <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-5">{documents.map((document, index) => <div key={document.code} className="flex min-w-0 items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900"><IconTile className={`h-9 w-8 rounded-md ${CARD_TONES[index % CARD_TONES.length]}`}><FileText className="h-4.5 w-4.5" /></IconTile><div className="min-w-0 flex-1"><p className="truncate text-xs font-bold text-slate-800 dark:text-slate-100" title={document.label}>{document.label}</p><p className="mt-0.5 truncate text-[10px] font-medium text-slate-500">{document.code}{document.formType ? ` · ${document.formType.toUpperCase()}` : ''}</p></div>{downloadButton(document, 'text-slate-400 hover:bg-slate-100 hover:text-primary dark:hover:bg-slate-800')}</div>)}</div>
-    : <div className="space-y-2">{documents.map((document) => <div key={document.code} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 dark:border-slate-800 dark:bg-slate-950"><FileCheck2 className="h-4 w-4 shrink-0 text-primary" /><span className="shrink-0 rounded-md bg-primary/10 px-2 py-1 font-mono text-[11px] font-black text-primary">{document.code}</span><p className="min-w-0 flex-1 text-xs font-bold leading-4 text-slate-800 dark:text-slate-100">{document.label}</p>{downloadButton(document)}</div>)}</div>}{error && <p className="mt-2 text-xs font-semibold text-red-500">{error}</p>}{configuredDocument && <DocumentForm document={configuredDocument} lang={activeLang} busy={downloading === configuredDocument.code} onClose={() => setConfiguredDocument(null)} onSubmit={(values) => void download(configuredDocument, values)} />}</div>;
+    : <div className="space-y-2">
+      {documents.map((document) => (
+        <div key={document.code} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 dark:border-slate-800 dark:bg-slate-950">
+          <FileCheck2 className="h-4 w-4 shrink-0 text-primary" />
+          <span className="shrink-0 rounded-md bg-primary/10 px-2 py-1 font-mono text-[10px] font-bold leading-3 text-primary">{document.code}</span>
+          <p className={cn('min-w-0 flex-1', loadInfoValueClass)}>{document.label}</p>
+          {downloadButton(document)}
+        </div>
+      ))}
+    </div>}{error && <p className="mt-2 text-xs font-semibold text-red-500">{error}</p>}{configuredDocument && <DocumentForm document={configuredDocument} lang={activeLang} busy={downloading === configuredDocument.code} onClose={() => setConfiguredDocument(null)} onSubmit={(values) => void download(configuredDocument, values)} />}</div>;
 }

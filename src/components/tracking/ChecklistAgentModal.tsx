@@ -112,7 +112,7 @@ export const ChecklistAgentModal = ({ lang, value, draftRecordKey, companyId, on
         </div>
       </fieldset>
       {error && <p role="alert" className="mt-3 text-xs text-rose-500">{error}</p>}
-      <div className="mt-5 flex justify-end gap-2">
+      <div className="mt-5 flex justify-between gap-2">
         <button type="button" disabled={saving} onClick={onClose} className="cursor-pointer rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold disabled:cursor-wait dark:border-slate-700">{text.cancel}</button>
         <button type="submit" disabled={saving} aria-busy={saving} className="cursor-pointer rounded-lg bg-primary px-3 py-2 text-xs font-bold text-white disabled:cursor-wait disabled:opacity-60">{text.save}</button>
       </div>

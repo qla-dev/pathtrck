@@ -4,7 +4,6 @@ import { useMemo, useState } from 'react';
 import {
   AlignCenter,
   AlignLeft,
-  CheckCircle2,
   Eye,
   Image,
   Laptop,
@@ -160,19 +159,15 @@ export const EmailStudioView = ({ lang: _lang }: { lang: Language }) => {
     <div className="space-y-3">
       <PageHeader
         icon={Sparkles}
-        tone="violet"
         title="Company Email Studio"
         subtitle="Superadmin communication"
-        badge={<span className="inline-flex items-center gap-2 text-xs font-bold text-slate-500">
-          <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400"><CheckCircle2 className="h-3.5 w-3.5" />{status}</span>
-          <span>·</span>
-          <span>{audienceData.count} recipients</span>
-        </span>}
         actions={<>
           <HeaderButton variant="outline" onClick={saveTemplate}><Save /> Save template</HeaderButton>
           <HeaderButton onClick={openAudienceSelection}><Send /> Prepare send</HeaderButton>
         </>}
       />
+
+      <p role="status" className="text-xs text-slate-500 dark:text-slate-400">{status} · {audienceData.count} recipients</p>
 
       <div className={cn('grid items-stretch gap-3', editorSidebarOpen && 'xl:grid-cols-[minmax(0,1fr)_360px]')}>
         {editorSidebarOpen && <aside className="order-2 self-start space-y-3 xl:sticky xl:top-6">

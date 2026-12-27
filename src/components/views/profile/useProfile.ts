@@ -168,7 +168,7 @@ export const useProfile = ({
   const locale = lang === "hr" || lang === "sr" ? "bs" : lang === "de" || lang === "bs" ? lang : "en";
   const text = COPY[locale];
   const detailText = DETAIL_COPY[locale];
-  const { companyId, workspaceId } = useWorkspace();
+  const { companyId, workspaceId, active, hrEnabled, setHrEnabled } = useWorkspace();
   const profileLoadScope = useMemo<Record<string, number>>(() => {
     if (!profileRecord || !profileKind) {
       return isCompanyOperationsRole(role) || role === 'warehouse' || role === 'finance'
@@ -194,6 +194,7 @@ export const useProfile = ({
       : initialUser || null,
   );
   const [draft, setDraft] = useState<Partial<ProfileForm> | null>(null);
+  const [hrDraft, setHrDraft] = useState<boolean>();
   const [localTab, setLocalTab] = useState<ProfileTab>("general");
   const [localSection, setLocalSection] = useState<"overview" | "subscription">("overview");
   const activeTab = navigation && navigation.page !== "subscription" ? navigation.page : localTab;
@@ -253,6 +254,12 @@ export const useProfile = ({
   const finance = effectiveRole === "finance";
   const accounting = useProfileAccounting(lang, companyMode && !profileRecord ? company?.id : undefined);
   const accountingDirty = activeTab === "settings" && accounting.dirty;
+  const canConfigureHr = Boolean(companyId && active?.can_manage_team && !profileRecord);
+  const hrDirty = activeTab === "settings" && canConfigureHr && hrDraft !== undefined && hrDraft !== hrEnabled;
+  const saveHr = () => {
+    if (hrDirty) setHrEnabled(hrDraft);
+    if (activeTab === "settings") setHrDraft(undefined);
+  };
   const customer = (profileKind === "customer" ? profileRecord : user?.customer_profile || {}) as Record<string, unknown>;
   const driver = (profileKind === "driver" ? profileRecord : user?.driver || {}) as Record<string, unknown>;
   const detailRecord = (profileRecord || (detailKind === "customer" ? customer : detailKind === "driver" ? driver : company) || null) as Record<string, unknown> | null;
@@ -355,7 +362,10 @@ export const useProfile = ({
     setSaving(true);
     try {
       if (draft) await recovery.discard();
-      if (activeTab === "settings") accounting.cancel();
+      if (activeTab === "settings") {
+        accounting.cancel();
+        setHrDraft(undefined);
+      }
       setDraft(null);
       setError("");
       setNotice("");
@@ -367,13 +377,14 @@ export const useProfile = ({
   };
 
   const save = async () => {
-    if (!user || (!draft && !accountingDirty) || !initial || !form || saving || profileRecord) return;
+    if (!user || (!draft && !accountingDirty && !hrDirty) || !initial || !form || saving || profileRecord) return;
     setSaving(true);
     setError("");
     setNotice("");
     try {
       if (accountingDirty && !(await accounting.save())) return;
       if (!draft) {
+        saveHr();
         setNotice(text.saved);
         return;
       }
@@ -409,6 +420,7 @@ export const useProfile = ({
           registration_number: form.companyRegistrationNumber || null,
         };
       const updated = await api.auth.updateProfile(payload);
+      saveHr();
       if (!finance) {
         rememberTrackingMode(updated, form.trackingMode);
         updated.fleet_tracking_mode ??= form.trackingMode;
@@ -435,7 +447,8 @@ export const useProfile = ({
     detailKind, detailRecord, detailPlan, profileType, displayName, imageUrl, location, contactEmail,
     profileTaxNumber, profileRating, displayedReviewCount, profileReviews, stats,
     loading, saving, error, notice, text, detailText, formatFullDate,
-    form, accounting, dirty: !!draft || accountingDirty, setField, save, cancel, activeTab, setActiveTab, section, setSection,
+    form, accounting, dirty: !!draft || accountingDirty || hrDirty, setField, save, cancel, activeTab, setActiveTab, section, setSection,
+    hr: { available: canConfigureHr, enabled: hrDraft ?? hrEnabled, setEnabled: setHrDraft }, lang,
     verificationOpen, setVerificationOpen,
   };
 };

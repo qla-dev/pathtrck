@@ -68,12 +68,11 @@ export const LegalSourcesView = ({ lang }: { lang: Language }) => {
         icon={Scale}
         title={u('legal.title', 'Laws & legal sources')}
         subtitle={u('legal.subtitle', 'Every document LenaAI cites, with the official source it was downloaded from.')}
-        tone="violet"
         stats={[
-          { label: u('legal.documents', 'Documents'), value: meta.total.toLocaleString(), icon: Database, tone: 'bg-sky-500/10 text-sky-500' },
-          { label: u('legal.stored', 'Stored'), value: meta.stored.toLocaleString(), icon: Layers3, tone: 'bg-emerald-500/10 text-emerald-500' },
-          { label: u('legal.linkOnly', 'Link only'), value: meta.linkOnly.toLocaleString(), icon: ExternalLink, tone: 'bg-violet-500/10 text-violet-500' },
-          { label: u('legal.manual', 'Manual update'), value: meta.manual.toLocaleString(), icon: AlertTriangle, tone: 'bg-amber-500/10 text-amber-500' },
+          { label: u('legal.documents', 'Documents'), value: meta.total.toLocaleString(), icon: Database },
+          { label: u('legal.stored', 'Stored'), value: meta.stored.toLocaleString(), icon: Layers3 },
+          { label: u('legal.linkOnly', 'Link only'), value: meta.linkOnly.toLocaleString(), icon: ExternalLink },
+          { label: u('legal.manual', 'Manual update'), value: meta.manual.toLocaleString(), icon: AlertTriangle },
         ]}
       />
 
@@ -81,7 +80,6 @@ export const LegalSourcesView = ({ lang }: { lang: Language }) => {
         <div className="flex flex-wrap items-start gap-3">
           <div>
             <h2 className="text-sm font-black text-slate-900 dark:text-white">{u('legal.jurisdictions', 'Jurisdictions')}</h2>
-            <p className="mt-0.5 text-xs text-slate-500">{u('legal.refreshHint', 'Run php artisan legal-sources:refresh to download updated versions.')}</p>
           </div>
           <div className="min-w-0 flex-1">
             <HorizontalScrollMenu className="min-w-0" ariaLabel={u('legal.table.status', 'Status')}>

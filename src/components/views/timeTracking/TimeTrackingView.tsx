@@ -2,6 +2,7 @@ import { formatDate } from '../../../lib/dates';
 import { useState } from 'react';
 import { Clock3, Gauge, Plus, Truck } from 'lucide-react';
 import { Button } from '../../ui/Button';
+import { HeaderButton } from '../../ui/HeaderButton';
 import { Card } from '../../ui/Card';
 import { Notice } from '../../ui/Notice';
 import { PageHeader } from '../../ui/PageHeader';
@@ -67,9 +68,9 @@ function TimeTrackingScreen({ lang, employees = [], vehicles = [], companyId, pr
 
   return (
     <div className="min-w-0 space-y-3">
-      <PageHeader icon={Clock3} tone="emerald" title={t('title', 'Time tracking')}
+      <PageHeader icon={Clock3} title={t('title', 'Time tracking')}
         subtitle={t('subtitle', 'Work entries, running shifts and fleet usage')}
-        actions={<Button className="gap-1.5" disabled={!ready || !employees.length} onClick={newEntry}><Plus size={15} />{t('addEntry', 'Add entry')}</Button>}
+        actions={<HeaderButton disabled={!ready || !employees.length} onClick={newEntry}><Plus />{t('addEntry', 'Add entry')}</HeaderButton>}
         filters={[{ id: 'entries', label: t('entries', 'Entries') }, { id: 'vehicles', label: t('usage', 'Vehicle usage') }]}
         activeFilter={tab} onFilterChange={value => setTab(String(value))}
         stats={[

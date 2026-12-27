@@ -6,7 +6,6 @@ import type { Language } from '../../types';
 import { toast } from '../../lib/toast';
 import { HeaderButton } from '../ui/HeaderButton';
 import { PageHeader } from '../ui/PageHeader';
-import { StatusBadge } from '../ui/StatusBadge';
 import { AdminSubscriptionModal } from './AdminSubscriptionModal';
 import { TeamInvite } from './companyTeam/TeamInvite';
 import { TeamMembers } from './companyTeam/TeamMembers';
@@ -33,8 +32,7 @@ export function CompanyTeamView({ lang, onUserUpdated, onUpgrade, pricingRefresh
   const filters = [
     { id: 'members', label: ui(lang, 'team.tabs.members', 'Members') },
     { id: 'invite', label: t('invite') },
-    { id: 'roles', label: ui(lang, 'team.tabs.roles', 'Roles') },
-    { id: 'modules', label: t('modules') },
+    { id: 'modules', label: ui(lang, 'team.tabs.roles', 'Roles') },
     { id: 'statistics', label: ui(lang, 'team.tabs.statistics', 'Statistics') },
   ];
 
@@ -48,24 +46,21 @@ export function CompanyTeamView({ lang, onUserUpdated, onUpgrade, pricingRefresh
   }, [full, canUpgrade]);
 
   return <div className="space-y-2">
-    <PageHeader icon={Users} title={t('title')} subtitle={subtitle} tone="violet"
-      badge={<StatusBadge tone={full ? 'warn' : 'info'} icon={IdCard}>
-        <span title={t('usage')}>{t('available')} · {licenceCount(licences, t)}</span>
-      </StatusBadge>}
+    <PageHeader icon={Users} title={t('title')} subtitle={subtitle}
       actions={<HeaderButton onClick={isAdmin ? team.openOwnerPlan : onUpgrade}
         disabled={!canUpgrade || team.busy} title={canUpgrade ? t('upgrade') : t('ownerOnly')}>
         <ArrowUpCircle />{t('upgrade')}
       </HeaderButton>}
       filters={filters} activeFilter={section} onFilterChange={id => team.changeSection(id as TeamSection)}
       stats={[
-        { label: t('activeLicences'), value: licences?.used ?? (loading ? '—' : members.filter(row => row.status === 'active').length), icon: UserCheck, tone: 'bg-emerald-500/10 text-emerald-500' },
-        { label: t('pending'), value: loading ? '—' : pending, icon: Clock3, tone: 'bg-amber-500/10 text-amber-500' },
-        { label: t('available'), value: loading ? '—' : licenceCount(licences, t), icon: IdCard, tone: 'bg-sky-500/10 text-sky-500' },
-        { label: t('plan'), value: loading ? '—' : planLabel, icon: Package, tone: 'bg-violet-500/10 text-violet-500' },
+        { label: t('activeLicences'), value: licences?.used ?? (loading ? '—' : members.filter(row => row.status === 'active').length), icon: UserCheck },
+        { label: t('pending'), value: loading ? '—' : pending, icon: Clock3 },
+        { label: t('available'), value: loading ? '—' : licenceCount(licences, t), icon: IdCard },
+        { label: t('plan'), value: loading ? '—' : planLabel, icon: Package },
       ]} />
     {section === 'members' && <TeamMembers team={team} />}
     {section === 'invite' && <TeamInvite team={team} />}
-    {(section === 'roles' || section === 'modules') && <TeamRoles team={team} />}
+    {section === 'modules' && <TeamRoles team={team} />}
     {section === 'statistics' && <TeamStatistics team={team} />}
     {team.adminTarget && <AdminSubscriptionModal open lang={lang} target={team.adminTarget}
       onClose={() => team.setAdminTarget(null)} onSaved={team.reload} />}

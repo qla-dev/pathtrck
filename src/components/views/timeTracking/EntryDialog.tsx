@@ -2,7 +2,7 @@ import type { Language } from '../../../types';
 import { WorkforceDateField } from '../workforce/WorkforceDateField';
 import { useState } from 'react';
 import { Clock3, Truck } from 'lucide-react';
-import { Label, SectionCard, TextField } from '../../modals/AddWarehouseModal/fields';
+import { Label, TextField } from '../../modals/AddWarehouseModal/fields';
 import { IconSelect } from '../../ui/IconSelect';
 import { EmployeeField, WorkforceDialog } from '../workforce/components';
 import type { Copy, Employee, Vehicle } from '../workforce/shared';
@@ -57,19 +57,17 @@ export function EntryDialog({ initial, title, employees, vehicles, save, close, 
           overlap: t('overlap', 'This employee already has an entry during this time.'),
         }[issue]);
       }}>
-      <SectionCard subtitle="" title={t('entryDetails', 'Entry details')} icon={Clock3}>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <EmployeeField employees={employees} value={draft.employee} onChange={value => update('employee', value)} t={t} />
-          <VehicleField vehicles={vehicles} value={draft.vehicle}
-            onChange={vehicle => setDraft(current => ({ ...current, vehicle, km: vehicle ? current.km : '' }))} t={t} />
-          <WorkforceDateField label={t('start', 'Start')} lang={lang} mode="datetime" value={draft.start} required onChange={value => update('start', value)} />
-          <WorkforceDateField label={t('end', 'End')} lang={lang} mode="datetime" value={draft.end} required onChange={value => update('end', value)} />
-          <label><Label>{t('distance', 'Distance (km)')}</Label>
-            <TextField type="number" min={0} step={preview ? 0.1 : 1} disabled={!draft.vehicle} value={draft.km}
-              onChange={event => update('km', event.target.value)} />
-          </label>
-        </div>
-      </SectionCard>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <EmployeeField employees={employees} value={draft.employee} onChange={value => update('employee', value)} t={t} />
+        <VehicleField vehicles={vehicles} value={draft.vehicle}
+          onChange={vehicle => setDraft(current => ({ ...current, vehicle, km: vehicle ? current.km : '' }))} t={t} />
+        <WorkforceDateField label={t('start', 'Start')} lang={lang} mode="datetime" value={draft.start} required onChange={value => update('start', value)} />
+        <WorkforceDateField label={t('end', 'End')} lang={lang} mode="datetime" value={draft.end} required onChange={value => update('end', value)} />
+        <label><Label>{t('distance', 'Distance (km)')}</Label>
+          <TextField type="number" min={0} step={preview ? 0.1 : 1} disabled={!draft.vehicle} value={draft.km}
+            onChange={event => update('km', event.target.value)} />
+        </label>
+      </div>
     </WorkforceDialog>
   );
 }

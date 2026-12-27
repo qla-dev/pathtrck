@@ -206,7 +206,6 @@ export function TransportOrderPanel({ company, detail, files, members, busy, err
       )}
       {section === 'operations' && editable && !inquiry && (
         <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-800">
-          <Button size="sm" variant="outline" disabled={busy} onClick={reload}>{t('Osvježi status')}</Button>
           <Button size="sm" disabled={busy || !detail.settlement.can_finish} onClick={() => act('/close', {})}>{t('Završi nalog')}</Button>
         </div>
       )}

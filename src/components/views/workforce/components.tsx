@@ -1,10 +1,11 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, Search, UserRound, type LucideIcon } from 'lucide-react';
 import { Label, TextField } from '../../modals/AddWarehouseModal/fields';
-import { Button } from '../../ui/Button';
+import { Button, CancelButton } from '../../ui/Button';
 import { Card } from '../../ui/Card';
 import { Dialog } from '../../ui/Dialog';
 import { IconSelect } from '../../ui/IconSelect';
+import { Notice } from '../../ui/Notice';
 import type { Copy, Employee } from './shared';
 
 export function EmployeeField({ employees, value, onChange, t }: {
@@ -72,7 +73,7 @@ export function WorkforceDialog({ id, title, icon, close, submit, saveLabel, err
     <Dialog fullscreen={false} closeDisabled={submitting} title={title} icon={icon ?? CalendarDays} closeLabel={t('common.close', 'Close')} onClose={close} size={size}
       footer={
         <>
-          <Button variant="secondary" type="button" disabled={submitting} onClick={close}>{t('common.cancel', 'Cancel')}</Button>
+          <CancelButton variant="secondary" disabled={submitting} onClick={close}>{t('common.cancel', 'Cancel')}</CancelButton>
           <Button type="submit" form={id} disabled={submitting}>{saveLabel ?? t('common.save', 'Save')}</Button>
         </>
       }>
@@ -83,22 +84,21 @@ export function WorkforceDialog({ id, title, icon, close, submit, saveLabel, err
         try { await submit(event); }
         finally { setSubmitting(false); }
       }} className="space-y-3">
-        {error && <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
+        {error && <Notice static tone="bad">{error}</Notice>}
         {children}
       </form>
     </Dialog>
   );
 }
 
-export function DetailActions({ title, icon, badge, actions }: {
+export function DetailActions({ title, icon, actions }: {
   title: string;
   icon: LucideIcon;
-  badge?: ReactNode;
   actions: ReactNode;
 }) {
   return (
     <Card className="shadow-none" title={title} icon={icon} contentClassName="p-0"
-      headerAction={<div className="flex flex-wrap items-center gap-2">{badge}{actions}</div>}>
+      headerAction={<div className="flex flex-wrap items-center gap-2">{actions}</div>}>
       {null}
     </Card>
   );

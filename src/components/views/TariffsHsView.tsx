@@ -75,12 +75,11 @@ export const TariffsHsView = ({ lang }: { lang: Language }) => {
         icon={Tags}
         title={u('tariffs.title', 'Tariffs & HS')}
         subtitle={u('tariffs.subtitle', 'Search the complete multilingual customs tariff hierarchy.')}
-        tone="violet"
         stats={[
-          { label: u('tariffs.records', 'Records'), value: categoryMeta.total.toLocaleString(), icon: Database, tone: 'bg-sky-500/10 text-sky-500' },
-          { label: u('tariffs.codes', 'Tariff codes'), value: categoryMeta.coded.toLocaleString(), icon: Hash, tone: 'bg-violet-500/10 text-violet-500' },
-          { label: u('tariffs.selectable', 'Selectable leaves'), value: categoryMeta.selectable.toLocaleString(), icon: CheckCircle2, tone: 'bg-emerald-500/10 text-emerald-500' },
-          { label: u('tariffs.sections', 'Main categories'), value: categoryMeta.categories.toLocaleString(), icon: Layers3, tone: 'bg-amber-500/10 text-amber-500' },
+          { label: u('tariffs.records', 'Records'), value: categoryMeta.total.toLocaleString(), icon: Database },
+          { label: u('tariffs.codes', 'Tariff codes'), value: categoryMeta.coded.toLocaleString(), icon: Hash },
+          { label: u('tariffs.selectable', 'Selectable leaves'), value: categoryMeta.selectable.toLocaleString(), icon: CheckCircle2 },
+          { label: u('tariffs.sections', 'Main categories'), value: categoryMeta.categories.toLocaleString(), icon: Layers3 },
         ]}
       />
 

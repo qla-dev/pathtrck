@@ -782,14 +782,14 @@ export const AiStatsView = ({ lang, role }: { lang: Language; role?: Role }) => 
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
           <HeaderStatCard label="Conversations" value={conversationRows.length} icon={MessageSquare}
-            tone="bg-indigo-500/10 text-indigo-500" onClick={() => setViewMode("conversations")} selected={viewMode === "conversations"} />
+            onClick={() => setViewMode("conversations")} selected={viewMode === "conversations"} />
           <HeaderStatCard label="Calls" value={stats.total} icon={Gauge}
-            tone="bg-sky-500/10 text-sky-500" onClick={() => setViewMode("calls")} selected={viewMode === "calls"} />
-          <HeaderStatCard label="Total cost" value={formatCost(totalCost)} icon={Coins} tone="bg-emerald-500/10 text-emerald-500" />
-          <HeaderStatCard label="Total tokens" value={totalTokens.toLocaleString()} icon={Hash} tone="bg-violet-500/10 text-violet-500" />
-          <HeaderStatCard label="With attachment" value={withAttachment} icon={Paperclip} tone="bg-amber-500/10 text-amber-500" />
+            onClick={() => setViewMode("calls")} selected={viewMode === "calls"} />
+          <HeaderStatCard label="Total cost" value={formatCost(totalCost)} icon={Coins} />
+          <HeaderStatCard label="Total tokens" value={totalTokens.toLocaleString()} icon={Hash} />
+          <HeaderStatCard label="With attachment" value={withAttachment} icon={Paperclip} />
           <HeaderStatCard label="Avg cost / call" value={formatCost(avgCostOverall)} icon={Calculator}
-            tone="bg-rose-500/10 text-rose-500" onClick={() => setShowAvgModal(true)} />
+            onClick={() => setShowAvgModal(true)} />
         </div>
         <Card className="shadow-none">
           {viewMode === "calls" ? (

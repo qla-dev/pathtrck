@@ -49,11 +49,11 @@ export function ProfileSummary({ profile, action, plan, record }: {
         className="shadow-none"
         icon={CircleUserRound}
         title={readOnly ? profileType : text.personalSection}
-        headerAction={<StatusBadge tone={user.is_active ? "ok" : "muted"} icon={ShieldCheck}>
-          {user.is_active ? text.active : text.inactive}
-        </StatusBadge>}
         contentClassName="space-y-4 p-4"
       >
+        <StatusBadge tone={user.is_active ? "ok" : "muted"} icon={ShieldCheck}>
+            {user.is_active ? text.active : text.inactive}
+        </StatusBadge>
         <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
           <Detail icon={BriefcaseBusiness} label={text.role} value={user.role?.label || (!readOnly && profileType)} />
           <Detail icon={AtSign} label={text.username} value={user.username} />
@@ -91,13 +91,13 @@ export function ProfileSummary({ profile, action, plan, record }: {
         className="shadow-none"
         icon={Activity}
         title={text.activity}
-        headerAction={displayedReviewCount > 0 && (
+        contentClassName="grid gap-2 sm:grid-cols-3 xl:grid-cols-1"
+      >
+        {displayedReviewCount > 0 && (
           <StatusBadge tone="warn" icon={Star}>
             {Number.isFinite(profileRating) ? profileRating.toFixed(1) : "—"} ({displayedReviewCount})
           </StatusBadge>
         )}
-        contentClassName="grid gap-2 sm:grid-cols-3 xl:grid-cols-1"
-      >
         {stats.map(({ label, number, icon }) => (
           <HeaderStatCard className="shadow-none" key={label} label={label} value={number} icon={icon} />
         ))}

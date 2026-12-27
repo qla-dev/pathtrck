@@ -5,7 +5,7 @@ import { CheckCircle2, Gavel, X } from 'lucide-react';
 
 import { Language, Load } from '../../types';
 import { ui } from '../../i18n';
-import { Button } from '../ui/Button';
+import { Button, CancelButton } from '../ui/Button';
 import { diffOfferRecords } from '../../lib/offerBid';
 
 type CounterOfferReviewModalProps = {
@@ -95,8 +95,8 @@ export const CounterOfferReviewModal = ({
             </div>
 
             <div className="flex items-center gap-3 border-t border-slate-100 px-3 py-2.5 dark:border-slate-800">
-              <Button variant="secondary" className="h-11 flex-1" onClick={onClose} disabled={loading}>{u('common.cancel', 'Cancel')}</Button>
-              <Button className="h-11 flex-1 shadow-lg shadow-primary/20" disabled={loading} onClick={onAccept}>
+              <CancelButton variant="secondary" className="h-11" onClick={onClose} disabled={loading}>{u('common.cancel', 'Cancel')}</CancelButton>
+              <Button className="h-11 shadow-lg shadow-primary/20" disabled={loading} onClick={onAccept}>
                 {loading ? u('Accepting…', 'Accepting…') : <><CheckCircle2 className="mr-2 h-4 w-4" />{u('Accept counter', 'Accept counter')}</>}
               </Button>
             </div>

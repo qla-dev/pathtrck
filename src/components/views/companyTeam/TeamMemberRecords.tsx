@@ -1,5 +1,4 @@
 ﻿import type { Language } from '../../../types';
-import { Card } from '../../ui/Card';
 import { RecordTable } from '../../ui/RecordTable';
 import { StatusBadge } from '../../ui/StatusBadge';
 import { absenceStatusTone } from '../absences/useAbsences';
@@ -8,9 +7,9 @@ import { money, payrollStatuses, statusTone as payrollTone } from '../payroll/Pa
 import { durationText, formatDay, formatMonth, workforceCopy } from '../workforce/shared';
 import { useEmployeeRecords, type RecordSection } from './useEmployeeRecords';
 
-type Props = { companyId: number; userId: number; section: RecordSection; lang: Language; title: string; empty: string };
+type Props = { companyId: number; userId: number; section: RecordSection; lang: Language; empty: string };
 
-export function TeamMemberRecords({ companyId, userId, section, lang, title, empty }: Props) {
+export function TeamMemberRecords({ companyId, userId, section, lang, empty }: Props) {
   const { data, loading, error, refresh } = useEmployeeRecords(companyId, userId, section);
   const t = workforceCopy(lang, section);
   const table = {
@@ -34,7 +33,7 @@ export function TeamMemberRecords({ companyId, userId, section, lang, title, emp
   const runLabels = payrollStatuses(t);
 
   return (
-    <Card title={title} className="shadow-none" contentClassName={data?.rows.length ? 'p-0' : undefined}>
+    <>
       {!data && <RecordTable {...table} rows={[]} columns={[]} />}
       {data?.section === 'absences' && (
         <RecordTable {...table} rows={data.rows} minWidth="min-w-[540px]" columns={[
@@ -86,6 +85,6 @@ export function TeamMemberRecords({ companyId, userId, section, lang, title, emp
           ) },
         ]} />
       )}
-    </Card>
+    </>
   );
 }

@@ -147,7 +147,6 @@ export const AdminCompaniesView = ({
       <div className="space-y-3">
         <PageHeader
           icon={Building2}
-          tone="violet"
           title="Logistics Companies"
           subtitle="Inspect every logistics company, owner, subscription, fleet and verification state."
           actions={
@@ -164,14 +163,12 @@ export const AdminCompaniesView = ({
               label: "Total companies",
               value: companies.total,
               icon: Building2,
-              tone: "bg-violet-500/10 text-violet-500",
             },
             {
               label: "Pending verification",
               value: companies.items.filter((row) => row.status === "pending")
                 .length,
               icon: Clock3,
-              tone: "bg-amber-500/10 text-amber-500",
             },
             {
               label: "Business accounts",
@@ -181,7 +178,6 @@ export const AdminCompaniesView = ({
                 return subscription?.subscription_package?.slug === "business";
               }).length,
               icon: Crown,
-              tone: "bg-violet-500/10 text-violet-500",
             },
           ]}
         />

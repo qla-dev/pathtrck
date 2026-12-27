@@ -10,9 +10,9 @@ import { DataTable } from '../ui/DataTable';
 
 type Row = Record<string, unknown>;
 type Column = { label: string; value: (row: Row) => unknown };
-type Props = { eyebrow: string; title: string; description: string; icon: LucideIcon; request: (params?: Record<string, string | number | boolean | undefined>) => Promise<ApiEnvelope<Row[]>>; filter?: (row: Row) => boolean; columns: Column[]; empty: string; onEmail?: () => void; actionLabel?: string; onAction?: () => void; refreshToken?: number };
+type Props = { title: string; description: string; icon: LucideIcon; request: (params?: Record<string, string | number | boolean | undefined>) => Promise<ApiEnvelope<Row[]>>; filter?: (row: Row) => boolean; columns: Column[]; empty: string; onEmail?: () => void; actionLabel?: string; onAction?: () => void; refreshToken?: number };
 
-export const ApiRegistryView = ({ eyebrow, title, description, icon: Icon, request, filter, columns, empty, onEmail, actionLabel, onAction, refreshToken }: Props) => {
+export const ApiRegistryView = ({ title, description, icon: Icon, request, filter, columns, empty, onEmail, actionLabel, onAction, refreshToken }: Props) => {
   const [query, setQuery] = useState('');
   const result = useApiList(request, { per_page: 100 });
   useEffect(() => { if (refreshToken) void result.refresh(); }, [refreshToken, result.refresh]);
@@ -22,14 +22,13 @@ export const ApiRegistryView = ({ eyebrow, title, description, icon: Icon, reque
       icon={Icon}
       title={title}
       subtitle={description}
-      badge={<span className="text-xs font-bold uppercase tracking-[0.18em] text-primary">{eyebrow}</span>}
       actions={<>
         {onEmail && <HeaderButton variant="outline" onClick={onEmail}><Mail />Email</HeaderButton>}
         {onAction && actionLabel && <HeaderButton onClick={onAction}><Plus />{actionLabel}</HeaderButton>}
       </>}
       stats={[
-        { label: 'Database records', value: result.loading ? '—' : rows.length, icon: Database, tone: 'bg-primary/10 text-primary' },
-        { label: 'API status', value: result.loading ? 'Loading' : result.error ? 'Unavailable' : 'Connected', icon: result.error ? PlugZap : ShieldCheck, tone: result.error ? 'bg-rose-500/10 text-rose-500' : 'bg-emerald-500/10 text-emerald-500' },
+        { label: 'Database records', value: result.loading ? '—' : rows.length, icon: Database },
+        { label: 'API status', value: result.loading ? 'Loading' : result.error ? 'Unavailable' : 'Connected', icon: result.error ? PlugZap : ShieldCheck },
       ]}
     />
     <Card><div className="relative max-w-md"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Search ${title.toLowerCase()}...`} className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-10 pr-3 text-sm outline-none focus:ring-2 focus:ring-primary dark:border-slate-700 dark:bg-slate-950 dark:text-white" /></div>{result.loading || result.error || rows.length === 0 ? <InlineDataState loading={result.loading} error={result.error} empty={empty} onRetry={result.refresh} /> : <div className="mt-2 overflow-x-auto"><DataTable className="min-w-[760px]"><thead><tr>{columns.map((column) => <th key={column.label}>{column.label}</th>)}</tr></thead><tbody>{rows.map((row) => <tr key={String(row.id)}>{columns.map((column) => <td key={column.label} className="text-sm text-slate-600 first:font-bold first:text-slate-900 dark:text-slate-300 dark:first:text-white">{String(column.value(row) || '—')}</td>)}</tr>)}</tbody></DataTable></div>}</Card>

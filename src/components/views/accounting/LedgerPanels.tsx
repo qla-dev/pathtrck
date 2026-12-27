@@ -183,7 +183,7 @@ export function ReportsPanel({ acc }: { acc: Accounting }) {
     {report && <div className="space-y-3 px-4 pb-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
         {Object.entries(report.categories).map(([k, v]) => <HeaderStatCard key={k} label={t(k)} value={money(v, report.currency)} icon={icons[k] || Scale} />)}
-        <HeaderStatCard label={t('result')} value={money(report.result, report.currency)} icon={Scale} tone={Number(report.result) < 0 ? 'bg-rose-500/10 text-rose-500' : 'bg-emerald-500/10 text-emerald-500'} />
+        <HeaderStatCard label={t('result')} value={money(report.result, report.currency)} icon={Scale} />
       </div>
       <RecordTable dense empty={t('empty')} rows={report.trial_balance} rowKey={r => r.code} columns={[
         { key: 'code', header: t('code'), render: r => <span className="font-mono">{r.code}</span> }, { key: 'name', header: t('name') },

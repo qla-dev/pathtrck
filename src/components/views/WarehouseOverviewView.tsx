@@ -13,7 +13,6 @@ import {
   MapPin,
   PackageCheck,
   Plus,
-  Radio,
   ShieldAlert,
   TrendingUp,
   Users,
@@ -28,6 +27,7 @@ import { ui } from '../../i18n';
 import { Card } from '../ui/Card';
 import { Button } from '../ui/Button';
 import { PageHeader } from '../ui/PageHeader';
+import { Notice } from '../ui/Notice';
 import { AddWarehouseModal } from '../modals/AddWarehouseModal/AddWarehouseModal';
 import { WarehouseStatusModal } from '../modals/WarehouseStatusModal';
 import { showError, showSuccess } from '../../lib/swal';
@@ -100,6 +100,7 @@ export const WarehouseOverviewView = ({
   const companyId = networkView ? undefined : selectedCompanyId;
   const [data, setData] = useState<WarehouseOverviewData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   // When navigation carries a create signal, mount with the modal already open; do not paint an
   // intermediate warehouse frame before the effect processes the signal.
   const [createOpen, setCreateOpen] = useState(createSignal > 0);
@@ -120,7 +121,9 @@ export const WarehouseOverviewView = ({
   }, [createSignal, onCreateSignalHandled]);
 
   useEffect(() => {
+    let active = true;
     setLoading(true);
+    setLoadFailed(false);
     const overviewRequest = api.warehouse.overview({ company_id: companyId, warehouse_id: scope === 'all' ? undefined : scope });
     void (networkView
       ? Promise.all([overviewRequest, api.warehouses.list({ per_page: 500 })]).then(([response, directory]) => {
@@ -169,8 +172,10 @@ export const WarehouseOverviewView = ({
           } satisfies WarehouseOverviewData;
         })
       : overviewRequest.then((response) => response.data as unknown as WarehouseOverviewData))
-      .then(setData)
-      .finally(() => setLoading(false));
+      .then((overview) => { if (active) setData(overview); })
+      .catch(() => { if (active) setLoadFailed(true); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [companyId, networkView, reloadKey, scope]);
 
   const createModal = (
@@ -255,16 +260,21 @@ export const WarehouseOverviewView = ({
     facilities={data?.unassigned_warehouses || []} migrationPending={data?.assignment_pending}
     onLinked={() => { setScope('all'); setReloadKey(value => value + 1); }} />;
 
-  if (!loading && (!data || (data.warehouses || []).length === 0)) {
-    return <div className="flex min-h-[calc(100dvh-6rem)] flex-col gap-3">
+  if (loadFailed || ((!networkView || !loading) && !data?.warehouses?.length)) {
+    return <div className="flex min-h-[calc(100dvh-6rem)] flex-col gap-3" aria-busy={loading}>
       <PageHeader icon={WarehouseIcon} title={u('warehouseView.title', 'My warehouse')} subtitle={displayName} />
       {unassigned}
-      <Card className="flex flex-1 flex-col" contentClassName="flex flex-1 flex-col items-center justify-center p-8 text-center">
+      {loadFailed ? <Notice tone="bad" static>
+        {u('warehouseView.loadFailed', 'The warehouse overview could not be loaded.')}{' '}
+        <button type="button" className="font-semibold underline" onClick={() => setReloadKey(value => value + 1)}>
+          {u('warehouseView.retry', 'Try again')}
+        </button>
+      </Notice> : <Card className="flex flex-1 flex-col shadow-none" contentClassName="flex flex-1 flex-col items-center justify-center p-8 text-center">
         <WarehouseIcon className="mx-auto h-10 w-10 text-slate-400" />
         <p className="mt-3 font-black text-slate-900 dark:text-white">{networkView ? u('warehouses.empty', 'No warehouses found.') : u('warehouseView.emptyTitle', 'No warehouse set up yet')}</p>
         <p className="mt-1 text-sm text-slate-500">{networkView ? u('warehouses.subtitle', 'Browse storage facilities, capacity and coverage.') : u('warehouseView.emptySubtitle', 'Contact support to set up your warehouse facility.')}</p>
         <Button size="sm" className="mt-4" onClick={() => setCreateOpen(true)}><Plus className="mr-1.5 h-4 w-4" />{u('warehouses.create', 'Create Warehouse')}</Button>
-      </Card>
+      </Card>}
       {createModal}
       {editModal}
     </div>;
@@ -293,7 +303,6 @@ export const WarehouseOverviewView = ({
   const occupancyPercent = Number(stats.occupancy_percent || 0);
   const occupiedPallets = Number(stats.occupied_pallets || 0);
   const availablePallets = Number(stats.available_pallets || 0);
-  const totalCapacity = Number(stats.total_capacity_pallets || 0);
 
   const occupancyData = [
     { name: u('warehouseView.occupied', 'Zauzeto'), value: occupiedPallets, color: '#f97316' },
@@ -301,13 +310,13 @@ export const WarehouseOverviewView = ({
   ];
 
   const statCards = [
-    { label: u('warehouseView.warehouseCount', 'Skladišta'), value: String(scoped.length), icon: WarehouseIcon, tone: 'bg-orange-500/10 text-orange-500' },
-    { label: u('warehouseView.occupancy', 'Popunjenost'), value: `${occupancyPercent}%`, icon: Gauge, tone: 'bg-orange-500/10 text-orange-500' },
-    { label: u('warehouseView.availableCapacity', 'Dostupni kapacitet'), value: `${availablePallets} pal.`, icon: Boxes, tone: 'bg-sky-500/10 text-sky-500' },
-    { label: u('warehouseView.inboundToday', 'Prijem danas'), value: String(stats.inbound_today || 0), icon: ArrowDownToLine, tone: 'bg-emerald-500/10 text-emerald-500' },
-    { label: u('warehouseView.outboundToday', 'Otprema danas'), value: String(stats.outbound_today || 0), icon: ArrowUpFromLine, tone: 'bg-violet-500/10 text-violet-500' },
-    { label: u('warehouseView.storageRevenue', 'Prihod od skladištenja'), value: `${currency} ${Number(stats.storage_revenue || 0).toLocaleString()}`, icon: TrendingUp, tone: 'bg-amber-500/10 text-amber-500' },
-    { label: u('warehouseView.totalRevenue', 'Ukupan prihod'), value: `${currency} ${Number(stats.total_revenue || 0).toLocaleString()}`, icon: PackageCheck, tone: 'bg-rose-500/10 text-rose-500' },
+    { label: u('warehouseView.warehouseCount', 'Skladišta'), value: String(scoped.length), icon: WarehouseIcon },
+    { label: u('warehouseView.occupancy', 'Popunjenost'), value: `${occupancyPercent}%`, icon: Gauge },
+    { label: u('warehouseView.availableCapacity', 'Dostupni kapacitet'), value: `${availablePallets} pal.`, icon: Boxes },
+    { label: u('warehouseView.inboundToday', 'Prijem danas'), value: String(stats.inbound_today || 0), icon: ArrowDownToLine },
+    { label: u('warehouseView.outboundToday', 'Otprema danas'), value: String(stats.outbound_today || 0), icon: ArrowUpFromLine },
+    { label: u('warehouseView.storageRevenue', 'Prihod od skladištenja'), value: `${currency} ${Number(stats.storage_revenue || 0).toLocaleString()}`, icon: TrendingUp },
+    { label: u('warehouseView.totalRevenue', 'Ukupan prihod'), value: `${currency} ${Number(stats.total_revenue || 0).toLocaleString()}`, icon: PackageCheck },
   ].map((metric) => ({
     ...metric,
     value: loading ? <span className="inline-block h-5 w-16 animate-pulse rounded bg-slate-200 align-middle dark:bg-slate-700" /> : metric.value,
@@ -341,7 +350,6 @@ export const WarehouseOverviewView = ({
       )}
       <PageHeader
         icon={WarehouseIcon}
-        tone="orange"
         title={networkView ? u('nav.allWarehouseCompanies', 'Warehouse Companies') : u('warehouseView.title', 'Moj Warehouse')}
         subtitle={loading ? <span className="inline-block h-3 w-28 animate-pulse rounded bg-slate-200 dark:bg-slate-700" /> : companyId ? `${displayName} · ${scopeLabel}` : scopeLabel}
         subtitleIcon={MapPin}
@@ -358,14 +366,6 @@ export const WarehouseOverviewView = ({
           <HeaderButton onClick={() => setCreateOpen(true)}><Plus />{u('warehouses.create', 'Create Warehouse')}</HeaderButton>
         </>}
         filters={[{ id: 'all', label: u('warehouseView.allFacilities', 'Sva skladišta'), count: facilities.length }, ...facilities.map((facility) => ({ id: facility.id, label: facility.name || '—' }))]}
-        filtersAside={(
-          <div className="flex items-center gap-2 rounded-xl border border-orange-200 bg-white/70 px-3 py-1.5 dark:border-white/10 dark:bg-white/5">
-            <span className="flex items-center gap-1 text-[11px] font-bold uppercase text-emerald-600 dark:text-emerald-400"><Radio className="h-3 w-3 animate-pulse" />{u('common.live', 'Live')}</span>
-            {loading
-              ? <span className="h-3 w-24 animate-pulse rounded bg-slate-200 dark:bg-slate-700" />
-              : <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">{occupiedPallets} / {totalCapacity} {u('warehouseView.palletsUnit', 'paleta')}</span>}
-          </div>
-        )}
         activeFilter={scope}
         onFilterChange={(id) => setScope(id === 'all' ? 'all' : Number(id))}
         stats={statCards}

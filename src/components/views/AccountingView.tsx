@@ -18,7 +18,6 @@ import { CatalogPanel } from './CatalogPanel';
 import { FinanceView } from './FinanceView';
 import { FinanceQuickActions } from './FinanceQuickActions';
 import { PosTerminal } from './accounting/PosTerminal';
-import { StatusBadge } from '../ui/StatusBadge';
 import { money, type Row, today, useAccounting } from './accounting/shared';
 import { SmartPosReports } from './SmartPosReports';
 
@@ -78,17 +77,17 @@ export function AccountingView({ lang, mode = 'accounting' }: { lang: Language; 
         ? i.issuance_status === 'issued' && String(i.issued_at ?? '').slice(0, 10) === today()
         : i.fiscal_status === 'fiscalised' && String(i.fiscalised_at ?? '').slice(0, 10) === today());
       return [
-        { label: t('kpi_today'), value: sumBy(todays, i => i.total), icon: HandCoins, tone: 'bg-emerald-500/10 text-emerald-500' },
-        { label: t('kpi_receipts'), value: todays.length, icon: ReceiptText, tone: 'bg-violet-500/10 text-violet-500' },
-        ...(!context?.personal ? [{ label: t('kpi_unfiscalised'), value: own.filter(i => i.issuance_status === 'issued' && ['none', 'failed', null, undefined].includes(i.fiscal_status)).length, icon: Clock3, tone: 'bg-amber-500/10 text-amber-500' }] : []),
-        { label: t('kpi_receivable'), value: sumBy(own.filter(i => i.posting_status === 'posted'), i => i.remaining_amount), icon: WalletCards, tone: 'bg-sky-500/10 text-sky-500' },
+        { label: t('kpi_today'), value: sumBy(todays, i => i.total), icon: HandCoins },
+        { label: t('kpi_receipts'), value: todays.length, icon: ReceiptText },
+        ...(!context?.personal ? [{ label: t('kpi_unfiscalised'), value: own.filter(i => i.issuance_status === 'issued' && ['none', 'failed', null, undefined].includes(i.fiscal_status)).length, icon: Clock3 }] : []),
+        { label: t('kpi_receivable'), value: sumBy(own.filter(i => i.posting_status === 'posted'), i => i.remaining_amount), icon: WalletCards },
       ];
     }
     return [
-      { label: t('kpi_pending'), value: own.filter(i => i.approval_status === 'pending').length, icon: Clock3, tone: 'bg-amber-500/10 text-amber-500' },
-      { label: t('kpi_unposted'), value: own.filter(i => i.approval_status === 'approved' && i.posting_status === 'unposted').length, icon: BookCheck, tone: 'bg-sky-500/10 text-sky-500' },
-      { label: t('kpi_payable'), value: sumBy(own.filter(i => i.posting_status === 'posted'), i => i.remaining_amount), icon: WalletCards, tone: 'bg-rose-500/10 text-rose-500' },
-      { label: t('kpi_receivable'), value: sumBy(data.invoices.filter(i => i.direction === 'outgoing' && i.posting_status === 'posted'), i => i.remaining_amount), icon: HandCoins, tone: 'bg-emerald-500/10 text-emerald-500' },
+      { label: t('kpi_pending'), value: own.filter(i => i.approval_status === 'pending').length, icon: Clock3 },
+      { label: t('kpi_unposted'), value: own.filter(i => i.approval_status === 'approved' && i.posting_status === 'unposted').length, icon: BookCheck },
+      { label: t('kpi_payable'), value: sumBy(own.filter(i => i.posting_status === 'posted'), i => i.remaining_amount), icon: WalletCards },
+      { label: t('kpi_receivable'), value: sumBy(data.invoices.filter(i => i.direction === 'outgoing' && i.posting_status === 'posted'), i => i.remaining_amount), icon: HandCoins },
     ];
   }, [data.invoices, pos, context?.personal, t]);
 
@@ -102,11 +101,11 @@ export function AccountingView({ lang, mode = 'accounting' }: { lang: Language; 
 
   const panelProps = { acc, openForm };
   return <div className="space-y-3">
-    <PageHeader icon={pos ? ReceiptText : BookOpen} tone={pos ? 'violet' : 'emerald'} title={t(pos ? 'smartPos' : 'title')} subtitle={displayName ? `${displayName} · ${t(pos ? (context?.personal ? 'pos_personal_subtitle' : 'smartPosSubtitle') : 'subtitle')}` : t(pos ? 'smartPosSubtitle' : 'subtitle')}
-      badge={context?.personal && pos ? <StatusBadge tone="muted">{t('pos_device_unavailable')}</StatusBadge> : undefined}
+    <PageHeader icon={pos ? ReceiptText : BookOpen} title={t(pos ? 'smartPos' : 'title')} subtitle={displayName ? `${displayName} · ${t(pos ? (context?.personal ? 'pos_personal_subtitle' : 'smartPosSubtitle') : 'subtitle')}` : t(pos ? 'smartPosSubtitle' : 'subtitle')}
       actions={posOn ? actions : undefined} filters={tabs.map(k => ({ id: k, label: t(k) }))} activeFilter={activeTab} onFilterChange={id => { setTab(String(id)); setSelectedId(null); }}
       stats={can('view') && invoiceTab && !selected ? stats : undefined} />
 
+    {context?.personal && pos && <Notice static tone="info">{t('pos_device_unavailable')}</Notice>}
     {error && !formName && !draft && !terminal && <Notice tone="bad">{error}</Notice>}
     {loading ? <Card className="shadow-none" contentClassName="p-0"><InlineDataState loading empty="" /></Card>
       : !company ? null

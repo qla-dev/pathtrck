@@ -30,9 +30,9 @@ export function OpsStatus({ status }: { status: string }) {
   return <span className="inline-block rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-800 dark:bg-sky-950 dark:text-sky-200">{t(statuses[status] || status || '—')}</span>;
 }
 
-export function OpsLanding({ orders, queue, user, members, filters, onFilters, onOpen, daily, onDaily, onRefresh }: {
+export function OpsLanding({ orders, queue, user, members, filters, onFilters, onOpen, daily, onDaily }: {
   orders: Row[]; queue: Queue; user: number; members: Row[]; filters: Filters;
-  onFilters: (filters: Filters) => void; onOpen: OpenOrder; daily: boolean; onDaily: () => void; onRefresh: () => void;
+  onFilters: (filters: Filters) => void; onOpen: OpenOrder; daily: boolean; onDaily: () => void;
 }) {
   const { t, taskLabel } = useOpsCopy();
   const [search, setSearch] = useState('');
@@ -74,7 +74,7 @@ export function OpsLanding({ orders, queue, user, members, filters, onFilters, o
     { title: 'Sljedeći rokovi', match: (task: OpsTask) => taskDue(task).slice(0,10) > today && !['blocked','waiting_external'].includes(task.item.status), style: 'text-slate-700 dark:text-slate-300' },
   ];
   return <section className="space-y-2">
-    {queue.error && <><Notice tone="warn">{queue.error}</Notice><div className="flex flex-wrap items-center gap-2"><Button size="sm" variant="outline" onClick={onRefresh}>{t('Osvježi')}</Button></div></>}
+    {queue.error && <Notice tone="warn">{queue.error}</Notice>}
     {!daily && (
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         {metrics.map(({ id, label, icon, match }) => (

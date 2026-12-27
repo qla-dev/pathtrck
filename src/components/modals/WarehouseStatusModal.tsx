@@ -338,14 +338,14 @@ export const WarehouseStatusModal = ({ open, lang, warehouseId, onClose }: Wareh
     : [];
 
   const statTiles = [
-    { label: u('warehouseStatus.capacity', 'Capacity'), value: `${formatNumber(occupancy.total_capacity_pallets)} ${u('warehouseView.palletsUnit', 'paleta')}`, icon: Gauge, tone: 'bg-sky-500/10 text-sky-500' },
-    { label: u('warehouseStatus.occupied', 'Occupied'), value: `${formatNumber(occupancy.occupied_pallets)} ${u('warehouseView.palletsUnit', 'paleta')}`, icon: Boxes, tone: 'bg-orange-500/10 text-orange-500' },
-    { label: u('warehouseStatus.available', 'Available'), value: `${formatNumber(occupancy.available_pallets)} ${u('warehouseView.palletsUnit', 'paleta')}`, icon: Package, tone: 'bg-emerald-500/10 text-emerald-500' },
-    { label: u('warehouseStatus.storedWeight', 'Stored weight'), value: `${formatNumber(stats.stored_weight_kg)} kg`, icon: Weight, tone: 'bg-violet-500/10 text-violet-500' },
-    { label: u('warehouseStatus.storedVolume', 'Stored volume'), value: `${formatNumber(stats.stored_cbm, 2)} m³`, icon: Layers, tone: 'bg-cyan-500/10 text-cyan-500' },
-    { label: u('warehouseStatus.inboundToday', 'Inbound today'), value: formatNumber(stats.inbound_today), icon: ArrowDownToLine, tone: 'bg-emerald-500/10 text-emerald-500' },
-    { label: u('warehouseStatus.outboundToday', 'Outbound today'), value: formatNumber(stats.outbound_today), icon: ArrowUpFromLine, tone: 'bg-rose-500/10 text-rose-500' },
-    { label: u('warehouseStatus.scheduled', 'Scheduled'), value: formatNumber(stats.scheduled_pending), icon: Clock3, tone: 'bg-amber-500/10 text-amber-500' },
+    { label: u('warehouseStatus.capacity', 'Capacity'), value: `${formatNumber(occupancy.total_capacity_pallets)} ${u('warehouseView.palletsUnit', 'paleta')}`, icon: Gauge },
+    { label: u('warehouseStatus.occupied', 'Occupied'), value: `${formatNumber(occupancy.occupied_pallets)} ${u('warehouseView.palletsUnit', 'paleta')}`, icon: Boxes },
+    { label: u('warehouseStatus.available', 'Available'), value: `${formatNumber(occupancy.available_pallets)} ${u('warehouseView.palletsUnit', 'paleta')}`, icon: Package },
+    { label: u('warehouseStatus.storedWeight', 'Stored weight'), value: `${formatNumber(stats.stored_weight_kg)} kg`, icon: Weight },
+    { label: u('warehouseStatus.storedVolume', 'Stored volume'), value: `${formatNumber(stats.stored_cbm, 2)} m³`, icon: Layers },
+    { label: u('warehouseStatus.inboundToday', 'Inbound today'), value: formatNumber(stats.inbound_today), icon: ArrowDownToLine },
+    { label: u('warehouseStatus.outboundToday', 'Outbound today'), value: formatNumber(stats.outbound_today), icon: ArrowUpFromLine },
+    { label: u('warehouseStatus.scheduled', 'Scheduled'), value: formatNumber(stats.scheduled_pending), icon: Clock3 },
   ];
 
   return createPortal(

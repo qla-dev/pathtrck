@@ -23,11 +23,11 @@ export function RunningShiftPanel({ employees, vehicles, running, now, start, st
   const seconds = running ? Math.floor(Math.max(0, now - running.start) / 1000) : 0;
 
   return (
-    <Card className="shadow-none" title={t('runningShift', 'Running shift')} icon={Clock3}
-      headerAction={running && <StatusBadge tone="ok">{t('running', 'Running')}</StatusBadge>}>
+    <Card className="shadow-none" title={t('runningShift', 'Running shift')} icon={Clock3}>
       {running ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
+            <StatusBadge tone="ok">{t('running', 'Running')}</StatusBadge>
             <p className="text-xl font-black tabular-nums">{durationText(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</p>
             <p className="text-sm text-slate-500">{employeeName(employees, running.employee)}</p>
           </div>

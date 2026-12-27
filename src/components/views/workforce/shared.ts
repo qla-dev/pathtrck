@@ -1,5 +1,5 @@
 import type { Language } from '../../../types';
-import { ui } from '../../../i18n';
+import { flatpickrI18n, ui } from '../../../i18n';
 import { formatDate } from '../../../lib/dates';
 
 export type WorkforceProps = { lang: Language };
@@ -35,8 +35,14 @@ export const formatDay = (lang: Language, day: string) => day
   ? formatDate(parseDay(day), lang)
   : '—';
 
-export const formatMonth = (lang: Language, month: string) =>
-  new Intl.DateTimeFormat(lang ?? 'en', { month: 'long', year: 'numeric' }).format(parseDay(`${month}-01`));
+export const formatMonth = (lang: Language, month: string) => {
+  const date = parseDay(`${month}-01`);
+  const name = flatpickrI18n(lang).months.longhand[date.getMonth()];
+  return name ? `${name} ${date.getFullYear()}` : '—';
+};
+
+export const formatWeekday = (lang: Language, day: string) =>
+  flatpickrI18n(lang).weekdays.shorthand[parseDay(day).getDay()] ?? '—';
 
 export const numberText = (lang: Language, value: number) =>
   new Intl.NumberFormat(lang ?? 'en', { maximumFractionDigits: 2 }).format(value);

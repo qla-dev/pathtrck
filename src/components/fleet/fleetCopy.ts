@@ -34,7 +34,7 @@ const en: Record<string,string> = {
  'Podaci o klasifikaciji ili kapacitetu zahtijevaju provjeru.':'Classification or capacity data requires review.',
  'Stanje vozila, gorivo i fotografije potvrdite u sljedećem koraku. Primopredaja nije odobrenje za vožnju.':'Confirm vehicle condition, fuel and photos in the next step. A handover does not approve dispatch.',
  'Odaberite vozilo za pregled podataka.':'Select a vehicle to view its details.',
- 'Vozilo više nije dostupno za primopredaju. Osvježite flotu.':'This vehicle is no longer available for handover. Refresh the fleet.',
+ 'Vozilo više nije dostupno za primopredaju.':'This vehicle is no longer available for handover.',
  '3D pregled vozila':'3D vehicle view','Povuci za rotaciju':'Drag to rotate','Bočno':'Side','Sprijeda':'Front','Straga':'Rear','osovine':'axles',
  'Dužina':'Length','Širina':'Width','Visina':'Height','Dužina, širina i visina':'Length, width and height','Prikaz prema unesenim dimenzijama':'View based on recorded dimensions','Približan prikaz prema klasi vozila':'Approximate proportions based on vehicle class',
  'Vanjske dimenzije vozila su opcionalne i određuju proporcije 3D prikaza.':'Overall vehicle dimensions are optional and determine the 3D proportions.',
@@ -56,7 +56,7 @@ const en: Record<string,string> = {
  'Poveži postojeću štetu':'Link existing damage','Prepoznaj kolone':'Recognize columns','Prijavljena šteta':'Damage reported','Sačuvane izmjene':'Changes saved','Dodani dokumenti':'Documents added','Dodijeljeno':'Assigned','Ponovo otvorena':'Reopened','Uvezeno':'Imported',
  'Primopredaje':'Handovers','Štete':'Damages','Vozila i statusi':'Vehicles and status','Obavijesti':'Notifications','Primopredaja vozila':'Vehicle handover',
  'Kompanija':'Company','Vozilo':'Vehicle','Sva vozila':'All vehicles','Svi statusi':'All statuses','Depo i grad':'Depot and city','Vozač':'Driver','Tablice':'Plates','Status':'Status','Akcije':'Actions',
- 'Osvježi':'Refresh','Zatvori':'Close','Sačuvaj':'Save','Učitavanje…':'Loading…','Nema zapisa.':'No records.','Prethodna':'Previous','Sljedeća':'Next','Datum':'Date',
+ 'Zatvori':'Close','Sačuvaj':'Save','Učitavanje…':'Loading…','Nema zapisa.':'No records.','Prethodna':'Previous','Sljedeća':'Next','Datum':'Date',
  'Čeka pregled':'Awaiting review','Završena':'Completed','Šteta prijavljena':'Damage reported','Pregled':'Preview','Potvrdi bez nove štete':'Confirm no new damage','Prijavi štetu i završi kontrolu':'Report damage and finish review',
  'Opis štete':'Damage description','Blokiraj vozilo za vožnju':'Block vehicle dispatch','Prethodno stanje':'Previous condition','Trenutno stanje':'Current condition','Predao':'Handed over by','Preuzeo':'Received by','Kontrolisao':'Reviewed by',
  'Prijavljeno':'Reported','U obradi':'In progress','Zatvoreno':'Closed','Interni slučaj':'Internal case','Nezgoda':'Accident','Broj policijskog predmeta':'Police case number','Broj predmeta osiguranja':'Insurance case number',
@@ -102,7 +102,7 @@ const de: Record<string,string> = {
  'Nema lokacija tereta za prikaz tura na mapi.': 'Keine Standorte von Ladungen auf der Karte.',
  'Promjena dodjele ponovo otvara turu radi provjere.': 'Eine neue Zuordnung öffnet die Tour erneut zur Prüfung.',
  'Promijenjeni tereti ture': 'Ladungen der Tour geändert',
-'Komandni centar':'Kommandozentrale','Primopredaje':'Übergaben','Štete':'Schäden','Vozila i statusi':'Fahrzeuge und Status','Obavijesti':'Benachrichtigungen','Primopredaja vozila':'Fahrzeugübergabe','Dnevne ture':'Tagestouren','Tereti':'Ladungen','Vozilo':'Fahrzeug','Vozač':'Fahrer','Tablice':'Kennzeichen','Depo i grad':'Depot und Stadt','Partner':'Partner','ID ture':'Tour-ID','Status':'Status','Datum':'Datum','Zatvori':'Schließen','Sačuvaj':'Speichern','Osvježi':'Aktualisieren','Čeka pregled':'Prüfung ausstehend','Završena':'Abgeschlossen','Zaključaj':'Sperren','Dodaj ili uvezi ture':'Touren hinzufügen oder importieren','Nema zapisa.':'Keine Einträge.'};
+'Komandni centar':'Kommandozentrale','Primopredaje':'Übergaben','Štete':'Schäden','Vozila i statusi':'Fahrzeuge und Status','Obavijesti':'Benachrichtigungen','Primopredaja vozila':'Fahrzeugübergabe','Dnevne ture':'Tagestouren','Tereti':'Ladungen','Vozilo':'Fahrzeug','Vozač':'Fahrer','Tablice':'Kennzeichen','Depo i grad':'Depot und Stadt','Partner':'Partner','ID ture':'Tour-ID','Status':'Status','Datum':'Datum','Zatvori':'Schließen','Sačuvaj':'Speichern','Čeka pregled':'Prüfung ausstehend','Završena':'Abgeschlossen','Zaključaj':'Sperren','Dodaj ili uvezi ture':'Touren hinzufügen oder importieren','Nema zapisa.':'Keine Einträge.'};
 Object.assign(de, {
  'Odustani':'Abbrechen','Izaberi vozilo':'Fahrzeug auswählen','Odaberite vozilo i provjerite podatke prije primopredaje.':'Fahrzeug auswählen und Daten vor der Übergabe prüfen.',
  'Nije odabrano vozilo':'Kein Fahrzeug ausgewählt','Nastavi na primopredaju':'Weiter zur Übergabe','Koraci primopredaje':'Übergabeschritte',
@@ -111,7 +111,7 @@ Object.assign(de, {
  'Prije primopredaje':'Vor der Übergabe','Kontrole koje čekaju pregled':'Ausstehende Übergabeprüfungen','Priložen dokument nije automatski odobren dokument.':'Ein hochgeladenes Dokument ist nicht automatisch genehmigt.',
  'Podaci o klasifikaciji ili kapacitetu zahtijevaju provjeru.':'Klassifizierungs- oder Kapazitätsdaten müssen geprüft werden.',
  'Stanje vozila, gorivo i fotografije potvrdite u sljedećem koraku. Primopredaja nije odobrenje za vožnju.':'Fahrzeugzustand, Kraftstoff und Fotos im nächsten Schritt bestätigen. Eine Übergabe erteilt keine Einsatzfreigabe.',
- 'Odaberite vozilo za pregled podataka.':'Fahrzeug auswählen, um Details anzuzeigen.','Vozilo više nije dostupno za primopredaju. Osvježite flotu.':'Dieses Fahrzeug ist nicht mehr für die Übergabe verfügbar. Flotte aktualisieren.',
+ 'Odaberite vozilo za pregled podataka.':'Fahrzeug auswählen, um Details anzuzeigen.','Vozilo više nije dostupno za primopredaju.':'Dieses Fahrzeug ist nicht mehr für die Übergabe verfügbar.',
 });
 Object.assign(de, {'3D pregled vozila':'3D-Fahrzeugansicht','Povuci za rotaciju':'Zum Drehen ziehen','Bočno':'Seite','Sprijeda':'Vorne','Straga':'Hinten','osovine':'Achsen','Dužina':'Länge','Širina':'Breite','Visina':'Höhe','Dužina, širina i visina':'Länge, Breite und Höhe','Prikaz prema unesenim dimenzijama':'Ansicht nach eingetragenen Maßen','Približan prikaz prema klasi vozila':'Ungefähre Proportionen nach Fahrzeugklasse','Vanjske dimenzije vozila su opcionalne i određuju proporcije 3D prikaza.':'Außenmaße sind optional und bestimmen die 3D-Proportionen.'});
 Object.assign(en, {'Prikaz prema seriji':'Series styling','Pojednostavljeni prikaz':'Simplified view'}); Object.assign(de, {'Prikaz prema seriji':'Serienansicht','Pojednostavljeni prikaz':'Vereinfachte Ansicht'});

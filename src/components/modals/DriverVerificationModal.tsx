@@ -2,7 +2,7 @@ import { formSubtitle } from '../../lib/formSubtitles';
 import { AlertTriangle, FileText, Loader2, ShieldCheck } from 'lucide-react';
 import type { Language } from '../../types';
 import { ui } from '../../i18n';
-import { Button } from '../ui/Button';
+import { Button, CancelButton } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
 import { Notice } from '../ui/Notice';
 import { StatusBadge } from '../ui/StatusBadge';
@@ -62,7 +62,7 @@ export function DriverVerificationPanel({ lang, userId, onChanged, onClose }: Pr
         <Dialog subtitle={formSubtitle(lang, 'removeFile')} fullscreen={false} size="sm" title={u('removeTitle', 'Remove this document?')}
           closeLabel={t('close')} onClose={() => docs.setPendingRemoval(null)} closeDisabled={docs.removing}
           footer={<>
-            <Button variant="outline" disabled={docs.removing} onClick={() => docs.setPendingRemoval(null)}>{t('cancel')}</Button>
+            <CancelButton disabled={docs.removing} onClick={() => docs.setPendingRemoval(null)}>{t('cancel')}</CancelButton>
             <Button disabled={docs.removing} onClick={() => void docs.remove()}>{u('remove', 'Remove')}</Button>
           </>}>
           <p className="break-all text-sm">{String(docs.pendingRemoval.name)}</p>

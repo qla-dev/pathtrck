@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { BriefcaseBusiness, Globe2, History, Link2, Loader2, Route, Send, ShieldCheck } from 'lucide-react';
 import { ui } from '../../i18n';
 import { Label, SelectField, TextField } from '../modals/AddWarehouseModal/fields';
-import { Button } from '../ui/Button';
+import { Button, CancelButton } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
 import { Notice } from '../ui/Notice';
 import { StatusBadge } from '../ui/StatusBadge';
@@ -96,19 +96,23 @@ export function CountryVerificationPanel(props: CompanyVerificationProps) {
             ))}
           </div>
           {overLimit && <Notice tone="bad">{t('limit')}</Notice>}
-          <div className="flex flex-wrap items-end justify-end gap-2">
+          <div className="space-y-2">
             {readOnly ? (
-              <Button type="button" disabled={busy} onClick={() => change({})}>{t('supplement')}</Button>
+              <div className="flex justify-end">
+                <Button type="button" disabled={busy} onClick={() => change({})}>{t('supplement')}</Button>
+              </div>
             ) : (
               <>
-                <label className="mr-auto">
+                <label className="inline-block">
                   <Label>{t('expires')}</Label>
                   <TextField type="date" disabled={busy} value={draft.expires} onChange={e => change({ expires: e.target.value })} />
                 </label>
-                {latest && <Button type="button" variant="outline" disabled={busy} onClick={discard}>{t('cancel')}</Button>}
-                <Button type="submit" className="gap-1.5" disabled={!canSubmit}>
-                  {busy ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}{t('submit')}
-                </Button>
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  {latest && <CancelButton disabled={busy} onClick={discard}>{t('cancel')}</CancelButton>}
+                  <Button type="submit" className="gap-1.5" disabled={!canSubmit}>
+                    {busy ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}{t('submit')}
+                  </Button>
+                </div>
               </>
             )}
           </div>

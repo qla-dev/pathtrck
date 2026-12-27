@@ -53,7 +53,7 @@ import { ApiError, api } from '../../../services/api';
 import { Language } from '../../../types';
 import { ui } from '../../../i18n';
 import { cn } from '../../../lib/cn';
-import { Button } from '../../ui/Button';
+import { Button, CancelButton } from '../../ui/Button';
 import { Toggle } from '../../ui/Toggle';
 import { TableActionButton } from '../../ui/TableActionButton';
 import { DataTable } from '../../ui/DataTable';
@@ -1050,7 +1050,7 @@ export const AddWarehouseModal = ({
               )}
               {/* One primary action on every step: save. Moving between steps is the stepper's job. */}
               <div className="flex items-center justify-end gap-2 px-5 py-3 md:px-7">
-                <Button variant="ghost" className="h-10" onClick={onClose} disabled={submitting}>{u('common.cancel', 'Cancel')}</Button>
+                <CancelButton variant="ghost" className="h-10" onClick={onClose} disabled={submitting}>{u('common.cancel', 'Cancel')}</CancelButton>
                 <Button className="h-10 gap-2" onClick={() => void submit()} disabled={submitting}>
                   {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                   {submitting

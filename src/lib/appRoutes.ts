@@ -109,14 +109,14 @@ export function readRoute(pathname: string, search: string) {
   } as const;
 }
 
-export type NavigationAccess = AccessContext & { canManageTeam: boolean };
+export type NavigationAccess = AccessContext & { canManageTeam: boolean; hrEnabled?: boolean };
 export function canVisit(role: Role, view: string, access: NavigationAccess) {
   if (!role) return false;
   if (['admin', 'aircraft', 'vessels', 'ai-stats', 'lena-skills', 'legal-sources'].includes(view)) {
     return role === 'superadmin' || role === 'master';
   }
   if (view === 'company-team') return access.canManageTeam;
-  if (['absences', 'time-tracking', 'shift-planner', 'payroll', 'onboarding', 'offboarding'].includes(view)) return access.canManageTeam;
+  if (['absences', 'time-tracking', 'shift-planner', 'payroll', 'onboarding', 'offboarding'].includes(view)) return access.canManageTeam && access.hrEnabled !== false;
   if (view === 'company') return isCompanyOperationsRole(role);
   if (view === 'finance' && !canViewCompanyFinance(role)) return false;
   return canOpenView(role, view === 'map' ? 'tracking' : view, access);

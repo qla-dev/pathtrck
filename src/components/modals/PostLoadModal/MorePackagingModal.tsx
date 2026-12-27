@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { Package, Plus, Trash2 } from 'lucide-react';
 import { Dialog } from '../../ui/Dialog';
-import { Button } from '../../ui/Button';
+import { Button, CancelButton } from '../../ui/Button';
 import { SectionCard } from '../AddWarehouseModal/fields';
 import type { IconSelectOption } from '../../ui/IconSelect';
 import { PackagingFields, applyPackagingPatch } from './PackagingFields';
@@ -54,9 +54,9 @@ export const MorePackagingModal = ({
       size="lg"
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
+          <CancelButton variant="ghost" onClick={onClose}>
             {u('common.cancel', 'Cancel')}
-          </Button>
+          </CancelButton>
           <Button
             onClick={() => {
               onSave(draftEntries.filter(isFilled));

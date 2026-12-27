@@ -37,3 +37,8 @@ export const Button = React.forwardRef<
 
 Button.displayName = 'Button';
 
+/** Leading dismissal action in a form or dialog footer. */
+export function CancelButton({ className, variant = 'outline', ...props }: Omit<React.ComponentPropsWithoutRef<typeof Button>, 'type'>) {
+  return <Button {...props} type="button" variant={variant} className={cn('mr-auto shrink-0', className)} />;
+}
+

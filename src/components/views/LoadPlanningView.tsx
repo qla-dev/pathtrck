@@ -52,7 +52,7 @@ import {
 import { api } from '../../services/api';
 import { Language, Role } from '../../types';
 import { cn } from '../../lib/cn';
-import { Button } from '../ui/Button';
+import { Button, CancelButton } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { PageHeader } from '../ui/PageHeader';
 import { PinnedPanel } from '../ui/PinnedPanel';
@@ -703,7 +703,7 @@ export default function LoadPlanningView({ lang, userId, role, onOpenCrm }: { la
               </div>
 
               <div className="flex justify-end gap-2">
-                <Button type="button" variant="outline" className="rounded-full" onClick={() => setAdding(false)}>{t.cancel}</Button>
+                <CancelButton className="rounded-full" onClick={() => setAdding(false)}>{t.cancel}</CancelButton>
                 <Button type="submit" className="gap-2 rounded-full"><Plus className="h-4 w-4" />{t.add}</Button>
               </div>
             </form>

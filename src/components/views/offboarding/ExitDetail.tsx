@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ClipboardList, UserMinus } from 'lucide-react';
 import type { Language } from '../../../types';
-import { Button } from '../../ui/Button';
+import { HeaderButton } from '../../ui/HeaderButton';
 import { Card } from '../../ui/Card';
 import { Notice } from '../../ui/Notice';
 import { RecordTable } from '../../ui/RecordTable';
@@ -48,14 +48,14 @@ export function ExitDetail({ row, employee, reason, type, stages, checklist, sta
   return (
     <div className="space-y-3">
       {error && <Notice tone="bad">{t('common.saveError', 'Unable to save changes.')}</Notice>}
-      <DetailActions title={employee} icon={UserMinus} badge={<StatusBadge tone={statusTone[row.status]}>{statusLabel}</StatusBadge>}
+      <DetailActions title={employee} icon={UserMinus}
         actions={<>
-          <Button size="sm" variant="outline" onClick={close}>{t('backToCases', 'Back to cases')}</Button>
+          <HeaderButton variant="outline" onClick={close}>{t('backToCases', 'Back to cases')}</HeaderButton>
           {active && <>
-            <Button size="sm" variant="outline" onClick={() => setConfirmCancel(true)}>{t('cancelCase', 'Cancel offboarding')}</Button>
-            <Button size="sm" disabled={busy || (finalStage && !allChecked)} onClick={() => void run(advance)}>
+            <HeaderButton variant="outline" onClick={() => setConfirmCancel(true)}>{t('cancelCase', 'Cancel offboarding')}</HeaderButton>
+            <HeaderButton disabled={busy || (finalStage && !allChecked)} onClick={() => void run(advance)}>
               {finalStage ? t('complete', 'Complete offboarding') : t('advance', 'Advance stage')}
-            </Button>
+            </HeaderButton>
           </>}
         </>} />
       <div className="grid gap-3 xl:grid-cols-12">
@@ -65,11 +65,12 @@ export function ExitDetail({ row, employee, reason, type, stages, checklist, sta
             { value: 'stages', label: t('stages', 'Stages') },
           ]} />}>
           <dl className="grid grid-cols-2 gap-2 border-b border-slate-200 p-3 text-sm sm:grid-cols-4 dark:border-slate-800">
-            {[
+            {([
+              [t('common.status', 'Status'), <StatusBadge tone={statusTone[row.status]}>{statusLabel}</StatusBadge>],
               [t('reason', 'Reason'), reason], [t('type', 'Departure type'), type],
               [t('lastDay', 'Last working day'), formatDay(lang, row.lastDay)],
               [t('noticeDate', 'Notice date'), formatDay(lang, row.noticeDate)],
-            ].map(([label, value]) => <div key={label}><dt className="text-xs text-slate-500">{label}</dt><dd>{value}</dd></div>)}
+            ] as const).map(([label, value]) => <div key={label}><dt className="text-xs text-slate-500">{label}</dt><dd>{value}</dd></div>)}
           </dl>
           {tab === 'checklist' ? (
             <RecordTable dense rows={checklist} empty={t('noChecklist', 'No checklist items.')} columns={[

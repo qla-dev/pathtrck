@@ -2,7 +2,7 @@ import { LoaderCircle, Save } from "lucide-react";
 import { CountrySelect } from "../../location/CountrySelect";
 import { ImageUpload } from "../../ui/ImageUpload";
 import { Label, TextField, TextareaField } from "../../modals/AddWarehouseModal/fields";
-import { Button } from "../../ui/Button";
+import { Button, CancelButton } from "../../ui/Button";
 import { Notice } from "../../ui/Notice";
 import { ProfileSettings } from "./ProfileSettings";
 import { ProfileFooter } from "./ProfileForm";
@@ -110,9 +110,9 @@ export function ProfileEditor({ profile }: { profile: ProfileState }) {
       )}
       <ProfileFooter>
         {dirty && (
-          <Button type="button" variant="outline" className="h-10" disabled={saving} onClick={() => void cancel()}>
+          <CancelButton className="h-10" disabled={saving} onClick={() => void cancel()}>
             {text.cancel}
-          </Button>
+          </CancelButton>
         )}
         <Button type="submit" className="h-10 gap-2" disabled={saving || !dirty}>
           {saving ? <LoaderCircle size={16} className="animate-spin" /> : <Save size={16} />}

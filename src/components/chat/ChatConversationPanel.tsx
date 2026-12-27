@@ -1,5 +1,5 @@
 import { HeaderButton } from '../ui/HeaderButton';
-import { AlertCircle, Bot, Check, Copy, Image as ImageIcon, Loader2, Mic, Paperclip, Phone, Play, RefreshCw, Send, Video } from 'lucide-react';
+import { AlertCircle, Check, Copy, Image as ImageIcon, Loader2, Mic, Paperclip, Phone, Play, RefreshCw, Send, Video } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { defaultStyles, FileIcon } from 'react-file-icon';
 import { cn } from '../../lib/cn';
@@ -686,14 +686,7 @@ export const ChatConversationPanel = ({
         {activeConversation.meta && (
           <p className="text-[11px] text-slate-400 truncate">{activeConversation.meta}</p>
         )}
-        {activeConversation.isAiDispatch ? (
-          <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
-            <Bot className="h-3 w-3" />
-            {activeConversation.role}
-          </span>
-        ) : (
-          <p className="text-[11px] text-slate-500">{activeConversation.role}</p>
-        )}
+        <p className="text-[11px] text-slate-500">{activeConversation.role}</p>
       </div>}
       {headerActions ? <div className="flex min-w-0 max-w-full items-center gap-1.5">{headerActions}</div> : <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
         {headerActionsLeading}

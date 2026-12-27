@@ -34,7 +34,7 @@ function CargoReviewContent(props: Props) {
   const { lang } = useOpsCopy();
   const { company, order, files, orderDocuments, source, documentIntake } = props;
   const state = useCargoReview(props);
-  const { busy, error, data, load, expanded, setExpanded, reason, setReason, run } = state;
+  const { busy, error, data, expanded, setExpanded, reason, setReason, run } = state;
   const c = useDocumentCopy();
   const review = data?.review || {};
   const { canReceive } = state;
@@ -55,12 +55,8 @@ function CargoReviewContent(props: Props) {
                 : c('Provjera robe i cijene', 'Cargo and price review', 'Waren- und Preisprüfung')}
             </h3>
           }
-          headerAction={documentIntake ? <ReceiptStatus state={state} /> : (
-            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void load()}>
-              {c('Osvježi', 'Refresh', 'Aktualisieren')}
-            </Button>
-          )}
         >
+          {documentIntake && <ReceiptStatus state={state} />}
           {pending && (
             <Notice tone="bad">
               {c('Operacije su zaustavljene do prihvatanja podataka i cijene.',

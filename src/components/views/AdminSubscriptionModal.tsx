@@ -9,7 +9,7 @@ import { flatpickrI18n, ui } from '../../i18n';
 import { fromFlatpickrDateTime, toFlatpickrDateTime } from '../../lib/offerBid';
 import type { Language, UserSubscription } from '../../types';
 import { TableActionButton } from '../ui/TableActionButton';
-import { Button } from '../ui/Button';
+import { Button, CancelButton } from '../ui/Button';
 
 export type AdminSubscriptionTarget = {
   userId: number;
@@ -212,7 +212,7 @@ export const AdminSubscriptionModal = ({
             </div>
 
             <footer className="flex justify-end gap-2 border-t border-slate-200 px-6 py-4 dark:border-slate-800">
-              <Button variant="ghost" onClick={onClose} disabled={submitting}>{u('common.cancel', 'Cancel')}</Button>
+              <CancelButton variant="ghost" onClick={onClose} disabled={submitting}>{u('common.cancel', 'Cancel')}</CancelButton>
               <Button onClick={() => void save()} disabled={loading || submitting || packages.length === 0}>
                 {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
                 {submitting ? u('adminSubscription.saving', 'Saving...') : u('adminSubscription.save', 'Save subscription')}

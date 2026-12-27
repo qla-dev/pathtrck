@@ -45,13 +45,13 @@ function OpsPantheonSettings({ company, t, fail }: { company: number; t: (k: str
   useFormRecovery({module:'settings',formKey:'ops-connector',companyId:company,submitPaths:[`^/accounting/${company}/integrations/ops-pantheon$`]},{form},recovered=>{setForm((previous:any)=>restoreFormValue(previous,recovered.form));},{active:true});
   const summary = (result ?? state?.last_sync_summary) as Row | null;
   return <Card className="shadow-none" contentClassName="p-0"
-    icon={ClipboardList} subtitle={t('ops_sync_note')} title={<h3 className="font-black">{t('ops_sync_title')}</h3>}
-    headerAction={state?.last_sync_status && (
-      <StatusBadge tone={state.last_sync_status === 'ok' ? 'ok' : 'bad'}>
-        {state.last_sync_status === 'ok' ? t('pantheon_connected') : t('failed')} · {String(state.last_synced_at ?? '').slice(0, 16)}
-      </StatusBadge>
-    )}>
+    icon={ClipboardList} subtitle={t('ops_sync_note')} title={<h3 className="font-black">{t('ops_sync_title')}</h3>}>
     <div className="space-y-4 p-4 sm:p-5">
+      {state?.last_sync_status && (
+        <StatusBadge tone={state.last_sync_status === 'ok' ? 'ok' : 'bad'}>
+          {state.last_sync_status === 'ok' ? t('pantheon_connected') : t('failed')} · {String(state.last_synced_at ?? '').slice(0, 16)}
+        </StatusBadge>
+      )}
       <ProfileToggle icon={ClipboardList} title={t('ops_sync_enabled')} checked={!!form.sync_enabled} disabled={busy}
         onChange={value => setForm({ ...form, sync_enabled: value })} />
       <div className="grid items-end gap-4 sm:grid-cols-2">

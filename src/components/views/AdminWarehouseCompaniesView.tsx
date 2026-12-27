@@ -197,7 +197,6 @@ export const AdminWarehouseCompaniesView = ({
       <div className="space-y-3">
         <PageHeader
           icon={WarehouseIcon}
-          tone="orange"
           title="Warehouse Companies"
           subtitle="Inspect every warehouse company, owner, subscription, capacity and verification state."
           actions={
@@ -216,20 +215,17 @@ export const AdminWarehouseCompaniesView = ({
               label: "Total warehouses",
               value: warehouses.total,
               icon: WarehouseIcon,
-              tone: "bg-orange-500/10 text-orange-500",
             },
             {
               label: "Pending verification",
               value: warehouses.items.filter((row) => row.status === "pending")
                 .length,
               icon: Clock3,
-              tone: "bg-amber-500/10 text-amber-500",
             },
             {
               label: "Total capacity",
               value: `${totalCapacity.toLocaleString()} pal.`,
               icon: Boxes,
-              tone: "bg-sky-500/10 text-sky-500",
             },
           ]}
         />

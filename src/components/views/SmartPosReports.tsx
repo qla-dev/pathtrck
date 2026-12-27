@@ -77,7 +77,7 @@ export function SmartPosReports({ acc }: { acc: Accounting }) {
     </Card>
 
     {duplicateOpen && <Dialog fullscreen={false} size="sm" subtitle={formSubtitle(acc.lang, 'receiptCopy')} icon={Copy} title={t('pos_duplicate')} onClose={() => setDuplicateOpen(false)} closeDisabled={pending === 'duplicate'} closeLabel={t('close')}
-      footer={<><Button variant="outline" onClick={openDuplicate}>{t('refresh')}</Button><Button disabled={!duplicateId || !!pending} onClick={() => void runReport('duplicate', { invoice_id: Number(duplicateId) })} className="gap-2">{pending === 'duplicate' && <LoaderCircle className="h-4 w-4 animate-spin" />}{t('pos_duplicate')}</Button></>}>
+      footer={<Button disabled={!duplicateId || !!pending} onClick={() => void runReport('duplicate', { invoice_id: Number(duplicateId) })} className="gap-2">{pending === 'duplicate' && <LoaderCircle className="h-4 w-4 animate-spin" />}{t('pos_duplicate')}</Button>}>
       {options.length ? <IconSelect value={duplicateId} onChange={setDuplicateId} icon={Hash} ariaLabel={t('fiscal_number')} placeholder="—" searchable searchPlaceholder={t('search')} noResults={t('empty')}
         options={options.map(o => ({ value: String(o.id), label: `#${o.fiscal_number} · ${o.number} · ${o.partner_name ?? ''} · ${String(o.fiscalised_at ?? '').slice(0, 16)}`, icon: Hash }))} />
         : <p className="text-sm text-slate-500">{t('empty')}</p>}

@@ -1,5 +1,5 @@
 import { useId, type FormEvent, type ReactNode } from 'react';
-import { Button } from '../ui/Button';
+import { Button, CancelButton } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
 import { Notice } from '../ui/Notice';
 
@@ -24,7 +24,7 @@ export const AdminFormModal = ({ open, title, description, submitting, error, on
     closeOnBackdrop
     closeLabel="Close"
     footer={<>
-      <Button type="button" variant="outline" onClick={onClose} disabled={submitting}>Cancel</Button>
+      <CancelButton onClick={onClose} disabled={submitting}>Cancel</CancelButton>
       <Button type="submit" form={formId} disabled={submitting}>{submitting ? 'Saving...' : 'Save'}</Button>
     </>}
   >

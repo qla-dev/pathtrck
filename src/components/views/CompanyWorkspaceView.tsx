@@ -14,7 +14,6 @@ import {
   MapPinned,
   PackageCheck,
   Plus,
-  Radio,
   TrendingUp,
   Truck,
   Users,
@@ -100,10 +99,10 @@ const CompanyOverview = ({ lang, onPostLoad, companyId, displayName }: CompanyPr
   const onTime = delivered.length ? Math.round(delivered.filter((shipment) => !shipment?.estimated_delivery_at || new Date(String(shipment.delivered_at)) <= new Date(String(shipment.estimated_delivery_at))).length / delivered.length * 100) : 0;
   const heroStats = [`EUR ${revenue.toLocaleString()}`, `${distance.toLocaleString()} km`, `${capacity}%`];
   const metrics = [
-    { value: String(companyVehicles.filter((row) => ['active', 'available'].includes(String(row.status).toLowerCase())).length), icon: Truck, tone: 'bg-sky-500/10 text-sky-500' },
-    { value: String(activeLoads.length), icon: PackageCheck, tone: 'bg-violet-500/10 text-violet-500' },
-    { value: String(companyMembers.filter((row) => String(row.status || 'active') === 'active').length), icon: Users, tone: 'bg-emerald-500/10 text-emerald-500' },
-    { value: `${onTime}%`, icon: TrendingUp, tone: 'bg-amber-500/10 text-amber-500' },
+    { value: String(companyVehicles.filter((row) => ['active', 'available'].includes(String(row.status).toLowerCase())).length), icon: Truck },
+    { value: String(activeLoads.length), icon: PackageCheck },
+    { value: String(companyMembers.filter((row) => String(row.status || 'active') === 'active').length), icon: Users },
+    { value: `${onTime}%`, icon: TrendingUp },
   ];
   const dispatchRows = useMemo(() => activeLoads.map((row) => {
     const stops = Array.isArray(row.stops) ? row.stops as Array<Record<string, unknown>> : [];
@@ -167,24 +166,20 @@ const CompanyOverview = ({ lang, onPostLoad, companyId, displayName }: CompanyPr
       icon={Building2}
       title={copy.title}
       subtitle={`${displayName} · ${copy.subtitle}`}
-      badge={<>
-        <span className="flex items-center gap-1 text-[11px] font-bold uppercase text-emerald-600 dark:text-emerald-400"><Radio className="h-3 w-3 animate-pulse" />{copy.live}</span>
-        <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">{companyVehicles.length} assets · {activeLoads.length} active loads</span>
-      </>}
       actions={onPostLoad && (
         <HeaderButton onClick={onPostLoad}>
           <Plus />{u('common.postLoad', 'Post Load')}
         </HeaderButton>
       )}
       stats={[
-        ...copy.stats.map((label, index) => ({ label, value: heroStats[index], icon: Gauge, tone: "bg-primary/10 text-primary" })),
-        ...metrics.map((metric, index) => ({ label: copy.metrics[index][0], value: metric.value, icon: metric.icon, tone: metric.tone })),
+        ...copy.stats.map((label, index) => ({ label, value: heroStats[index], icon: Gauge })),
+        ...metrics.map((metric, index) => ({ label: copy.metrics[index][0], value: metric.value, icon: metric.icon })),
       ]}
     />
 
     <section className="grid gap-3 xl:grid-cols-12">
       <Card className="shadow-none xl:col-span-8" aria-busy={coverageLoading}>
-        <div className="flex items-center gap-2"><Globe2 className="h-4 w-4 text-primary" /><div><p className="text-sm font-black dark:text-white">{featureCopy.coverage}</p><p className="text-[11px] text-slate-500">{featureCopy.coverageSub}</p></div>{coverageLoading ? <span aria-hidden="true" className="ml-auto h-6 w-32 shrink-0 rounded-full bg-slate-200 motion-safe:animate-pulse dark:bg-slate-800" /> : <span className="ml-auto rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold text-primary">{destinationCountries.size} {featureCopy.countries}</span>}</div>
+        <div className="flex items-center gap-2"><Globe2 className="h-4 w-4 text-primary" /><div><p className="text-sm font-black dark:text-white">{featureCopy.coverage}</p><p className="text-[11px] text-slate-500">{featureCopy.coverageSub}</p></div></div>
         <div className="mt-2 grid min-h-[210px] items-center gap-4 md:grid-cols-[1fr_220px]">
           {coverageLoading ? <>
             <div aria-hidden="true" className="h-[210px] w-full rounded-xl bg-slate-100 motion-safe:animate-pulse dark:bg-slate-800" />
@@ -199,12 +194,12 @@ const CompanyOverview = ({ lang, onPostLoad, companyId, displayName }: CompanyPr
             </div>
           </> : <>
           <EuropeHeatMap values={destinationCountries} className="h-[210px] w-full" />
-          <div className="space-y-2">{topCountries.length ? topCountries.map((country, index) => <div key={country.code} className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs dark:bg-slate-950"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-[9px] font-black text-primary">{index + 1}</span><b className="truncate">{country.name}</b><span className="ml-auto font-black">{country.value}</span></div>) : <p className="text-xs text-slate-400">—</p>}</div>
+          <div className="space-y-2"><p className="text-xs text-slate-500">{destinationCountries.size} {featureCopy.countries}</p>{topCountries.length ? topCountries.map((country, index) => <div key={country.code} className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs dark:bg-slate-950"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-[9px] font-black text-primary">{index + 1}</span><b className="truncate">{country.name}</b><span className="ml-auto font-black">{country.value}</span></div>) : <p className="text-xs text-slate-400">—</p>}</div>
           </>}
         </div>
       </Card>
       <Card className="shadow-none xl:col-span-4">
-        <div className="flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-500" /><p className="text-sm font-black dark:text-white">{featureCopy.alerts}</p>{operationalAlerts.length > 0 && <span className="ml-auto flex h-6 min-w-6 items-center justify-center rounded-full bg-rose-500 px-1.5 text-[10px] font-black text-white">{operationalAlerts.length}</span>}</div>
+        <div className="flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-500" /><p className="text-sm font-black dark:text-white">{featureCopy.alerts}</p></div>
         <div className="mt-4 space-y-3">{operationalAlerts.length ? operationalAlerts.map((alert) => <div key={alert.label} className={`flex items-center justify-between rounded-xl p-3 ${alert.tone}`}><span className="flex items-center gap-2 text-sm font-semibold"><CircleAlert className="h-4 w-4" />{alert.label}</span><strong>{alert.value}</strong></div>) : <div className="flex min-h-[150px] flex-col items-center justify-center text-center text-emerald-600"><CheckCircle2 className="mb-2 h-8 w-8"/><p className="text-sm font-bold">{featureCopy.noAlerts}</p></div>}</div>
       </Card>
     </section>
@@ -246,7 +241,6 @@ const CompanyOverview = ({ lang, onPostLoad, companyId, displayName }: CompanyPr
             <div className="flex items-center gap-2"><MapPinned className="h-5 w-5 text-primary" /><p className="text-lg font-black text-slate-900 dark:text-white">{copy.dispatch[0]}</p></div>
             <p className="mt-1 text-sm text-slate-500">{copy.dispatch[1]}</p>
           </div>
-          <span className="rounded-full bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary">{copy.dispatch[2]}</span>
         </div>
         <div className="mt-3 space-y-3">
           {dispatchRows.map((row) => (

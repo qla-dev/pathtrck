@@ -18,12 +18,8 @@ type Props = {
   displayedRequirements: string[];
 };
 
-type Tile = { label: string; value: string; icon: LucideIcon; tone: string };
+type Tile = { label: string; value: string; icon: LucideIcon };
 
-const CYAN = 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-300';
-const VIOLET = 'bg-violet-500/15 text-violet-600 dark:text-violet-300';
-const AMBER = 'bg-amber-500/15 text-amber-600 dark:text-amber-300';
-const EMERALD = 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300';
 const EMPTY = '—';
 
 export function LoadOverview({ lang, load, isStorage, equipment, transportLabel, displayedRequirements }: Props) {
@@ -35,11 +31,11 @@ export function LoadOverview({ lang, load, isStorage, equipment, transportLabel,
     load.volume ? `${load.volume} m³` : '',
   ].filter(Boolean).join(' · ');
   const base: Tile[] = [
-    { label: u('legacy.loadDetails.cargoWeight', 'Weight'), value: load.weight ? `${load.weight} kg` : EMPTY, icon: Weight, tone: CYAN },
+    { label: u('legacy.loadDetails.cargoWeight', 'Weight'), value: load.weight ? `${load.weight} kg` : EMPTY, icon: Weight },
     { label: u('legacy.loadDetails.dimensions', 'Dimensions'), value: load.length && load.width && load.height
-      ? `${load.length} × ${load.width} × ${load.height} m` : EMPTY, icon: Ruler, tone: VIOLET },
-    { label: u('legacy.loadDetails.volume', 'Units / volume'), value: units || EMPTY, icon: Box, tone: AMBER },
-    { label: u('reservation.equipment', 'Equipment'), value: equipment, icon: Truck, tone: EMERALD },
+      ? `${load.length} × ${load.width} × ${load.height} m` : EMPTY, icon: Ruler },
+    { label: u('legacy.loadDetails.volume', 'Units / volume'), value: units || EMPTY, icon: Box },
+    { label: u('reservation.equipment', 'Equipment'), value: equipment, icon: Truck },
   ];
   const shipmentType = load.cargoType.trim();
   const displayedTypes = [load.goodsType, load.transportMode, transportLabel, equipment].map(clean);
@@ -52,21 +48,21 @@ export function LoadOverview({ lang, load, isStorage, equipment, transportLabel,
 
   if (isStorage) {
     if (load.storageType) extra.push({ label: u('postLoadModal.warehouseStorageType', 'Storage type'),
-      value: u(`postLoadModal.storageType.${load.storageType}`, load.storageType), icon: Warehouse, tone: VIOLET });
+      value: u(`postLoadModal.storageType.${load.storageType}`, load.storageType), icon: Warehouse });
     if (load.isStorageOngoing || storageEnd !== EMPTY) extra.push({
       label: u('postLoadModal.warehouseEndDate', 'Storage end date'),
       value: load.isStorageOngoing ? u('postLoadModal.warehouseOngoing', 'Ongoing') : storageEnd,
-      icon: CalendarClock, tone: AMBER,
+      icon: CalendarClock,
     });
     if (storageServices) extra.push({ label: u('postLoadModal.warehouseServices', 'Required services'),
-      value: storageServices, icon: Tags, tone: EMERALD });
+      value: storageServices, icon: Tags });
   } else {
     if (shipmentType && !displayedTypes.includes(clean(shipmentType))) extra.push({
-      label: u('postLoadModal.cargoModel', 'Shipment type'), value: shipmentType, icon: Tags, tone: VIOLET,
+      label: u('postLoadModal.cargoModel', 'Shipment type'), value: shipmentType, icon: Tags,
     });
     if (load.transitDays && Number.isFinite(load.transitDays) && load.transitDays > 0) extra.push({
       label: u('Transit time', 'Transit time'), value: `${load.transitDays} ${u('common.days', 'days')}`,
-      icon: CalendarClock, tone: AMBER,
+      icon: CalendarClock,
     });
   }
 
@@ -77,19 +73,19 @@ export function LoadOverview({ lang, load, isStorage, equipment, transportLabel,
       : { reference: 'Broj tereta', estimated: 'Planirani polazak', actual: 'Stvarni polazak' };
   const reference = load.publicId?.trim();
   if (reference && ![load.trackingNumber, load.bookingReference, load.shipmentReference].map(clean).includes(clean(reference))) {
-    extra.push({ label: localized.reference, value: reference, icon: Hash, tone: EMERALD });
+    extra.push({ label: localized.reference, value: reference, icon: Hash });
   }
   if (!isStorage) {
     const shownTimes = new Set([load.pickupAt, load.pickupWindowStart, load.pickupWindowEnd].map(value => Date.parse(value || '')));
     const departures = [
-      { label: localized.estimated, value: load.estimatedDeparture, tone: VIOLET },
-      { label: localized.actual, value: load.actualDeparture, tone: CYAN },
+      { label: localized.estimated, value: load.estimatedDeparture },
+      { label: localized.actual, value: load.actualDeparture },
     ];
-    for (const { label, value, tone } of departures) {
+    for (const { label, value } of departures) {
       const time = Date.parse(value || '');
       if (!Number.isFinite(time) || shownTimes.has(time)) continue;
       shownTimes.add(time);
-      extra.push({ label, value: formatDate(value, lang, true), icon: CalendarDays, tone });
+      extra.push({ label, value: formatDate(value, lang, true), icon: CalendarDays });
     }
   }
 

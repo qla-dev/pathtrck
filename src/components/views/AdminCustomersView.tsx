@@ -232,13 +232,11 @@ export const AdminCustomersView = ({
               label: "Total customers",
               value: customers.total,
               icon: UsersRound,
-              tone: "bg-sky-500/10 text-sky-500",
             },
             {
               label: "Authorized",
               value: customers.items.filter((row) => row.is_active).length,
               icon: CircleCheckBig,
-              tone: "bg-emerald-500/10 text-emerald-500",
             },
             {
               label: "Countries",
@@ -246,7 +244,6 @@ export const AdminCustomersView = ({
                 customers.items.map((row) => row.country_code).filter(Boolean),
               ).size,
               icon: Globe2,
-              tone: "bg-violet-500/10 text-violet-500",
             },
           ]}
         />

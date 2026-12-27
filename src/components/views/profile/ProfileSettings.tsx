@@ -1,12 +1,13 @@
 import { ProfileToggle } from "./ProfileForm";
 import { SmartPosSettings } from "./SmartPosSettings";
-import { Calculator, Package, Route, Truck, Warehouse } from "lucide-react";
+import { Calculator, Package, Route, Truck, Users, Warehouse } from "lucide-react";
+import { ui } from "../../../i18n";
 import { Notice } from "../../ui/Notice";
 import { FieldGrid } from "../accounting/shared";
 import type { ProfileState } from "./useProfile";
 
 export function ProfileSettings({ profile }: { profile: ProfileState }) {
-  const { text, form, finance, saving, setField, accounting } = profile;
+  const { text, form, finance, saving, setField, accounting, hr, lang } = profile;
   if (!form) return null;
 
   const { acc, available, visible } = accounting;
@@ -31,6 +32,11 @@ export function ProfileSettings({ profile }: { profile: ProfileState }) {
       key: "haveWarehouse", icon: Warehouse, title: text.haveWarehouse, hint: finance ? text.haveWarehouseLocked : text.haveWarehouseHint,
       checked: !finance && form.haveWarehouse, disabled: finance, toggle: () => setField("haveWarehouse", !form.haveWarehouse),
     },
+    ...(hr.available ? [{
+      key: "hr", icon: Users, title: ui(lang, "profile.hrModule", "HR module"),
+      hint: ui(lang, "profile.hrModuleHint", "When off, only Team and licences stays visible in Workforce. Applies to this browser."),
+      checked: hr.enabled, disabled: false, toggle: () => hr.setEnabled(!hr.enabled),
+    }] : []),
     ...(available ? [{
       key: "accounting", icon: Calculator, title: acc.t("title"), hint: acc.t("profileSettingsHint"),
       checked: visible, disabled: acc.busy, toggle: () => accounting.setVisible(!visible),

@@ -335,7 +335,7 @@ export const UsageView = ({
             </Card>
           </div>
 
-          <Card title={u('usage.overTime', 'Usage Over Time')} headerAction={<span className="text-xs text-slate-500">{u('usage.overTimeSubtitle', 'LenaAI messages sent per day, last 30 days.')}</span>}>
+          <Card title={u('usage.overTime', 'Usage Over Time')} subtitle={u('usage.overTimeSubtitle', 'LenaAI messages sent per day, last 30 days.')}>
             {chartData.length === 0 ? (
               <p className="py-10 text-center text-sm text-slate-500">{u('usage.noActivity', 'No LenaAI activity in the last 30 days yet.')}</p>
             ) : (

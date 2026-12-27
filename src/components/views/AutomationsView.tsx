@@ -1,5 +1,5 @@
 import { Card } from '../ui/Card';
-import { Bot, CheckCircle2, Cpu, Gauge, Radar, Rocket, ShieldCheck, Sparkles, TimerReset, Zap } from 'lucide-react';
+import { Cpu, Gauge, Radar, Rocket, ShieldCheck, Sparkles, TimerReset, Zap } from 'lucide-react';
 import { Language } from '../../types';
 import { ui } from '../../i18n';
 import { PageHeader } from '../ui/PageHeader';
@@ -15,15 +15,11 @@ export const AutomationsView = ({ lang }: { lang: Language }) => {
       icon={Sparkles}
       title={u('legacy.automationsView.aiControlCenter', 'AI Control Center')}
       subtitle={u('legacy.automationsView.manageTriggersSecurityRulesAndSmartRouteAutomations', 'Manage triggers, security rules, and smart route automations from one place.')}
-      badge={<span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-        <CheckCircle2 className="h-3.5 w-3.5" />
-        {u('legacy.automationsView.allSystemsActive', 'All systems active')}
-      </span>}
       stats={[
-        { label: u('legacy.automationsView.activeTriggers', 'Active Triggers'), value: '24', icon: Radar, tone: 'bg-primary/10 text-primary' },
-        { label: u('legacy.automationsView.automatedActions', 'Automated Actions'), value: '182', icon: Zap, tone: 'bg-amber-500/10 text-amber-500' },
-        { label: u('legacy.automationsView.securityScore', 'Security Score'), value: '99.2%', icon: ShieldCheck, tone: 'bg-emerald-500/10 text-emerald-500' },
-        { label: u('legacy.automationsView.averageRuntime', 'Average Runtime'), value: '320ms', icon: TimerReset, tone: 'bg-violet-500/10 text-violet-500' },
+        { label: u('legacy.automationsView.activeTriggers', 'Active Triggers'), value: '24', icon: Radar },
+        { label: u('legacy.automationsView.automatedActions', 'Automated Actions'), value: '182', icon: Zap },
+        { label: u('legacy.automationsView.securityScore', 'Security Score'), value: '99.2%', icon: ShieldCheck },
+        { label: u('legacy.automationsView.averageRuntime', 'Average Runtime'), value: '320ms', icon: TimerReset },
       ]}
     />
 
@@ -91,10 +87,6 @@ export const AutomationsView = ({ lang }: { lang: Language }) => {
               </div>
             </div>
           ))}
-        </div>
-        <div className="mt-auto pt-4 text-xs text-slate-500 flex items-center gap-2">
-          <Bot className="w-4 h-4 text-primary" />
-          {u('legacy.automationsView.autoRefreshEvery2Seconds', 'Auto-refresh every 2 seconds')}
         </div>
       </Card>
     </div>

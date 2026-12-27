@@ -4,7 +4,7 @@ import type { Language } from '../../types';
 import { formatDate } from '../../lib/dates';
 import { formSubtitle } from '../../lib/formSubtitles';
 import { Label, SelectField, TextField } from '../modals/AddWarehouseModal/fields';
-import { Button } from '../ui/Button';
+import { Button, CancelButton } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
 import { Notice } from '../ui/Notice';
 import { workspaceText } from '../workspace/workspaceCopy';
@@ -41,7 +41,7 @@ export function TourAssignmentDialog({ lang, tour, scope, busy, onChange, onClos
       subtitle={[tour.depot_name, tour.partner, date].filter(Boolean).join(' · ') || formSubtitle(lang, 'assignTour')}
       closeLabel={t('Zatvori')} closeDisabled={busy} onClose={onClose}
       footer={<>
-        <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{workspaceText(lang, 'cancel')}</Button>
+        <CancelButton disabled={busy} onClick={onClose}>{workspaceText(lang, 'cancel')}</CancelButton>
         <Button type="submit" form={formId} disabled={!canSave} className="gap-2">
           {busy && <Loader2 className="size-4 animate-spin" />}{t('Sačuvaj')}
         </Button>

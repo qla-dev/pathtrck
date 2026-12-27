@@ -69,6 +69,6 @@ export const ChecklistPodModal = ({ lang, value, draftRecordKey, companyId, onUp
       </form>
     </div>
     {error && <p role="alert" className="mt-4 text-sm text-rose-600">{error}</p>}
-    <div className="mt-5 text-right"><button type="button" disabled={busy} onClick={onClose} className="text-sm font-bold">{text.cancel}</button></div>
+    <div className="mt-5"><button type="button" disabled={busy} onClick={onClose} className="text-sm font-bold">{text.cancel}</button></div>
   </SmallModal>;
 };

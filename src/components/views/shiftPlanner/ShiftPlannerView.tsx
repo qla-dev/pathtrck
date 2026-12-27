@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CalendarDays, Clock3, Plus, UsersRound } from 'lucide-react';
 import { Button } from '../../ui/Button';
+import { HeaderButton } from '../../ui/HeaderButton';
 import { Card } from '../../ui/Card';
 import { PageHeader } from '../../ui/PageHeader';
 import { RecordTable } from '../../ui/RecordTable';
@@ -8,7 +9,7 @@ import { useWorkforceCompany, type WorkforceScope } from '../workforce/api';
 import { useWorkforceEmployees } from '../workforce/pickers';
 import { WorkforceDataState } from '../workforce/WorkforceDataState';
 import { PeriodControls, SearchField } from '../workforce/components';
-import { addDays, formatDay, parseDay, workforceCopy, type PeopleProps } from '../workforce/shared';
+import { addDays, formatDay, formatWeekday, parseDay, workforceCopy, type PeopleProps } from '../workforce/shared';
 import { AssignmentDialog, ShiftTypeDialog } from './ShiftDialogs';
 import { useShiftPlanner, type Assignment, type ShiftType } from './useShiftPlanner';
 
@@ -32,16 +33,20 @@ function ShiftPlannerScreen({ lang, employees = [], companyId, preview = false }
   const roster = t('roster', 'Weekly roster');
   const types = t('types', 'Shift types');
   const visible = employees.filter(employee => employee.name.toLocaleLowerCase(lang ?? 'en').includes(search.trim().toLocaleLowerCase(lang ?? 'en')));
-  const weekday = new Intl.DateTimeFormat(lang ?? 'en', { weekday: 'short', day: 'numeric' });
   const assigned = assignment && data.assignments.some(row => row.employee === assignment.employee && row.day === assignment.day);
 
   return (
     <div className="min-w-0 space-y-3">
-      <PageHeader icon={CalendarDays} tone="orange" title={t('title', 'Shift planner')}
+      <PageHeader icon={CalendarDays} title={t('title', 'Shift planner')}
         subtitle={t('subtitle', 'Weekly assignments and reusable shift types')}
-        actions={<Button className="gap-1.5" disabled={!ready || !data.types.length || !employees.length} onClick={() => setAssignment({ employee: '', day: data.week, type: data.types[0]?.id ?? '' })}>
-          <Plus size={15} />{t('assign', 'Assign shift')}
-        </Button>}
+        actions={<>
+          <HeaderButton variant="outline" disabled={!ready} onClick={() => setTypeDialog(null)}>
+            <Plus />{t('newType', 'New shift type')}
+          </HeaderButton>
+          <HeaderButton disabled={!ready || !data.types.length || !employees.length} onClick={() => setAssignment({ employee: '', day: data.week, type: data.types[0]?.id ?? '' })}>
+            <Plus />{t('assign', 'Assign shift')}
+          </HeaderButton>
+        </>}
         filters={[{ id: 'roster', label: roster }, { id: 'types', label: types }]} activeFilter={tab}
         onFilterChange={value => setTab(String(value))}
         stats={[
@@ -60,7 +65,7 @@ function ShiftPlannerScreen({ lang, employees = [], companyId, preview = false }
           <RecordTable rows={visible} minWidth="min-w-[900px]" empty={t('noEmployees', 'No employees match this roster filter.')} columns={[
             { key: 'name', header: t('common.employee', 'Employee') },
             ...data.days.map(day => ({
-              key: day, header: weekday.format(parseDay(day)),
+              key: day, header: `${formatWeekday(lang, day)} ${parseDay(day).getDate()}`,
               render: (employee: typeof visible[number]) => {
                 const row = data.assignments.find(item => item.employee === String(employee.id) && item.day === day);
                 const shift = row && data.types.find(type => type.id === row.type);
@@ -77,8 +82,7 @@ function ShiftPlannerScreen({ lang, employees = [], companyId, preview = false }
           ]} />
         </Card>
       ) : (
-        <Card className="shadow-none" contentClassName="p-0" title={types} icon={Clock3}
-          headerAction={<Button size="sm" onClick={() => setTypeDialog(null)}>{t('newType', 'New shift type')}</Button>}>
+        <Card className="shadow-none" contentClassName="p-0" title={types} icon={Clock3}>
           <RecordTable rows={data.types} empty={t('noTypes', 'No shift types configured.')} columns={[
             { key: 'name', header: t('common.name', 'Name'), render: nameOf },
             { key: 'start', header: t('startTime', 'Start time') },

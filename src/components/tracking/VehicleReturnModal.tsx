@@ -15,6 +15,7 @@ import type { Language } from '../../types';
 import { cn } from '../../lib/cn';
 import { Button } from '../ui/Button';
 import { SmallModal } from '../ui/SmallModal';
+import { workspaceText } from '../workspace/workspaceCopy';
 import { AddressAutocompleteField } from '../modals/PostLoadModal/AddressAutocompleteField';
 import { AddressMapModal } from '../maps/AddressMapModal';
 import { reverseLocation, type LocationSearchResult } from '../../services/locationSearch';
@@ -229,7 +230,7 @@ export const VehicleReturnModal = ({ open, loadId, companyId, drivers = [], depo
 
   const submit = async () => {
     if (submittingRef.current) return;
-    if(saved){try{await onCompleted();}catch{setError(t('Zapisnik je sačuvan. Pokušajte ponovo osvježiti pregled.'));}return;}
+    if(saved){try{await onCompleted();}catch{setError(t('Zapisnik je sačuvan. Pregled nije moguće učitati.'));}return;}
     if (!vehicleId || !conditionValid || !destinationValid || !photosValid || submitting || (!companyId&&!loadId)) return;
     submittingRef.current=true;
     setSubmitting(true);
@@ -248,7 +249,7 @@ export const VehicleReturnModal = ({ open, loadId, companyId, drivers = [], depo
         photos: photos.map((photo) => photo.file),
       });
       setSaved(true);
-      try { await onCompleted(); } catch { setError(t('Zapisnik je sačuvan. Pokušajte ponovo osvježiti pregled.')); }
+      try { await onCompleted(); } catch { setError(t('Zapisnik je sačuvan. Pregled nije moguće učitati.')); }
     } catch (caught) {
       const validation = caught instanceof ApiError ? Object.values(caught.errors).flat()[0] : null;
       setError(validation || (caught instanceof Error ? caught.message : text.error));
@@ -321,7 +322,7 @@ export const VehicleReturnModal = ({ open, loadId, companyId, drivers = [], depo
 
               <main className={cn('min-h-0 overflow-y-auto p-4 sm:p-5 lg:p-6',companyId&&'order-1')}>
                 <div className="mx-auto max-w-3xl">
-                  {companyId&&<div className="mb-5 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900"><p className="text-[10px] font-bold uppercase tracking-widest text-primary">{t('Vozilo')} · {vehicleName}</p><h3 className="mt-1 text-base font-black">{steps[step]}</h3><p className="mt-1 text-xs text-slate-500">{t(step===0?'Odredite kome ili gdje predajete vozilo.':step===conditionStep?'Evidentirajte trenutno stanje vozila.':step===photosStep?'Fotografije dokumentuju stanje u trenutku primopredaje.':'Provjerite podatke prije slanja na kontrolu.')}</p>{contextLoading&&<p role="status" className="mt-2 text-xs text-primary">{t('Učitavanje…')}</p>}{contextError&&<div role="alert" className="mt-2 text-xs text-rose-700 dark:text-rose-300">{contextError}<Button size="sm" variant="outline" className="ml-2" onClick={()=>setContextRetry(n=>n+1)}>{t('Osvježi')}</Button></div>}</div>}
+                  {companyId&&<div className="mb-5 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900"><p className="text-[10px] font-bold uppercase tracking-widest text-primary">{t('Vozilo')} · {vehicleName}</p><h3 className="mt-1 text-base font-black">{steps[step]}</h3><p className="mt-1 text-xs text-slate-500">{t(step===0?'Odredite kome ili gdje predajete vozilo.':step===conditionStep?'Evidentirajte trenutno stanje vozila.':step===photosStep?'Fotografije dokumentuju stanje u trenutku primopredaje.':'Provjerite podatke prije slanja na kontrolu.')}</p>{contextLoading&&<p role="status" className="mt-2 text-xs text-primary">{t('Učitavanje…')}</p>}{contextError&&<div role="alert" className="mt-2 text-xs text-rose-700 dark:text-rose-300">{contextError}<Button size="sm" variant="outline" className="ml-2" onClick={()=>setContextRetry(n=>n+1)}>{workspaceText(lang, 'retry')}</Button></div>}</div>}
                   <fieldset className="min-w-0" disabled={submitting||saved}>
                   <div className="mb-4 flex items-center gap-1.5 md:hidden">{steps.map((label, index) => <div key={label} className={cn('h-1 flex-1 rounded-full', index <= step ? 'bg-primary' : 'bg-slate-200 dark:bg-slate-800')} />)}</div>
                   {!vehicleId ? (
@@ -461,7 +462,7 @@ export const VehicleReturnModal = ({ open, loadId, companyId, drivers = [], depo
               <div className="min-w-0 text-center text-xs font-bold text-slate-400"><span>{step + 1} / {steps.length}</span>{stepHint&&<p role="status" className="mt-1 hidden max-w-sm text-[10px] font-normal sm:block">{stepHint}</p>}</div>
               {step < reviewStep
                 ? <Button type="button" disabled={!vehicleId || (step === conditionStep ? !conditionValid : step === photosStep ? !photosValid : !destinationValid)} onClick={() => setStep((current) => Math.min(reviewStep, current + 1))}>{text.next}<ArrowRight className="ml-2 h-4 w-4" /></Button>
-                : <Button type="button" disabled={submitting || (!saved&&(!conditionValid || !destinationValid || !photosValid))} onClick={() => void submit()}>{submitting ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}{submitting ? text.submitting : saved?t('Osvježi pregled'):text.submit}</Button>}
+                : <Button type="button" disabled={submitting || (!saved&&(!conditionValid || !destinationValid || !photosValid))} onClick={() => void submit()}>{submitting ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}{submitting ? text.submitting : saved?workspaceText(lang, 'retry'):text.submit}</Button>}
             </footer>
 
             <AddressMapModal

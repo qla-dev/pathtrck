@@ -3400,6 +3400,10 @@ Object.assign(UI.en, {
   'nav.myWarehouse': 'My Warehouse',
   'nav.companyOverview': 'Dashboard',
   'nav.employees': 'Employees',
+  'profile.hrModule': 'HR module',
+  'profile.hrModuleHint': 'When off, only Team and licences stays visible in Workforce. Applies to this browser.',
+  'warehouseView.loadFailed': 'The warehouse overview could not be loaded.',
+  'warehouseView.retry': 'Try again',
   'nav.onboarding': 'Onboarding',
   'nav.absences': 'Absences',
   'nav.timeTracking': 'Time tracking',
@@ -3420,6 +3424,7 @@ Object.assign(UI.en, {
   'warehouses.subtitle': 'Browse storage facilities, capacity and coverage.',
 
   'warehouses.createDescription': 'Add a storage facility to the network.',
+  'warehouses.create': 'Add warehouse',
   'warehouses.created': 'Warehouse created',
   'warehouses.createdText': 'The facility is now listed.',
   'warehouses.edit': 'Edit',
@@ -3687,6 +3692,10 @@ Object.assign(UI.bs, {
   'nav.myWarehouse': 'Moje skladište',
   'nav.companyOverview': 'Dashboard',
   'nav.employees': 'Zaposleni',
+  'profile.hrModule': 'HR modul',
+  'profile.hrModuleHint': 'Kad je modul isključen, u odjeljku Radna snaga ostaje samo Tim i licence. Postavka vrijedi u ovom pregledniku.',
+  'warehouseView.loadFailed': 'Pregled skladišta nije moguće učitati.',
+  'warehouseView.retry': 'Pokušaj ponovo',
   'nav.onboarding': 'Zapošljavanje',
   'nav.absences': 'Odsustva',
   'nav.timeTracking': 'Evidencija vremena',
@@ -3707,6 +3716,7 @@ Object.assign(UI.bs, {
   'warehouses.subtitle': 'Pregledajte skladišne objekte, kapacitet i pokrivenost.',
 
   'warehouses.createDescription': 'Dodajte skladišni objekat u mrežu.',
+  'warehouses.create': 'Dodaj skladište',
   'warehouses.created': 'Skladište kreirano',
   'warehouses.createdText': 'Objekat je sada na listi.',
   'warehouses.edit': 'Uredi',
@@ -3865,6 +3875,10 @@ Object.assign(UI.de, {
   'nav.myWarehouse': 'Mein Lager',
   'nav.companyOverview': 'Dashboard',
   'nav.employees': 'Mitarbeiter',
+  'profile.hrModule': 'Personalmodul',
+  'profile.hrModuleHint': 'Bei deaktiviertem Personalmodul bleibt im Personalbereich nur Team und Lizenzen sichtbar. Die Einstellung gilt für diesen Browser.',
+  'warehouseView.loadFailed': 'Die Lagerübersicht konnte nicht geladen werden.',
+  'warehouseView.retry': 'Erneut versuchen',
   'nav.onboarding': 'Einstellung',
   'nav.absences': 'Abwesenheiten',
   'nav.timeTracking': 'Zeiterfassung',
@@ -3885,6 +3899,7 @@ Object.assign(UI.de, {
   'warehouses.subtitle': 'Lagerstandorte, Kapazität und Abdeckung durchsuchen.',
 
   'warehouses.createDescription': 'Fügen Sie dem Netzwerk einen Lagerstandort hinzu.',
+  'warehouses.create': 'Lager hinzufügen',
   'warehouses.created': 'Lager angelegt',
   'warehouses.createdText': 'Der Standort ist jetzt gelistet.',
   'warehouses.edit': 'Bearbeiten',
@@ -7642,8 +7657,8 @@ const DATE_PICKER_I18N: Partial<Record<Locale, CustomLocale>> = {
     'Click to toggle'
   ),
   bs: makeDatePicker(
-    ['Ned', 'Pon', 'Uto', 'Sri', 'Cet', 'Pet', 'Sub'],
-    ['Nedjelja', 'Ponedjeljak', 'Utorak', 'Srijeda', 'Cetvrtak', 'Petak', 'Subota'],
+    ['Ned', 'Pon', 'Uto', 'Sri', 'Čet', 'Pet', 'Sub'],
+    ['Nedjelja', 'Ponedjeljak', 'Utorak', 'Srijeda', 'Četvrtak', 'Petak', 'Subota'],
     ['Jan', 'Feb', 'Mar', 'Apr', 'Maj', 'Jun', 'Jul', 'Avg', 'Sep', 'Okt', 'Nov', 'Dec'],
     ['Januar', 'Februar', 'Mart', 'April', 'Maj', 'Juni', 'Juli', 'Avgust', 'Septembar', 'Oktobar', 'Novembar', 'Decembar'],
     ' do ',
@@ -7651,11 +7666,21 @@ const DATE_PICKER_I18N: Partial<Record<Locale, CustomLocale>> = {
     'Skrol za promjenu',
     'Klik za promjenu'
   ),
+  hr: makeDatePicker(
+    ['Ned', 'Pon', 'Uto', 'Sri', 'Čet', 'Pet', 'Sub'],
+    ['Nedjelja', 'Ponedjeljak', 'Utorak', 'Srijeda', 'Četvrtak', 'Petak', 'Subota'],
+    ['Sij', 'Vel', 'Ožu', 'Tra', 'Svi', 'Lip', 'Srp', 'Kol', 'Ruj', 'Lis', 'Stu', 'Pro'],
+    ['Siječanj', 'Veljača', 'Ožujak', 'Travanj', 'Svibanj', 'Lipanj', 'Srpanj', 'Kolovoz', 'Rujan', 'Listopad', 'Studeni', 'Prosinac'],
+    ' do ',
+    'Tj',
+    'Pomaknite za promjenu',
+    'Kliknite za prebacivanje'
+  ),
   de: makeDatePicker(
     ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'],
     ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'],
     ['Jan', 'Feb', 'Mar', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'],
-    ['Januar', 'Februar', 'Marz', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'],
+    ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'],
     ' bis ',
     'KW',
     'Scrollen zum Ändern',
@@ -7732,8 +7757,8 @@ const DATE_PICKER_I18N: Partial<Record<Locale, CustomLocale>> = {
     'Haz clic para alternar'
   ),
   sr: makeDatePicker(
-    ['Ned', 'Pon', 'Uto', 'Sre', 'Cet', 'Pet', 'Sub'],
-    ['Nedelja', 'Ponedeljak', 'Utorak', 'Sreda', 'Cetvrtak', 'Petak', 'Subota'],
+    ['Ned', 'Pon', 'Uto', 'Sre', 'Čet', 'Pet', 'Sub'],
+    ['Nedelja', 'Ponedeljak', 'Utorak', 'Sreda', 'Četvrtak', 'Petak', 'Subota'],
     ['Jan', 'Feb', 'Mar', 'Apr', 'Maj', 'Jun', 'Jul', 'Avg', 'Sep', 'Okt', 'Nov', 'Dec'],
     ['Januar', 'Februar', 'Mart', 'April', 'Maj', 'Jun', 'Jul', 'Avgust', 'Septembar', 'Oktobar', 'Novembar', 'Decembar'],
     ' do ',

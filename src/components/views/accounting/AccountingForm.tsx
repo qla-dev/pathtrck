@@ -3,7 +3,7 @@ import { useId } from 'react';
 import { BookOpen, CalendarDays, FileSignature, HandCoins, Landmark, Loader2, Plus, Settings, Upload, UsersRound, type LucideIcon } from 'lucide-react';
 
 import { api } from '../../../services/api';
-import { Button } from '../../ui/Button';
+import { Button, CancelButton } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { Notice } from '../../ui/Notice';
 import { workspaceText } from '../../workspace/workspaceCopy';
@@ -64,7 +64,7 @@ export function AccountingForm({ acc, name, form, setForm, onClose }: { acc: Acc
       title={t(name)} subtitle={formSubtitle(acc.lang, hints[name] ?? 'posting')}
       onClose={onClose} closeDisabled={busy} closeLabel={t('close')}
       footer={<>
-        <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{workspaceText(acc.lang, 'cancel')}</Button>
+        <CancelButton disabled={busy} onClick={onClose}>{workspaceText(acc.lang, 'cancel')}</CancelButton>
         <Button type="submit" form={formId} disabled={!canSubmit} className="gap-2">
           {busy && <Loader2 className="size-4 animate-spin" />}{t(name === 'approveRule' ? 'approve' : 'save')}
         </Button>

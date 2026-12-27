@@ -4,7 +4,6 @@ import { ui } from '../../../i18n';
 import { cn } from '../../../lib/cn';
 import { accessLevel, FEATURE_LABELS, FEATURE_ORDER } from '../../../lib/permissions';
 import { Card } from '../../ui/Card';
-import { RolePermissionsCard } from '../../ui/RolePermissionsCard';
 import { roleTasks } from './copy';
 import { type TeamRole, teamRoles, roleIcons } from './team';
 import type { CompanyTeam } from './useCompanyTeam';
@@ -21,7 +20,7 @@ const ROLE_VISUALS: Record<TeamRole, { tone: string; shell: string }> = {
 };
 
 export function TeamRoles({ team }: { team: CompanyTeam }) {
-  const { t, lang, user, active, section } = team;
+  const { t, lang, user, active } = team;
   const permissionsLabel = t('responsibilities');
   const context = {
     hasWarehouse: Boolean(user?.have_warehouse), hasFleet: Boolean(user?.have_fleet),
@@ -33,16 +32,11 @@ export function TeamRoles({ team }: { team: CompanyTeam }) {
     none: ui(lang, 'team.accessNone', 'None'),
   };
 
-  return <>
-    <div className={cn('grid gap-3', section === 'roles' && 'md:grid-cols-2')}>
+  return <div className="grid gap-3">
     {teamRoles.map(role => {
       const permissions = roleTasks(role, lang);
       const visual = ROLE_VISUALS[role];
       const RoleIcon = roleIcons[role];
-      if (section === 'roles') {
-        return <RolePermissionsCard key={role} title={t(role)} permissions={permissions}
-          permissionsLabel={permissionsLabel} icon={RoleIcon} {...visual} />;
-      }
       const modules = FEATURE_ORDER.map(key => ({
         key, label: ui(lang, FEATURE_LABELS[key].key, FEATURE_LABELS[key].fallback),
         level: accessLevel(role, key, context),
@@ -71,6 +65,5 @@ export function TeamRoles({ team }: { team: CompanyTeam }) {
         </div>
       </Card>;
     })}
-    </div>
-  </>;
+  </div>;
 }

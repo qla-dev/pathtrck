@@ -290,11 +290,11 @@ export const WarehouseDocksView = ({ lang, onReceiveGoods, onOpenLoad, refreshSi
         activeFilter={direction}
         onFilterChange={(id) => setDirection(id as 'all' | Direction)}
         stats={[
-          { label: u('warehouseDocks.stat.movements', 'Movements'), value: visible.length, icon: CalendarClock, tone: 'bg-sky-500/10 text-sky-500' },
-          { label: u('warehouseView.inbound', 'Inbound'), value: inbound.length, icon: ArrowDownToLine, tone: 'bg-emerald-500/10 text-emerald-500' },
-          { label: u('warehouseView.outbound', 'Outbound'), value: outbound.length, icon: ArrowUpFromLine, tone: 'bg-violet-500/10 text-violet-500' },
-          { label: u('warehouseDocks.stat.palletsIn', 'Pallets in'), value: inbound.reduce((sum, row) => sum + row.pallets, 0), icon: Package, tone: 'bg-emerald-500/10 text-emerald-500' },
-          { label: u('warehouseDocks.stat.palletsOut', 'Pallets out'), value: outbound.reduce((sum, row) => sum + row.pallets, 0), icon: Package, tone: 'bg-violet-500/10 text-violet-500' },
+          { label: u('warehouseDocks.stat.movements', 'Movements'), value: visible.length, icon: CalendarClock },
+          { label: u('warehouseView.inbound', 'Inbound'), value: inbound.length, icon: ArrowDownToLine },
+          { label: u('warehouseView.outbound', 'Outbound'), value: outbound.length, icon: ArrowUpFromLine },
+          { label: u('warehouseDocks.stat.palletsIn', 'Pallets in'), value: inbound.reduce((sum, row) => sum + row.pallets, 0), icon: Package },
+          { label: u('warehouseDocks.stat.palletsOut', 'Pallets out'), value: outbound.reduce((sum, row) => sum + row.pallets, 0), icon: Package },
         ]}
       />
 

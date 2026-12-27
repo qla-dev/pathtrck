@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { Loader2, UserRoundCog } from 'lucide-react';
 import { Label, SelectField } from '../../modals/AddWarehouseModal/fields';
-import { Button } from '../../ui/Button';
+import { Button, CancelButton } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { Notice } from '../../ui/Notice';
 import { workspaceText } from '../../workspace/workspaceCopy';
@@ -22,7 +22,7 @@ export function TeamMemberDialog({ team, member, onClose }: Props) {
       subtitle={<span className="break-words">{[member.name, member.email].filter(Boolean).join(' · ')}</span>}
       closeLabel={workspaceText(lang, 'close')} closeDisabled={busy} onClose={onClose}
       footer={<>
-        <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{workspaceText(lang, 'cancel')}</Button>
+        <CancelButton disabled={busy} onClick={onClose}>{workspaceText(lang, 'cancel')}</CancelButton>
         <Button type="submit" form={formId} disabled={!canSave} className="gap-2">
           {busy && <Loader2 className="size-4 animate-spin" />}{t('save')}
         </Button>

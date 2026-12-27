@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Euro } from 'lucide-react';
-import { Label, SectionCard, TextField } from '../../modals/AddWarehouseModal/fields';
+import { Label, TextField } from '../../modals/AddWarehouseModal/fields';
 import { EmployeeField, WorkforceDialog } from '../workforce/components';
 import type { Copy, Employee } from '../workforce/shared';
 import { totals, wageDefinitions, type PayRecord, type WageCategory, type WageLine } from './usePayroll';
@@ -40,21 +40,20 @@ export function WageDialog({ employees, existing, categories, save, close, t }: 
         if (await save(employee, lines)) close();
         else setError(t('common.saveError', 'Unable to save changes.'));
       }}>
-      <SectionCard icon={Euro} title={t('wageTypes', 'Wage types (LohnArt)')} subtitle="">
-        <div className="space-y-3">
-          {existing ? <div><Label>{t('common.employee', 'Employee')}</Label><p className="text-sm">{existing.name}</p></div>
-            : <EmployeeField employees={employees} value={employee} onChange={setEmployee} t={t} />}
-          <div className="grid gap-3 sm:grid-cols-2">
-            {wageDefinitions.map(({ code, category }) => (
-              <label key={code}>
-                <Label>{categories[category]} (EUR)</Label>
-                <TextField type="number" min={0} max={9999999999} step={0.01} value={amounts[category] ?? ''}
-                  onChange={event => setAmounts(previous => ({ ...previous, [category]: event.target.value }))} />
-              </label>
-            ))}
-          </div>
+      {existing ? <div><Label>{t('common.employee', 'Employee')}</Label><p className="text-sm">{existing.name}</p></div>
+        : <EmployeeField employees={employees} value={employee} onChange={setEmployee} t={t} />}
+      <fieldset className="min-w-0">
+        <legend className="mb-2 text-sm font-semibold">{t('wageTypes', 'Wage types (LohnArt)')}</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {wageDefinitions.map(({ code, category }) => (
+            <label key={code}>
+              <Label>{categories[category]} (EUR)</Label>
+              <TextField type="number" min={0} max={9999999999} step={0.01} value={amounts[category] ?? ''}
+                onChange={event => setAmounts(previous => ({ ...previous, [category]: event.target.value }))} />
+            </label>
+          ))}
         </div>
-      </SectionCard>
+      </fieldset>
     </WorkforceDialog>
   );
 }

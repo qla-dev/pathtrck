@@ -22,7 +22,6 @@ type Props = {
   source?: ReactNode;
   busy?: boolean;
   loading?: boolean;
-  onRefresh?: () => void;
   onUpload?: () => void;
   uploadOpen?: boolean;
 };
@@ -76,7 +75,7 @@ function useOrderDocuments({ files = [], orderDocuments = [], orderId, lang }: P
 }
 
 export function OrderDocumentsCard(props: Props) {
-  const { lang, busy, loading, onRefresh, onUpload, uploadOpen, source } = props;
+  const { lang, busy, loading, onUpload, uploadOpen, source } = props;
   const { rows, count, query, setQuery, error, downloading, download } = useOrderDocuments(props);
   const copy = documentCopy(lang);
   const search = copy('Pretraži po nazivu ili vrsti', 'Search by name or type', 'Nach Name oder Typ suchen');

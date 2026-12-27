@@ -71,7 +71,6 @@ export const WarehousesView = ({ lang, role }: { lang: Language; role: Role }) =
     <div className="space-y-3" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       <PageHeader
         icon={WarehouseIcon}
-        tone="orange"
         title={u('nav.warehouse', 'Warehouse')}
         subtitle={u('warehouses.subtitle', 'Browse storage facilities, capacity and coverage.')}
         actions={canCreate && (
@@ -80,9 +79,9 @@ export const WarehousesView = ({ lang, role }: { lang: Language; role: Role }) =
           </HeaderButton>
         )}
         stats={[
-          { label: u('warehouses.total', 'Warehouses'), value: warehouses.total, icon: WarehouseIcon, tone: 'bg-orange-500/10 text-orange-500' },
-          { label: u('warehouses.capacity', 'Total capacity'), value: `${totalCapacity.toLocaleString()} pal.`, icon: Boxes, tone: 'bg-sky-500/10 text-sky-500' },
-          { label: u('warehouses.countries', 'Countries'), value: countries.size, icon: MapPin, tone: 'bg-emerald-500/10 text-emerald-500' },
+          { label: u('warehouses.total', 'Warehouses'), value: warehouses.total, icon: WarehouseIcon },
+          { label: u('warehouses.capacity', 'Total capacity'), value: `${totalCapacity.toLocaleString()} pal.`, icon: Boxes },
+          { label: u('warehouses.countries', 'Countries'), value: countries.size, icon: MapPin },
         ]}
       />
       <Card className="shadow-none">

@@ -28,8 +28,7 @@ export const handoverEn: Record<string,string> = {
  'Potvrdite očitano stanje':'Confirm the observed condition','Nije odabrano':'Not selected',
  'Koristite JPG, PNG, WebP ili HEIC fotografije do 12 MB.':'Use JPG, PNG, WebP or HEIC photos up to 12 MB.',
  'Najviše 10 fotografija po primopredaji.':'A maximum of 10 photos per handover.','Ukloni fotografiju':'Remove photo',
- 'Zapisnik je sačuvan. Pokušajte ponovo osvježiti pregled.':'The handover is saved. Try refreshing the overview again.',
- 'Osvježi pregled':'Refresh overview',
+ 'Zapisnik je sačuvan. Pregled nije moguće učitati.':'The handover was saved. The overview could not be loaded.',
 };
 export const handoverDe: Record<string,string> = {
  'Rokovi i provjere':'Fristen und Prüfungen',
@@ -61,6 +60,5 @@ export const handoverDe: Record<string,string> = {
  'Potvrdite očitano stanje':'Beobachteten Zustand bestätigen','Nije odabrano':'Nicht ausgewählt',
  'Koristite JPG, PNG, WebP ili HEIC fotografije do 12 MB.':'JPG-, PNG-, WebP- oder HEIC-Fotos bis 12 MB verwenden.',
  'Najviše 10 fotografija po primopredaji.':'Maximal 10 Fotos pro Übergabe.','Ukloni fotografiju':'Foto entfernen',
- 'Zapisnik je sačuvan. Pokušajte ponovo osvježiti pregled.':'Die Übergabe wurde gespeichert. Übersicht erneut aktualisieren.',
- 'Osvježi pregled':'Übersicht aktualisieren',
+ 'Zapisnik je sačuvan. Pregled nije moguće učitati.':'Die Übergabe wurde gespeichert. Die Übersicht konnte nicht geladen werden.',
 };

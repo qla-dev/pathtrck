@@ -1,5 +1,5 @@
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
@@ -58,7 +58,7 @@ import { api, ApiError } from '../../services/api';
 import { ui } from '../../i18n';
 import { getPickupDisplay, LoadLocationFlag } from './LoadLocationFlag';
 import { Card } from '../ui/Card';
-import { LoadInfoTile } from './LoadInfoTile';
+import { LoadInfoTile, loadInfoLabelClass, loadInfoTextClass, loadInfoValueClass } from './LoadInfoTile';
 import { Button } from '../ui/Button';
 import { StatusBadge } from '../ui/StatusBadge';
 import { LoadStatusPicker } from './LoadStatusPicker';
@@ -177,6 +177,15 @@ const RouteStop = ({ icon: Icon, tone, label, value, address, countryCode, note,
     </div>
   </div>
 );
+
+function LoadDetailCard({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Card className="min-w-0 overflow-visible shadow-none" headerClassName="border-b-0 pb-0" contentClassName="space-y-2 pt-2.5"
+      title={<h3 className="text-[11px] font-black uppercase leading-4 tracking-wide text-primary">{title}</h3>}>
+      {children}
+    </Card>
+  );
+}
 
 export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, companyIds = [], onEdit, onChanged, onOperationsOpen, warehouseMovementId, onWarehouseMovementChanged }: LoadDetailsPrebookProps) => {
   const u = (key: string, fallback: string) => ui(lang, key, fallback);
@@ -1008,61 +1017,42 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
               </div>
 
               <div className="grid gap-3 @2xl/details:grid-cols-2 @6xl/details:grid-cols-4">
-                <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                  <div className="space-y-2.5">
-                    <p className="text-[10px] font-black uppercase tracking-wider text-primary">
-                      {u('legacy.loadDetails.financialTerms', 'Financial Terms')}
+                <LoadDetailCard title={u('legacy.loadDetails.financialTerms', 'Financial Terms')}>
+                  <div className="grid grid-cols-2 gap-2">
+                    <LoadInfoTile label={u('legacy.loadDetails.price', 'Price')} value={load.price} highlight />
+                    <LoadInfoTile label={u('legacy.loadDetails.cargoValueLabel', 'Cargo value')} value={cargoValueLabel} />
+                    <LoadInfoTile label={u('legacy.loadDetails.terms', 'Terms')} value={paymentTermsLabel} />
+                    <LoadInfoTile label={u('legacy.loadDetails.incoterms', 'Incoterms')} value={load.incoterms || '—'} />
+                    <LoadInfoTile label={u('legacy.loadDetails.insurance', 'Insurance')} value={load.insurance || '—'} />
+                    <LoadInfoTile label={u('legacy.loadDetails.shipper', 'Shipper')} value={load.shipperName || '—'} />
+                    <LoadInfoTile label={u('legacy.loadDetails.mediator', 'Mediator')} value={load.mediator || '—'} />
+                    <LoadInfoTile label={u('legacy.loadDetails.bookingReference', 'Booking Reference')} value={load.bookingReference || '—'} />
+                  </div>
+                  <Card className="rounded-xl shadow-none" contentClassName="flex items-start gap-2 px-2.5 py-1.5">
+                    <Coins className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                    <p className={cn(loadInfoTextClass, 'text-slate-600 dark:text-slate-300')}>
+                      {u('legacy.loadDetails.smartSplitPayoutAvailable', 'Smart split payout available after automated POD confirmation.')}
                     </p>
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="rounded-xl border border-primary/20 bg-primary/5 px-2.5 py-2">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{u('legacy.loadDetails.price', 'Price')}</p>
-                        <p className="break-words text-base font-black leading-tight text-primary">{load.price}</p>
-                      </div>
-                      <div className="rounded-xl border border-slate-200 px-2.5 py-2 dark:border-slate-800">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{u('legacy.loadDetails.cargoValueLabel', 'Cargo value')}</p>
-                        <p className="break-words text-base font-black leading-tight text-slate-900 dark:text-white">{cargoValueLabel}</p>
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <LoadInfoTile label={u('legacy.loadDetails.terms', 'Terms')} value={paymentTermsLabel} />
-                      <LoadInfoTile label={u('legacy.loadDetails.incoterms', 'Incoterms')} value={load.incoterms || '—'} />
-                      <LoadInfoTile label={u('legacy.loadDetails.insurance', 'Insurance')} value={load.insurance || '—'} />
-                      <LoadInfoTile label={u('legacy.loadDetails.shipper', 'Shipper')} value={load.shipperName || '—'} />
-                      <LoadInfoTile label={u('legacy.loadDetails.mediator', 'Mediator')} value={load.mediator || '—'} />
-                      <LoadInfoTile label={u('legacy.loadDetails.bookingReference', 'Booking Reference')} value={load.bookingReference || '—'} />
-                    </div>
-                    <div className="flex items-start gap-2 rounded-xl border border-slate-200 px-3 py-2 dark:border-slate-800">
-                      <Coins className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
-                      <p className="text-[11px] leading-snug text-slate-600 dark:text-slate-300">
-                        {u(
-                          'legacy.loadDetails.smartSplitPayoutAvailable',
-                          'Smart split payout available after automated POD confirmation.'
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-                <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
-                  <p className="mb-2.5 text-[10px] font-black uppercase tracking-wider text-primary">
-                    {u('legacy.loadDetails.handlingCompliance', 'Load requirements & compliance')}
-                  </p>
+                  </Card>
+                </LoadDetailCard>
+                <LoadDetailCard title={u('legacy.loadDetails.handlingCompliance', 'Load requirements & compliance')}>
                   <div className="grid gap-2 @7xl/details:grid-cols-2">
-                    <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 px-2.5 py-2 dark:border-slate-800">
+                    <Card className="rounded-xl shadow-none" contentClassName="flex items-start gap-2 px-2.5 py-1.5">
                       <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                      <p className="text-[13px] leading-snug text-slate-700 dark:text-slate-300">{goodsNote}</p>
-                    </div>
-                    <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 px-2.5 py-2 dark:border-slate-800">
-                      <Box className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                      <div className="min-w-0"><p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{u('legacy.loadDetails.container', 'Containers')}</p><p className="truncate text-[13px] leading-snug text-slate-700 dark:text-slate-300">{containerLabel}</p></div>
-                    </div>
+                      <p className={cn(loadInfoTextClass, 'min-w-0 text-slate-600 dark:text-slate-300')}>{goodsNote}</p>
+                    </Card>
+                    <LoadInfoTile icon={Box} label={u('legacy.loadDetails.container', 'Containers')} value={containerLabel} />
                   </div>
-                  <div className="mt-2 rounded-xl border border-slate-200 px-2.5 py-2 dark:border-slate-800">
-                    <p className="mb-1.5 text-[10px] font-black uppercase tracking-wider text-slate-400">{u('legacy.loadDetails.requirements', 'Requested services')}</p>
-                    {requirementLabels.length ? <div className="flex flex-wrap gap-1.5">{requirementLabels.map((item) => <span key={item} className="rounded-full bg-primary/10 px-2 py-1 text-[10px] font-bold text-primary">{item}</span>)}</div> : <p className="text-[13px] text-slate-500">{u('legacy.loadDetails.noSpecialRequirements', 'No special requirements')}</p>}
-                  </div>
-                </div>
-                <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
-                  <p className="mb-2.5 text-[10px] font-black uppercase tracking-wider text-primary">{u('legacy.loadDetails.postingDetails', 'Posting details')}</p>
+                  <Card className="rounded-xl shadow-none" contentClassName="space-y-1 px-2.5 py-1.5">
+                    <p className={loadInfoLabelClass}>{u('legacy.loadDetails.requirements', 'Requested services')}</p>
+                    {requirementLabels.length ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {requirementLabels.map((item) => <span key={item} className="rounded-full bg-primary/10 px-2 py-1 text-[10px] font-bold leading-3 text-primary">{item}</span>)}
+                      </div>
+                    ) : <p className={cn(loadInfoTextClass, 'text-slate-600 dark:text-slate-300')}>{u('legacy.loadDetails.noSpecialRequirements', 'No special requirements')}</p>}
+                  </Card>
+                </LoadDetailCard>
+                <LoadDetailCard title={u('legacy.loadDetails.postingDetails', 'Posting details')}>
                   <div className="grid grid-cols-2 gap-2">
                     <LoadInfoTile label={u('postLoadModal.transportMode', 'Transport type')} value={load.transportMode || transportTypeLabel} />
                     <LoadInfoTile label={u('postLoadModal.deliveryProof', 'Delivery proof')} value={load.deliveryProof || '—'} />
@@ -1073,15 +1063,17 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                     <LoadInfoTile label={u('postLoadModal.loadingEquipment', 'Loading equipment')} value={loadingEquipmentLabel} />
                     <LoadInfoTile label={u('postLoadModal.packagingMethod', 'Packaging')} value={load.quantityMeasure || 'Not specified'} />
                   </div>
-                  <div className="mt-2 rounded-xl border border-slate-200 px-2.5 py-2 dark:border-slate-800"><p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{u('postLoadModal.contact', 'Contact')}</p><p className="mt-1 text-[13px] font-semibold text-slate-700 dark:text-slate-200">{contactLabel}</p></div>
-                  {(load.notes || load.externalComments) && <div className="mt-2 rounded-xl border border-slate-200 px-2.5 py-2 dark:border-slate-800"><p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{u('postLoadModal.notes', 'Notes')}</p><p className="mt-1 whitespace-pre-wrap text-[13px] text-slate-700 dark:text-slate-200">{load.externalComments || load.notes}</p></div>}
-                </div>
-                <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
-                  <p className="mb-2.5 text-[10px] font-black uppercase tracking-wider text-primary">
-                    {u('tracking.attachedDocuments', 'Attached documents')}
-                  </p>
+                  <LoadInfoTile label={u('postLoadModal.contact', 'Contact')} value={contactLabel} />
+                  {(load.notes || load.externalComments) && (
+                    <Card className="rounded-xl shadow-none" contentClassName="px-2.5 py-1.5">
+                      <p className={loadInfoLabelClass}>{u('postLoadModal.notes', 'Notes')}</p>
+                      <p className={cn('mt-0.5 whitespace-pre-wrap', loadInfoValueClass)}>{load.externalComments || load.notes}</p>
+                    </Card>
+                  )}
+                </LoadDetailCard>
+                <LoadDetailCard title={u('tracking.attachedDocuments', 'Attached documents')}>
                   <CustomsDocumentList loadId={load.id} documents={load.customsDocuments} lang={lang} />
-                </div>
+                </LoadDetailCard>
               </div>
             </div>
           </div>

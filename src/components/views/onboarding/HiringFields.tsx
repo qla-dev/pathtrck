@@ -1,5 +1,8 @@
+import { useId } from 'react';
+import { ui } from '../../../i18n';
 import type { Language } from '../../../types';
 import { WorkforceDateField } from '../workforce/WorkforceDateField';
+import { CountrySelect } from '../../location/CountrySelect';
 import { Label, SelectField, TextField } from '../../modals/AddWarehouseModal/fields';
 import type { Copy } from '../workforce/shared';
 import type { HireDraft, HireType, WizardStep } from './useOnboarding';
@@ -19,9 +22,9 @@ export function hiringFields(t: Copy, step: WizardStep, type: HireType): Field[]
       { id: 'other', label: t('other', 'Other') }, { id: 'undisclosed', label: t('undisclosed', 'Prefer not to say') },
     ] },
     { key: 'languages', label: t('languages', 'Spoken languages') },
-    { key: 'country', label: t('country', 'Country'), required: true },
-    { key: 'city', label: t('city', 'City'), required: true },
     { key: 'address', label: t('address', 'Address'), required: true },
+    { key: 'city', label: t('city', 'City'), required: true },
+    { key: 'country', label: t('country', 'Country'), type: 'country', required: true },
     { key: 'phone', label: t('phone', 'Phone'), type: 'tel' },
     { key: 'email', label: t('email', 'Personal email'), type: 'email' },
     { key: 'location', label: t('location', 'Business location'), required: true },
@@ -69,6 +72,7 @@ export function HiringFields({ fields, draft, set, lang, t }: {
   lang: Language;
   t: Copy;
 }) {
+  const countryId = useId();
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       {fields.map(({ key, label, type, required, options }) => {
@@ -83,6 +87,15 @@ export function HiringFields({ fields, draft, set, lang, t }: {
         );
         if (type === 'date') return <WorkforceDateField key={key} label={label} lang={lang}
           required={required} value={draft[key]} onChange={value => set(key, value)} />;
+        if (type === 'country') return (
+          <div key={key} className="min-w-0">
+            <label htmlFor={countryId}><Label required={required}>{label}</Label></label>
+            <CountrySelect id={countryId} value={draft[key]} onChange={value => set(key, value)}
+              placeholder={ui(lang, 'onboarding.selectCountry', 'Select country')}
+              searchPlaceholder={t('common.search', 'Search')}
+              noResults={t('common.noOptions', 'No options found')} />
+          </div>
+        );
         if (type === 'file') return (
           <label key={key} className="min-w-0">
             <Label>{label}</Label>

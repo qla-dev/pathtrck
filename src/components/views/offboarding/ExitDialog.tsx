@@ -2,7 +2,7 @@ import type { Language } from '../../../types';
 import { WorkforceDateField } from '../workforce/WorkforceDateField';
 import { useState } from 'react';
 import { UserMinus } from 'lucide-react';
-import { Label, SectionCard, SelectField, TextareaField } from '../../modals/AddWarehouseModal/fields';
+import { Label, SelectField, TextareaField } from '../../modals/AddWarehouseModal/fields';
 import { EmployeeField, WorkforceDialog } from '../workforce/components';
 import type { Copy, Employee } from '../workforce/shared';
 import { initialExit, type ExitDraft } from './useOffboarding';
@@ -35,28 +35,26 @@ export function ExitDialog({ employees, reasons, types, create, close, lang, t }
         else setError(result === 'duplicate' ? t('duplicate', 'This employee already has an active case.')
           : t('invalid', 'Choose an employee and a last working day on or after the notice date.'));
       }}>
-      <SectionCard subtitle="" title={t('caseDetails', 'Case details')} icon={UserMinus}>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <EmployeeField employees={employees} value={draft.employee} onChange={value => update('employee', value)} t={t} />
-          <div>
-            <Label required>{reasonLabel}</Label>
-            <SelectField aria-label={reasonLabel} value={draft.reason} onChange={event => update('reason', event.target.value)}>
-              {reasons.map(reason => <option key={reason.id} value={reason.id}>{reason.label}</option>)}
-            </SelectField>
-          </div>
-          <div>
-            <Label required>{typeLabel}</Label>
-            <SelectField aria-label={typeLabel} value={draft.type} onChange={event => update('type', event.target.value)}>
-              {types.map(type => <option key={type.id} value={type.id}>{type.label}</option>)}
-            </SelectField>
-          </div>
-          <WorkforceDateField label={t('noticeDate', 'Notice date')} lang={lang} mode="date" value={draft.noticeDate}  onChange={value => update('noticeDate', value)} />
-          <WorkforceDateField label={t('lastDay', 'Last working day')} lang={lang} mode="date" value={draft.lastDay} required min={draft.noticeDate} onChange={value => update('lastDay', value)} />
-          <label className="sm:col-span-2"><Label>{t('common.note', 'Note')}</Label>
-            <TextareaField value={draft.note} onChange={value => update('note', value)} />
-          </label>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <EmployeeField employees={employees} value={draft.employee} onChange={value => update('employee', value)} t={t} />
+        <div>
+          <Label required>{reasonLabel}</Label>
+          <SelectField aria-label={reasonLabel} value={draft.reason} onChange={event => update('reason', event.target.value)}>
+            {reasons.map(reason => <option key={reason.id} value={reason.id}>{reason.label}</option>)}
+          </SelectField>
         </div>
-      </SectionCard>
+        <div>
+          <Label required>{typeLabel}</Label>
+          <SelectField aria-label={typeLabel} value={draft.type} onChange={event => update('type', event.target.value)}>
+            {types.map(type => <option key={type.id} value={type.id}>{type.label}</option>)}
+          </SelectField>
+        </div>
+        <WorkforceDateField label={t('noticeDate', 'Notice date')} lang={lang} mode="date" value={draft.noticeDate}  onChange={value => update('noticeDate', value)} />
+        <WorkforceDateField label={t('lastDay', 'Last working day')} lang={lang} mode="date" value={draft.lastDay} required min={draft.noticeDate} onChange={value => update('lastDay', value)} />
+        <label className="sm:col-span-2"><Label>{t('common.note', 'Note')}</Label>
+          <TextareaField value={draft.note} onChange={value => update('note', value)} />
+        </label>
+      </div>
     </WorkforceDialog>
   );
 }

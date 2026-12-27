@@ -1,7 +1,7 @@
 import { HeaderButton } from '../ui/HeaderButton';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { useMemo, useState, type ReactNode } from 'react';
-import { ArrowDownToLine, Banknote, CheckCircle2, CircleDollarSign, Clock3, Eye, Loader2, Plus, Printer, ReceiptText, Search, ShieldCheck, TriangleAlert, Upload, WalletCards, X } from 'lucide-react';
+import { ArrowDownToLine, Banknote, CheckCircle2, CircleDollarSign, Clock3, Eye, Loader2, Plus, Printer, ReceiptText, Search, TriangleAlert, Upload, WalletCards, X } from 'lucide-react';
 
 import { Language } from '../../types';
 import { cn } from '../../lib/cn';
@@ -141,18 +141,18 @@ export const FinanceView = ({ lang, onOpenAccounting, embedded, displayCurrency 
   const openA4Invoice = async (loadId: number | string | null) => { if (!loadId || invoiceLoading) return; setInvoiceLoading(true); setActionError(''); try { await api.loadInvoice(loadId, 'a4-faktura'); setGeneratorOpen(false); } catch (error) { setActionError(error instanceof Error ? error.message : copy.failed); } finally { setInvoiceLoading(false); } };
   const showGenerator = () => { setInvoiceLoadId(selected?.loadId ? String(selected.loadId) : loadOptions[0]?.id || ''); setActionError(''); setGeneratorOpen(true); };
   const metrics = [
-    { label: copy.total, value: currencyTotals(activeInvoices), icon: ReceiptText, tone: 'text-sky-500 bg-sky-500/10' },
-    { label: copy.paid, value: currencyTotals(activeInvoices, i => i.paidAmount), icon: CheckCircle2, tone: 'text-emerald-500 bg-emerald-500/10' },
-    { label: copy.unpaid, value: currencyTotals(unpaidInvoices, i => i.remaining), icon: WalletCards, tone: 'text-rose-500 bg-rose-500/10' },
-    { label: copy.overdue, value: currencyTotals(overdueInvoices, i => i.remaining), icon: TriangleAlert, tone: 'text-amber-500 bg-amber-500/10' },
-    { label: copy.cashFlow, value: formatMoney(cashFlow, 'EUR', lang), icon: Banknote, tone: 'text-violet-500 bg-violet-500/10' },
-    { label: copy.uploaded, value: uploadedInvoiceCount, icon: Upload, tone: 'text-cyan-500 bg-cyan-500/10' },
+    { label: copy.total, value: currencyTotals(activeInvoices), icon: ReceiptText },
+    { label: copy.paid, value: currencyTotals(activeInvoices, i => i.paidAmount), icon: CheckCircle2 },
+    { label: copy.unpaid, value: currencyTotals(unpaidInvoices, i => i.remaining), icon: WalletCards },
+    { label: copy.overdue, value: currencyTotals(overdueInvoices, i => i.remaining), icon: TriangleAlert },
+    { label: copy.cashFlow, value: formatMoney(cashFlow, 'EUR', lang), icon: Banknote },
+    { label: copy.uploaded, value: uploadedInvoiceCount, icon: Upload },
   ];
 
   return <div className="space-y-3">
     {embedded
       ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">{metrics.map((metric) => <HeaderStatCard key={metric.label} {...metric} />)}</div>
-      : <PageHeader icon={CircleDollarSign} title={copy.title} subtitle={isElevatedAdmin ? copy.subtitle : `${displayName} · ${copy.subtitle}`} badge={<span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400"><ShieldCheck className="h-3.5 w-3.5" />{copy.access}</span>} actions={<>{onOpenAccounting && <HeaderButton variant="outline" onClick={onOpenAccounting}>{accountingText(lang, 'title')}</HeaderButton>}<HeaderButton variant="outline" onClick={() => { setActionError(''); setUploadOpen(true); }}><Upload />{copy.uploadInvoice}</HeaderButton><HeaderButton variant="outline" onClick={exportInvoices}><ArrowDownToLine />{copy.reports}</HeaderButton><HeaderButton onClick={showGenerator}><Plus />{copy.newInvoice}</HeaderButton></>} stats={metrics} />}
+      : <PageHeader icon={CircleDollarSign} title={copy.title} subtitle={isElevatedAdmin ? copy.subtitle : `${displayName} · ${copy.subtitle}`} actions={<>{onOpenAccounting && <HeaderButton variant="outline" onClick={onOpenAccounting}>{accountingText(lang, 'title')}</HeaderButton>}<HeaderButton variant="outline" onClick={() => { setActionError(''); setUploadOpen(true); }}><Upload />{copy.uploadInvoice}</HeaderButton><HeaderButton variant="outline" onClick={exportInvoices}><ArrowDownToLine />{copy.reports}</HeaderButton><HeaderButton onClick={showGenerator}><Plus />{copy.newInvoice}</HeaderButton></>} stats={metrics} />}
 
     <section className="grid min-w-0 gap-3 xl:grid-cols-12">
       <Card className="min-w-0 shadow-none xl:col-span-9" contentClassName="p-0">

@@ -30,7 +30,7 @@ export function IntakeDocuments({ state, company, order, orderDocuments = [], ..
   const { lang } = useOpsCopy();
   const c = useDocumentCopy();
   const [open, setOpen] = useState(false);
-  const { data, docs, orderId, documentRole, setDocumentRole, error, busy, setBusy, updateDocuments, load } = state;
+  const { data, docs, orderId, documentRole, setDocumentRole, error, busy, setBusy, updateDocuments } = state;
   const canUpload = data?.available && data.can_upload;
   const title = c('Dodaj dokument', 'Add document', 'Dokument hinzufügen');
   const type = c('Vrsta dokumenta', 'Document type', 'Dokumenttyp');
@@ -39,7 +39,7 @@ export function IntakeDocuments({ state, company, order, orderDocuments = [], ..
     <>
       <OrderDocumentsCard {...props} lang={lang} orderId={orderId}
         orderDocuments={[...orderDocuments, ...docs]} loading={!data && !error}
-        busy={busy} onRefresh={() => void load()} onUpload={canUpload ? () => setOpen(true) : undefined} />
+        busy={busy} onUpload={canUpload ? () => setOpen(true) : undefined} />
       {canUpload && open && (
         <Dialog icon={Upload} title={title} subtitle={formSubtitle(lang, 'attachFiles')} closeLabel={c('Zatvori', 'Close', 'Schließen')}
           size="sm" fullscreen={false} onClose={() => setOpen(false)} closeDisabled={busy}>

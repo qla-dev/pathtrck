@@ -8,7 +8,7 @@ import type { Language, Role } from '../../types';
 import { ApiError, api, type ApiEnvelope } from '../../services/api';
 import { showSuccess } from '../../lib/swal';
 import { cn } from '../../lib/cn';
-import { Button } from '../ui/Button';
+import { Button, CancelButton } from '../ui/Button';
 
 export type ReviewMode = 'company' | 'warehouse' | 'customer' | 'driver' | 'load';
 
@@ -247,7 +247,7 @@ export const ReviewComposer = ({
                 {error && <p className="text-sm font-semibold text-rose-600 dark:text-rose-400">{error}</p>}
               </div>
               <footer className="flex shrink-0 justify-end gap-2 border-t border-slate-200 px-5 py-4 dark:border-slate-800">
-                <Button type="button" variant="outline" disabled={submitting} onClick={() => setExpanded(false)}>{text.cancel}</Button>
+                <CancelButton disabled={submitting} onClick={() => setExpanded(false)}>{text.cancel}</CancelButton>
                 <Button type="button" disabled={submitting || rating < 1 || questions.some((question) => !criteria[question.key])} onClick={() => void submit(true)}>{submitting ? <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}{submitting ? (submittingLabel || actionCopy?.posting || text.posting) : (submitLabel || actionCopy?.post || text.post)}</Button>
               </footer>
             </motion.section>

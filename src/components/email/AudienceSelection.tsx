@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Building2, Send, Users, X } from 'lucide-react';
 
-import { Button } from '../ui/Button';
+import { Button, CancelButton } from '../ui/Button';
 
 export type AudienceOption = {
   id: string;
@@ -143,8 +143,8 @@ export const AudienceSelection = ({
               </section>
             </div>
 
-            <footer className="flex flex-col-reverse gap-3 border-t border-slate-100 px-6 py-4 dark:border-slate-800 sm:flex-row sm:justify-end">
-              <Button variant="outline" onClick={onClose} disabled={preparing}>Cancel</Button>
+            <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 px-6 py-4 dark:border-slate-800">
+              <CancelButton onClick={onClose} disabled={preparing}>Cancel</CancelButton>
               <Button onClick={onConfirm} disabled={preparing} className="gap-2">
                 <Send className="h-4 w-4" />
                 {preparing ? 'Preparing...' : 'Create campaign draft'}

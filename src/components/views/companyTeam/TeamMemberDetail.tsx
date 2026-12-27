@@ -5,7 +5,6 @@ import { cn } from '../../../lib/cn';
 import { formatDate } from '../../../lib/dates';
 import { accessLevel, FEATURE_LABELS, FEATURE_ORDER, type AccessLevel } from '../../../lib/permissions';
 import { LoadLocationFlag } from '../../load/LoadLocationFlag';
-import { Card } from '../../ui/Card';
 import { Dialog } from '../../ui/Dialog';
 import { StatusBadge } from '../../ui/StatusBadge';
 import { Tabs, type TabItem } from '../../ui/Tabs';
@@ -25,7 +24,7 @@ const LEVEL_CLASS: Record<AccessLevel, string> = {
 
 type Section = 'profile' | 'access' | RecordSection;
 export function TeamMemberDetail({ team, member, onClose }: { team: CompanyTeam; member: Member; onClose: () => void }) {
-  const { t, lang, user, active } = team;
+  const { t, lang, user, active, hrEnabled = true } = team;
   const [section, setSection] = useState<Section>('profile');
   const companyId = !active?.personal && active?.can_manage_team ? Number(active.id) || 0 : 0;
   const userId = member.userId ?? 0;
@@ -40,7 +39,7 @@ export function TeamMemberDetail({ team, member, onClose }: { team: CompanyTeam;
     { value: 'profile', label: t('profile') },
     { value: 'access', label: t('roleAccess') },
   ];
-  if (companyId && userId) {
+  if (hrEnabled && companyId && userId) {
     tabs.push(...recordTabs.map(({ value, fallback }) => ({
       value, label: workforceCopy(lang, value)('title', fallback),
     })));
@@ -86,23 +85,25 @@ export function TeamMemberDetail({ team, member, onClose }: { team: CompanyTeam;
       <StatusBadge tone={statusTone[member.status]}>{t(member.status)}</StatusBadge>
 
       <Tabs<Section> value={activeSection} onChange={setSection} label={t('memberDetails')} items={tabs} variant="pills" />
-      {activeSection === 'profile' && <Card title={t('profile')} className="shadow-none">
+      {activeSection === 'profile' && (
         <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
           {facts.map(fact => <div key={fact.label} className="min-w-0">
             <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{fact.label}</dt>
             <dd className="mt-0.5 truncate text-sm font-medium text-slate-700 dark:text-slate-200">{fact.value}</dd>
           </div>)}
         </dl>
-      </Card>}
+      )}
 
       {activeSection === 'access' && <>
-      <Card title={t('modules')} className="shadow-none" headerAction={
-        <div className="flex flex-wrap gap-2 text-xs font-semibold">
-          <StatusBadge tone="ok">{legend.full}</StatusBadge>
-          <StatusBadge tone="warn">{legend.view}</StatusBadge>
-          <StatusBadge tone="muted">{legend.none}</StatusBadge>
+      <section className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold">{t('modules')}</h3>
+          <div className="flex flex-wrap gap-2 text-xs font-semibold">
+            <StatusBadge tone="ok">{legend.full}</StatusBadge>
+            <StatusBadge tone="warn">{legend.view}</StatusBadge>
+            <StatusBadge tone="muted">{legend.none}</StatusBadge>
+          </div>
         </div>
-      }>
         <div className="grid gap-1 sm:grid-cols-2">
           {modules.map(module => {
             const Icon = LEVEL_ICON[module.level];
@@ -112,18 +113,18 @@ export function TeamMemberDetail({ team, member, onClose }: { team: CompanyTeam;
             </div>;
           })}
         </div>
-      </Card>
+      </section>
 
-      {responsibilities.length > 0 && <Card title={t('responsibilities')} className="shadow-none">
+      {responsibilities.length > 0 && <section className="space-y-2">
+        <h3 className="text-sm font-semibold">{t('responsibilities')}</h3>
         <ul className="grid gap-1.5">
           {responsibilities.map(item => <li key={item} className="flex items-start gap-2 text-xs font-medium text-slate-600 dark:text-slate-300"><CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-emerald-500" />{item}</li>)}
         </ul>
-      </Card>}
+      </section>}
       </>}
       {activeSection !== 'profile' && activeSection !== 'access' && (
         <TeamMemberRecords key={`${companyId}:${userId}:${activeSection}`} companyId={companyId} userId={userId}
-          section={activeSection} lang={lang} title={tabs.find(tab => tab.value === activeSection)?.label ?? ''}
-          empty={t('recordEmpty')} />
+          section={activeSection} lang={lang} empty={t('recordEmpty')} />
       )}
     </div>
   </Dialog>;

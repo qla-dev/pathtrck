@@ -1,4 +1,4 @@
-import { IconTile } from '../../ui/IconTile';
+import { PageHeader } from '../../ui/PageHeader';
 import { HeaderButton } from '../../ui/HeaderButton';
 import {useFormRecovery,restoreFormValue} from '../../../hooks/useFormRecovery';
 import { useEffect, useMemo, useState } from 'react';
@@ -142,18 +142,19 @@ export function PosTerminal({ acc, onClose }: { acc: Accounting; onClose: () => 
 
   return (
     <div className="fixed inset-0 z-[230] flex flex-col bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-2.5 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-center gap-3">
-          <IconTile className="size-9 rounded-xl bg-violet-500 text-white"><ReceiptText className="h-4 w-4" /></IconTile>
-          <div><p className="text-sm font-black leading-tight">{t('smartPos')} · {t('pos_new_sale')}</p><p className="text-[11px] text-slate-500">{context?.company?.name} · {t('pos_cashier')} #{context?.user_id}</p></div>
-        </div>
-        <div className="flex items-center gap-2">
-          <StatusBadge tone="muted" icon={Clock3}>{now.toLocaleString('bs-BA', { dateStyle: 'short', timeStyle: 'short' })}</StatusBadge>
-          {!can('pos') && <StatusBadge tone="muted">{t('pos_device_unavailable')}</StatusBadge>}
-          {device && <StatusBadge tone={device.online ? 'ok' : 'bad'}>{t('pos_device')}: {t(device.online ? 'pos_online' : device.installed === false ? 'pos_not_installed' : 'pos_offline')}</StatusBadge>}
-          <HeaderButton onClick={onClose} disabled={busy} aria-label={t('close')} iconOnly variant="secondary"><X className="h-4 w-4" /></HeaderButton>
-        </div>
-      </header>
+      <PageHeader
+        className="shrink-0 px-4 pt-2.5"
+        icon={ReceiptText}
+        title={`${t('smartPos')} · ${t('pos_new_sale')}`}
+        subtitle={[context?.company?.name, `${t('pos_cashier')} #${context?.user_id}`].filter(Boolean).join(' · ')}
+        actions={<HeaderButton onClick={onClose} disabled={busy} aria-label={t('close')} iconOnly variant="secondary"><X className="h-4 w-4" /></HeaderButton>}
+      />
+
+      <div className="flex flex-wrap items-center gap-2 px-4 py-2">
+        <StatusBadge tone="muted" icon={Clock3}>{now.toLocaleString('bs-BA', { dateStyle: 'short', timeStyle: 'short' })}</StatusBadge>
+        {!can('pos') && <StatusBadge tone="muted">{t('pos_device_unavailable')}</StatusBadge>}
+        {device && <StatusBadge tone={device.online ? 'ok' : 'bad'}>{t('pos_device')}: {t(device.online ? 'pos_online' : device.installed === false ? 'pos_not_installed' : 'pos_offline')}</StatusBadge>}
+      </div>
 
       <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_440px]">
         <section className="flex min-h-0 flex-col gap-3 p-4">

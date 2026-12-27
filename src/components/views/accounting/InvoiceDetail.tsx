@@ -12,7 +12,7 @@ import { type Accounting, FieldGrid, money, type Row, shortDate, statusTone, tod
 
 type Tab = 'items' | 'posting' | 'payments' | 'history';
 
-/** Detail page of one invoice: header with status and the actions its state allows, section tabs, and a summary card. */
+/** Detail page of one invoice: header with the actions its state allows, section tabs, and a summary card. */
 export function InvoiceDetail({ acc, invoice, onBack, onEdit, openForm }: { acc: Accounting; invoice: Row; onBack: () => void; onEdit: (invoice: Row) => void; openForm: (name: string, defaults?: Row) => void }) {
   const { t, can, busy, data, run, send, company } = acc;
   const [tab, setTab] = useState<Tab>('items');
@@ -55,7 +55,6 @@ export function InvoiceDetail({ acc, invoice, onBack, onEdit, openForm }: { acc:
           <p className="truncate text-lg font-black text-primary">{invoice.supplier_number || invoice.number}</p>
           <p className="truncate text-xs text-slate-500">{invoice.partner_name || '—'} · {t(invoice.direction)} · {shortDate(invoice.issued_at)}</p>
         </div>
-        <div className="flex flex-wrap gap-1">{statuses.map((s, i) => <StatusBadge key={i} tone={statusTone(s)}>{t(s)}</StatusBadge>)}</div>
       </div>
       <div className="flex flex-wrap gap-2">{actions}</div>
     </Card>
@@ -127,6 +126,7 @@ export function InvoiceDetail({ acc, invoice, onBack, onEdit, openForm }: { acc:
 
       <Card className="shadow-none xl:col-span-4" contentClassName="space-y-4 p-4"
         icon={FileText} title={<h3 className="font-black">{t('summary')}</h3>}>
+        <div className="flex flex-wrap gap-1">{statuses.map((s, i) => <StatusBadge key={i} tone={statusTone(s)}>{t(s)}</StatusBadge>)}</div>
         <dl className="space-y-2 text-xs">
           {[[t('net'), invoice.tax_unknown ? '—' : money(invoice.subtotal, invoice.currency)], [t('tax'), invoice.tax_unknown ? '?' : money(invoice.tax, invoice.currency)]].map(([label, value]) => <div key={label} className="flex justify-between gap-3"><dt className="text-slate-500">{label}</dt><dd className="font-bold">{value}</dd></div>)}
           <div className="flex justify-between gap-3 border-t border-slate-100 pt-2 text-sm dark:border-slate-800"><dt className="font-bold">{t('total')}</dt><dd className="font-black text-primary">{invoice.tax_unknown ? '—' : money(invoice.total, invoice.currency)}</dd></div>

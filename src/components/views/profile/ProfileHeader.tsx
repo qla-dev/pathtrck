@@ -22,13 +22,10 @@ export function ProfileHeader({ profile, lang, subscription }: Props) {
 
   const name = readOnly ? displayName : user.name;
   const avatar = readOnly ? imageUrl : user.avatar_url;
-  // On the user's own driver/company profile the mark reflects document verification;
-  // when not yet verified it becomes a LinkedIn-style "Verify now" pill that opens the modal.
   const canVerify = !readOnly && (detailKind === "driver" || companyMode);
-  const ownVerified = detailKind === "driver"
+  const verified = detailKind === "driver"
     ? Boolean((user.driver as { verified_at?: string | null } | null | undefined)?.verified_at)
     : Boolean(company?.verified_at);
-  const verified = canVerify ? ownVerified : (readOnly && companyMode ? company?.verified_at : user.email_verified_at);
   const memberSince = readOnly && companyMode ? company?.created_at : user.created_at;
   const place = companyMode ? [company?.city, company?.country_code || user.country_code].filter(Boolean).join(", ") : location;
   const countryCode = getCountryCode(place);
@@ -78,20 +75,18 @@ export function ProfileHeader({ profile, lang, subscription }: Props) {
       )}
       title={<span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="min-w-0">{name}</span>
-        {verified ? (
-          canVerify ? (
-            <button type="button" onClick={() => setVerificationOpen(true)} aria-label={detailText.verified} title={detailText.verified}
-              className="shrink-0 cursor-pointer rounded-full transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-              <BadgeCheck size={19} className="fill-primary text-white dark:text-slate-900" />
-            </button>
-          ) : <BadgeCheck size={19} aria-label={detailText.verified} className="shrink-0 fill-primary text-white dark:text-slate-900" />
-        ) : canVerify && (
+        {canVerify && (verified ? (
+          <button type="button" onClick={() => setVerificationOpen(true)} aria-label={detailText.verified} title={detailText.verified}
+            className="shrink-0 cursor-pointer rounded-full transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            <BadgeCheck size={19} className="fill-primary text-white dark:text-slate-900" />
+          </button>
+        ) : (
           <button type="button" onClick={() => setVerificationOpen(true)} title={detailText.verifyNow}
             className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-bold text-sky-700 transition-colors hover:bg-sky-100 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-300">
             <BadgeCheck size={14} className="shrink-0 fill-sky-500 text-white dark:text-slate-900" />
             {detailText.verifyNow}
           </button>
-        )}
+        ))}
       </span>}
       subtitle={<>
         {place && (

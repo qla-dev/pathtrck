@@ -120,7 +120,6 @@ function OpsContent({lang,onOpenShipment,onOpenCrm}:OpsViewProps) {
      title={t('Transportne operacije')}
      subtitle={[members.find(m => Number(m.id) === Number(context?.user_id))?.name, displayName, department !== 'all' ? t(transportModes[department] || department) : null].filter(Boolean).join(' · ')}
      actions={<>
-       <HeaderButton variant="outline" disabled={busy || !company} onClick={() => void run(async () => {})}>{t('Osvježi')}</HeaderButton>
        {allowed && <HeaderButton onClick={() => setOpsCreating(true)}><Plus />{t('Novi nalog / upit')}</HeaderButton>}
        {allowed && <HeaderButton variant="outline" onClick={() => { setError(''); intake.start(); }}>{t('Eksterni nalog')}</HeaderButton>}
      </>}
@@ -139,7 +138,7 @@ function OpsContent({lang,onOpenShipment,onOpenCrm}:OpsViewProps) {
  {!loading && allowed && <>
  {(tab==='orders'||tab==='today')&&<OpsLanding key={company} orders={data?.orders||[]} queue={queue} user={Number(context?.user_id)} members={members}
    filters={{origin,kind,department}} onFilters={filters=>{setOrigin(filters.origin);setKind(filters.kind);if(filters.department!==department){setDepartmentChosen(true);setDepartment(filters.department);}}}
-   onOpen={(id,section)=>void open(id,section).catch(fail)} daily={tab==='today'} onDaily={()=>setTab('today')} onRefresh={()=>setQueueRefresh(value=>value+1)}/>}
+   onOpen={(id,section)=>void open(id,section).catch(fail)} daily={tab==='today'} onDaily={()=>setTab('today')}/>}
  {tab==='overview'&&<OperationsOverview key={company} rows={overview.rows} error={overview.error} loading={overview.loading} members={members} onOpen={id=>void open(id,'operations').catch(fail)}/>}</>}
  <CustomerTransportOrders visible={portalVisible} onOpenShipment={onOpenShipment}/>
  {opsCreating&&<PostLoadModal isOpen lang={lang} opsCompanyId={company} onClose={()=>setOpsCreating(false)} onSaved={()=>{void load().catch(fail);}}/>}
@@ -196,7 +195,7 @@ function CustomerTransportOrders({visible,onOpenShipment}:{visible:boolean;onOpe
  return <section className="space-y-2">
    {error&&<Notice tone="bad">{error}</Notice>}
  {selected && <Card title={`${selected.reference} \u00b7 ${selected.title}`} headerAction={<Button size="sm" variant="outline" onClick={() => { ++portalRequest.current; setSelected(null); setDetail(null); }}>{t('Zatvori')}</Button>} contentClassName="space-y-4">{detail ? <>
- {detail.supplier?<>{detail.timeline&&<ShipmentOperationsTab workspace={{id:0}} timeline={detail.timeline} summaryOnly lang={lang} onRefresh={async()=>setDetail((await api.transportOrders.get(selected.id)).data)} onUpdated={()=>{}}/>}<SupplyChainAccess order={Number(selected.id)}/></>:<>
+ {detail.supplier?<>{detail.timeline&&<ShipmentOperationsTab workspace={{id:0}} timeline={detail.timeline} summaryOnly lang={lang} onUpdated={()=>{}}/>}<SupplyChainAccess order={Number(selected.id)}/></>:<>
  <Tabs<string> value={section} onChange={setSection} label={t('Transportni nalog')} items={[
    { value: 'overview', label: t('Status pošiljke') },
    { value: 'documents', label: t('Dokumenti') },
@@ -204,7 +203,7 @@ function CustomerTransportOrders({visible,onOpenShipment}:{visible:boolean;onOpe
    ...(detail.workspace?.conversation_id ? [{ value: 'messages', label: c('Poruke','Messages') }] : []),
    ...(selected.id ? [{ value: 'participants', label: t('Učesnici') }] : []),
  ]} />
- {section==='overview'&&<>{detail.timeline&&<ShipmentOperationsTab workspace={{id:selected.workspace_id||0}} timeline={detail.timeline} onRefresh={async()=>{const next=selected.id?(await api.transportOrders.get(selected.id)).data:{timeline:(await api.shipmentWorkspaces.opsToday(Number(selected.workspace_id))).data};setDetail(current=>current?{...current,...next}:current);}} summaryOnly lang={lang} onUpdated={()=>{}}/>}<Button size="sm" onClick={()=>setSection('documents')}>{c('Otvori dokumente i radnje','Open documents and actions')}</Button></>}
+ {section==='overview'&&<>{detail.timeline&&<ShipmentOperationsTab workspace={{id:selected.workspace_id||0}} timeline={detail.timeline} summaryOnly lang={lang} onUpdated={()=>{}}/>}<Button size="sm" onClick={()=>setSection('documents')}>{c('Otvori dokumente i radnje','Open documents and actions')}</Button></>}
  {section==='documents'&&(selected.id?<CargoReviewPanel portalOrder={Number(selected.id)} documentIntake lang={lang} initialDocumentRole={selected.missing_customer_documents?.[0]} onChange={()=>void load().catch(e=>setError(e.message))}/>:<DocumentUploadCard lang={lang} attachTo={String(selected.load_id)} onUploaded={async()=>{}}/>)}
  {section==='operations'&&detail.workspace&&<ShipmentOperationsTab workspace={detail.workspace} lang={lang} readOnly={selected.access!=='assigned'} onOpenDocuments={()=>setSection('documents')} onUpdated={workspace=>setDetail({...detail,workspace})}/>}
  {section==='participants'&&selected.id&&<SupplyChainAccess order={Number(selected.id)}/>}

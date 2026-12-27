@@ -1,9 +1,9 @@
 import type { Language } from '../../../types';
 import { useState } from 'react';
 import { ClipboardList, FileText, Landmark, Truck, UserRound } from 'lucide-react';
-import { SectionCard } from '../../modals/AddWarehouseModal/fields';
-import { Button } from '../../ui/Button';
+import { Button, CancelButton } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
+import { Notice } from '../../ui/Notice';
 import { HiringFields, hiringFields } from './HiringFields';
 import { emptyHire, validate, wizardSteps, type HireDraft, type HireType } from './useOnboarding';
 import type { Copy } from '../workforce/shared';
@@ -52,7 +52,7 @@ export function HiringWizard({ close, create, lang, t }: {
       subtitle={type ? `${current.label} · ${index + 1} / ${wizardSteps.length}` : undefined}
       icon={UserRound} onClose={close} closeDisabled={submitting} closeLabel={t('common.close', 'Close')} fullscreen={false} size={type ? 'lg' : 'sm'}
       footer={<>
-        <Button type="button" variant="secondary" disabled={submitting} onClick={close}>{t('common.cancel', 'Cancel')}</Button>
+        <CancelButton variant="secondary" disabled={submitting} onClick={close}>{t('common.cancel', 'Cancel')}</CancelButton>
         {type && <Button type="button" variant="outline" disabled={submitting} onClick={() => {
           setError('');
           if (index > 0) setIndex(index - 1);
@@ -78,12 +78,10 @@ export function HiringWizard({ close, create, lang, t }: {
           }
           else setIndex(index + 1);
         }}>
-          {error && <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
+          {error && <Notice static tone="bad">{error}</Notice>}
           {step === 'documents' && <p className="text-sm text-slate-600 dark:text-slate-400">{t('documentNotice', 'Document names are recorded. Files remain on your device.')}</p>}
-          <SectionCard subtitle="" title={current.label} icon={current.icon}>
-            <HiringFields fields={hiringFields(t, step, type)} draft={draft} lang={lang}
-              set={(key, value) => setDraft(currentDraft => ({ ...currentDraft, [key]: value }))} t={t} />
-          </SectionCard>
+          <HiringFields fields={hiringFields(t, step, type)} draft={draft} lang={lang}
+            set={(key, value) => setDraft(currentDraft => ({ ...currentDraft, [key]: value }))} t={t} />
         </form>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">

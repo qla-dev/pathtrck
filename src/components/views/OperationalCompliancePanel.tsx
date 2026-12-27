@@ -10,7 +10,7 @@ import { OrderDocumentPicker } from './OrderDocumentPicker';
 import { useOpsCopy } from './opsCopy';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../services/api';
-import { Button } from '../ui/Button';
+import { Button, CancelButton } from '../ui/Button';
 import { Notice } from '../ui/Notice';
 import { InlineLoading } from '../ui/InlineDataState';
 
@@ -78,7 +78,10 @@ export function OperationalCompliancePanel({ company, order, members = [], readO
       <OrderDocumentPicker onBusy={setBusy} company={company} order={order} documents={data.documents} value={item.document_ids||[]} onChange={ids=>setItem({...item,document_ids:ids})} onDocuments={docs=>setData({...data,documents:docs})} disabled={busy}/>
       <label className="grid gap-1">{t("Dokaz / napomena")}<textarea className={field} value={item.action_value || ''} onChange={e => setItem({ ...item, action_value: e.target.value })} /></label>
       <label className="grid gap-1">{t("Razlog blokade ili izuzetka")}<textarea className={field} value={item.exception_reason || ''} onChange={e => setItem({ ...item, exception_reason: e.target.value })} /></label>
-      <div className="flex items-start justify-end gap-2 sm:col-span-2"><Button size="sm" disabled={busy} type="submit">{t("Sačuvaj")}</Button><Button type="button" size="sm" variant="ghost" onClick={() => setItem(null)}>{t("Odustani")}</Button></div>
+      <div className="flex items-center justify-end gap-2 sm:col-span-2">
+        <CancelButton size="sm" variant="ghost" onClick={() => setItem(null)}>{t('Odustani')}</CancelButton>
+        <Button size="sm" disabled={busy} type="submit">{t('Sačuvaj')}</Button>
+      </div>
     </form></Dialog>}
     <details className="rounded-xl border border-slate-200 p-3 dark:border-slate-700" open={!!context.inspection_required||data.inspections.length>0}><summary className="cursor-pointer font-semibold">{t('Inspekcije i posebne kontrole')}</summary><div className="mt-3 space-y-3">
     <div className="flex items-center justify-between"><h3 className="font-bold">{t("BIMS — inspekcijski predmeti")}</h3>{!readOnly && checklist.can_manage && <Button type="button" size="sm" disabled={busy} onClick={() => setInspection({ revision: 0, local_key: crypto.randomUUID(), control_type: 'health', status: 'draft', document_ids: [], item_outcomes: [] })}>{t("Novi predmet")}</Button>}</div>
@@ -93,7 +96,10 @@ export function OperationalCompliancePanel({ company, order, members = [], readO
       <OrderDocumentPicker onBusy={setBusy} company={company} order={order} documents={data.documents} value={inspection.document_ids||[]} onChange={ids=>setInspection({...inspection,document_ids:ids})} onDocuments={docs=>setData({...data,documents:docs})} disabled={busy}/>
       <label className="grid gap-1 sm:col-span-2">{t("Napomena")}<textarea className={field} value={inspection.note || ''} onChange={e => setInspection({ ...inspection, note: e.target.value })} /></label>
       {inspection.status === 'partial' && <div className="space-y-2 sm:col-span-2"><p>{t("Ishodi po stavkama")}</p>{inspection.item_outcomes.map((x: Row, i: number) => <div className="flex gap-2" key={i}><input className={field} placeholder={t("Oznaka stavke")} value={x.item} onChange={e => setInspection({ ...inspection, item_outcomes: inspection.item_outcomes.map((o: Row, n: number) => n === i ? { ...o, item: e.target.value } : o) })} /><select className={field} value={x.outcome} onChange={e => setInspection({ ...inspection, item_outcomes: inspection.item_outcomes.map((o: Row, n: number) => n === i ? { ...o, outcome: e.target.value } : o) })}>{['pending','approved','rejected'].map(s => <option key={s}>{s}</option>)}</select></div>)}<Button type="button" size="sm" variant="outline" onClick={() => setInspection({ ...inspection, item_outcomes: [...inspection.item_outcomes, { item: '', outcome: 'pending' }] })}>{t("Dodaj stavku")}</Button></div>}
-      <div className="flex gap-2"><Button type="submit" size="sm" disabled={busy}>{t("Sačuvaj predmet")}</Button><Button type="button" size="sm" variant="ghost" onClick={() => setInspection(null)}>{t("Odustani")}</Button></div>
+      <div className="flex items-center justify-end gap-2 sm:col-span-2">
+        <CancelButton size="sm" variant="ghost" onClick={() => setInspection(null)}>{t('Odustani')}</CancelButton>
+        <Button type="submit" size="sm" disabled={busy}>{t('Sačuvaj predmet')}</Button>
+      </div>
     </form>}
     </div></details>
     <details className="rounded-xl border border-slate-200 p-3 dark:border-slate-700"><summary className="cursor-pointer font-semibold">{t('Ostali dokumenti naloga')}</summary><OrderDocumentPicker onBusy={setBusy} company={company} order={order} documents={data.documents} selectable={false} value={[]} onChange={()=>{}} onDocuments={docs=>setData({...data,documents:docs})} disabled={readOnly||busy}/></details>

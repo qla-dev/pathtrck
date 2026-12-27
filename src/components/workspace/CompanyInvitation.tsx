@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { Building2, Check, Copy, KeyRound, Loader2 } from 'lucide-react';
-import { Button } from '../ui/Button';
+import { Button, CancelButton } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
 import { Notice } from '../ui/Notice';
 import { Label, TextField } from '../modals/AddWarehouseModal/fields';
@@ -40,7 +40,7 @@ export function JoinCompanyDialog({ onClose }: { onClose: () => void }) {
       subtitle={<span className="break-all">{user?.email}</span>}
       closeLabel={workspaceText(lang, 'close')} closeDisabled={busy} onClose={onClose}
       footer={<>
-        <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{workspaceText(lang, 'cancel')}</Button>
+        <CancelButton disabled={busy} onClick={onClose}>{workspaceText(lang, 'cancel')}</CancelButton>
         <Button type="submit" form={formId} disabled={!canSubmit} className="gap-2">
           {busy && <Loader2 className="size-4 animate-spin" />}{workspaceText(lang, 'confirm')}
         </Button>

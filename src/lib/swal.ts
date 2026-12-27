@@ -20,6 +20,7 @@ export const confirmAction = async ({ title, text, html, confirmText, cancelText
     confirmButtonText: confirmText,
     cancelButtonText: cancelText,
     reverseButtons: true,
+    customClass: { actions: 'w-full! px-3!', cancelButton: 'mr-auto!' },
     focusCancel: true,
     confirmButtonColor: '#00aee8',
   });

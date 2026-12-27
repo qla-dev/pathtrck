@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Calculator, Download, Euro, UsersRound } from 'lucide-react';
 import type { Language } from '../../../types';
 import { Button } from '../../ui/Button';
+import { HeaderButton } from '../../ui/HeaderButton';
 import { Card } from '../../ui/Card';
 import { Notice } from '../../ui/Notice';
 import { HeaderStatCard } from '../../ui/PageHeader';
@@ -66,16 +67,15 @@ export function PayrollDetail({ run, employees, preview, busy, lang, t, close, a
     <div className="space-y-3">
       {error && <Notice tone="bad">{t('common.saveError', 'Unable to save changes.')}</Notice>}
       <DetailActions title={formatMonth(lang, run.period)} icon={Calculator}
-        badge={<StatusBadge tone={statusTone[run.status]}>{status[run.status]}</StatusBadge>}
         actions={<>
-          <Button size="sm" variant="outline" onClick={close}>{t('backToRuns', 'Back to runs')}</Button>
+          <HeaderButton variant="outline" onClick={close}>{t('backToRuns', 'Back to runs')}</HeaderButton>
           {run.status === 'draft' ? <>
-            <Button size="sm" variant="outline" disabled={busy || !available.length} onClick={() => setEdit(null)}>{t('addEmployeeAmounts', 'Add employee amounts')}</Button>
-            <Button size="sm" disabled={busy || !run.employees.length} onClick={() => void act(execute)}>{t('execute', 'Calculate payroll')}</Button>
+            <HeaderButton variant="outline" disabled={busy || !available.length} onClick={() => setEdit(null)}>{t('addEmployeeAmounts', 'Add employee amounts')}</HeaderButton>
+            <HeaderButton disabled={busy || !run.employees.length} onClick={() => void act(execute)}>{t('execute', 'Calculate payroll')}</HeaderButton>
           </> : (
-            <Button size="sm" disabled={busy || !rows.length} className="gap-1.5" onClick={exportRun}><Download size={14} />{t('export', 'Export LohnArt CSV')}</Button>
+            <HeaderButton disabled={busy || !rows.length} onClick={exportRun}><Download />{t('export', 'Export LohnArt CSV')}</HeaderButton>
           )}
-          {run.status === 'exported' && <Button size="sm" disabled={busy} onClick={() => void act(() => advance(run.id, 'paid'))}>{t('markPaid', 'Mark as paid')}</Button>}
+          {run.status === 'exported' && <HeaderButton disabled={busy} onClick={() => void act(() => advance(run.id, 'paid'))}>{t('markPaid', 'Mark as paid')}</HeaderButton>}
         </>} />
       <div className="grid gap-3 xl:grid-cols-12">
         <Card className="min-w-0 shadow-none xl:col-span-8" contentClassName="p-0"
@@ -104,6 +104,7 @@ export function PayrollDetail({ run, employees, preview, busy, lang, t, close, a
         </Card>
         <Card className="shadow-none xl:col-span-4" title={t('summary', 'Run summary')} icon={UsersRound}>
           <div className="grid gap-2">
+            <div><StatusBadge tone={statusTone[run.status]}>{status[run.status]}</StatusBadge></div>
             <HeaderStatCard label={t('gross', 'Gross pay')} value={money(lang, amounts.gross)} icon={Euro} />
             <HeaderStatCard label={t('deductions', 'Deductions')} value={money(lang, amounts.deductions)} icon={Euro} />
             <HeaderStatCard label={t('net', 'Net pay')} value={money(lang, amounts.net)} icon={Euro} />

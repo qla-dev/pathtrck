@@ -64,10 +64,10 @@ export function CrmView({ lang, onSendToTracking,initialDocumentId,initialCompan
     const converted = ['order', 'in_delivery', 'delivered', 'invoiced'].reduce((s, k) => s + (counts[k] ?? 0), 0);
     const due = (data?.follow_ups ?? []).filter((f: Row) => String(f.due_on) <= today()).length;
     return [
-      { label: t('crm_open'), value: open, icon: Target, tone: 'bg-sky-500/10 text-sky-500' },
-      { label: t('crm_converted'), value: converted, icon: Trophy, tone: 'bg-emerald-500/10 text-emerald-500' },
-      { label: t('stage_in_delivery'), value: counts.in_delivery ?? 0, icon: TrendingUp, tone: 'bg-amber-500/10 text-amber-500' },
-      { label: t('crm_due'), value: due, icon: BellRing, tone: 'bg-rose-500/10 text-rose-500' },
+      { label: t('crm_open'), value: open, icon: Target },
+      { label: t('crm_converted'), value: converted, icon: Trophy },
+      { label: t('stage_in_delivery'), value: counts.in_delivery ?? 0, icon: TrendingUp },
+      { label: t('crm_due'), value: due, icon: BellRing },
     ];
   }, [counts, data?.follow_ups, t]);
 
@@ -88,7 +88,7 @@ export function CrmView({ lang, onSendToTracking,initialDocumentId,initialCompan
   </>;
 
   return <div className="space-y-3">
-    <PageHeader icon={Handshake} tone="primary" title={t('crm')} subtitle={displayName ? `${displayName} · ${t('crmSubtitle')}` : t('crmSubtitle')}
+    <PageHeader icon={Handshake} title={t('crm')} subtitle={displayName ? `${displayName} · ${t('crmSubtitle')}` : t('crmSubtitle')}
       actions={actions} filters={['pipeline', 'crm_documents', 'crm_report', 'crm_follow_ups'].map(k => ({ id: k, label: t(k) }))} activeFilter={tab} onFilterChange={id => setTab(String(id))}
       stats={allowed && data ? stats : undefined} />
     {(error || acc.error) && <Notice tone="bad">{error || acc.error}</Notice>}

@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { ClipboardList, Loader2, Save } from 'lucide-react';
-import { Button } from '../../ui/Button';
+import { Button, CancelButton } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { Notice } from '../../ui/Notice';
 import { OrderCargo } from './OrderCargo';
@@ -37,9 +37,9 @@ export function OrderIntakeDialog({ form, onCreated }: { form: OrderIntake; onCr
               {error}
             </Notice>
           )}
-          <Button type="button" variant="outline" disabled={locked} onClick={close} className="mr-auto text-xs sm:text-sm">
+          <CancelButton disabled={locked} onClick={close} className="text-xs sm:text-sm">
             {label('Odustani', 'Abbrechen')}
-          </Button>
+          </CancelButton>
           <Button type="submit" form={formId} disabled={locked || !canSubmit} className="order-3 gap-2 text-xs sm:text-sm">
             {locked ? <Loader2 className="size-4 shrink-0 animate-spin" /> : <Save className="size-4 shrink-0" />}
             {action}

@@ -1,8 +1,8 @@
 import type { Language } from '../../../types';
 import { WorkforceDateField } from '../workforce/WorkforceDateField';
 import { useState } from 'react';
-import { CalendarDays, Settings2 } from 'lucide-react';
-import { Label, SectionCard, SelectField, TextareaField, TextField } from '../../modals/AddWarehouseModal/fields';
+import { Settings2 } from 'lucide-react';
+import { Label, SelectField, TextareaField, TextField } from '../../modals/AddWarehouseModal/fields';
 import { EmployeeField, WorkforceDialog } from '../workforce/components';
 import type { Copy, Employee } from '../workforce/shared';
 import { initialRequest, type LeaveDraft, type LeaveType } from './useAbsences';
@@ -33,22 +33,20 @@ export function LeaveRequestDialog({ employees, types, nameOf, save, close, lang
           ? t('overlap', 'The employee already has a request covering these dates.')
           : t('invalidRequest', 'Choose an employee and leave type, and enter a range that includes a working day.'));
       }}>
-      <SectionCard subtitle="" icon={CalendarDays} title={t('requestDetails', 'Request details')}>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <EmployeeField employees={employees} value={draft.employee} onChange={value => update('employee', value)} t={t} />
-          <div>
-            <Label required>{typeLabel}</Label>
-            <SelectField aria-label={typeLabel} value={draft.type} onChange={event => update('type', event.target.value)}>
-              {types.map(type => <option key={type.id} value={type.id}>{nameOf(type)}</option>)}
-            </SelectField>
-          </div>
-          <WorkforceDateField label={t('common.startDate', 'Start date')} lang={lang} mode="date" value={draft.start} required onChange={value => update('start', value)} />
-          <WorkforceDateField label={t('common.endDate', 'End date')} lang={lang} mode="date" value={draft.end} required min={draft.start} onChange={value => update('end', value)} />
-          <label className="sm:col-span-2"><Label>{t('common.note', 'Note')}</Label>
-            <TextareaField value={draft.note} onChange={value => update('note', value)} />
-          </label>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <EmployeeField employees={employees} value={draft.employee} onChange={value => update('employee', value)} t={t} />
+        <div>
+          <Label required>{typeLabel}</Label>
+          <SelectField aria-label={typeLabel} value={draft.type} onChange={event => update('type', event.target.value)}>
+            {types.map(type => <option key={type.id} value={type.id}>{nameOf(type)}</option>)}
+          </SelectField>
         </div>
-      </SectionCard>
+        <WorkforceDateField label={t('common.startDate', 'Start date')} lang={lang} mode="date" value={draft.start} required onChange={value => update('start', value)} />
+        <WorkforceDateField label={t('common.endDate', 'End date')} lang={lang} mode="date" value={draft.end} required min={draft.start} onChange={value => update('end', value)} />
+        <label className="sm:col-span-2"><Label>{t('common.note', 'Note')}</Label>
+          <TextareaField value={draft.note} onChange={value => update('note', value)} />
+        </label>
+      </div>
     </WorkforceDialog>
   );
 }
@@ -72,17 +70,15 @@ export function LeaveTypeDialog({ type, nameOf, save, close, t }: {
         if (ok) close();
         else setError(t('common.saveError', 'Unable to save changes.'));
       }}>
-      <SectionCard subtitle="" icon={Settings2} title={t('typeSettings', 'Leave type settings')}>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label><Label required>{t('common.name', 'Name')}</Label>
-            <TextField required maxLength={80} value={name} onChange={event => setName(event.target.value)} />
-          </label>
-          <label><Label>{t('allowanceOptional', 'Annual allowance (blank = unlimited)')}</Label>
-            <TextField type="number" min={0} max={366} step={1} value={allowance}
-              onChange={event => setAllowance(event.target.value)} />
-          </label>
-        </div>
-      </SectionCard>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label><Label required>{t('common.name', 'Name')}</Label>
+          <TextField required maxLength={80} value={name} onChange={event => setName(event.target.value)} />
+        </label>
+        <label><Label>{t('allowanceOptional', 'Annual allowance (blank = unlimited)')}</Label>
+          <TextField type="number" min={0} max={366} step={1} value={allowance}
+            onChange={event => setAllowance(event.target.value)} />
+        </label>
+      </div>
     </WorkforceDialog>
   );
 }

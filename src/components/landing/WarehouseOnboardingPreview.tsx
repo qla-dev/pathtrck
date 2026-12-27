@@ -81,10 +81,10 @@ export const WarehouseOnboardingPreview = ({ lang, className }: { lang: Language
 
   const stats = useMemo(
     () => [
-      { label: u('warehouseStatus.capacity', 'Capacity'), value: CAPACITY_PALLETS.toLocaleString(), icon: Gauge, tone: 'bg-sky-500/10 text-sky-500' },
-      { label: u('warehouseStatus.occupied', 'Occupied'), value: occupied.toLocaleString(), icon: Boxes, tone: 'bg-orange-500/10 text-orange-500' },
-      { label: u('warehouseStatus.available', 'Available'), value: (CAPACITY_PALLETS - occupied).toLocaleString(), icon: Package, tone: 'bg-emerald-500/10 text-emerald-500' },
-      { label: u('warehouseView.occupancy', 'Occupancy'), value: `${percent}%`, icon: WarehouseIcon, tone: 'bg-violet-500/10 text-violet-500' },
+      { label: u('warehouseStatus.capacity', 'Capacity'), value: CAPACITY_PALLETS.toLocaleString(), icon: Gauge },
+      { label: u('warehouseStatus.occupied', 'Occupied'), value: occupied.toLocaleString(), icon: Boxes },
+      { label: u('warehouseStatus.available', 'Available'), value: (CAPACITY_PALLETS - occupied).toLocaleString(), icon: Package },
+      { label: u('warehouseView.occupancy', 'Occupancy'), value: `${percent}%`, icon: WarehouseIcon },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [occupied, percent, lang]
@@ -109,7 +109,7 @@ export const WarehouseOnboardingPreview = ({ lang, className }: { lang: Language
       >
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {stats.map((stat) => (
-            <HeaderStatCard key={stat.label} label={stat.label} value={stat.value} icon={stat.icon} tone={stat.tone} />
+            <HeaderStatCard key={stat.label} label={stat.label} value={stat.value} icon={stat.icon} />
           ))}
         </div>
 

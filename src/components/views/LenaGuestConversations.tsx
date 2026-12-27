@@ -9,7 +9,6 @@ export function LenaGuestConversations({ lang }: { lang: Language }) {
   const [selected, setSelected] = useState<number | null>(null);
   const [detail, setDetail] = useState<Record<string, unknown> | null>(null);
   const [page, setPage] = useState(1);
-  const [version, setVersion] = useState(0);
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
@@ -18,7 +17,7 @@ export function LenaGuestConversations({ lang }: { lang: Language }) {
     void api.lenaGuest.conversations(page).then(result => { if (active) setRows(result.data); })
       .catch(() => { if (active) setError(true); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [page, version]);
+  }, [page]);
   useEffect(() => {
     setDetail(null);
     if (!selected) return;
@@ -26,10 +25,10 @@ export function LenaGuestConversations({ lang }: { lang: Language }) {
     void api.lenaGuest.conversation(selected).then(result => { if (active) setDetail(result.data); })
       .catch(() => { if (active) setError(true); });
     return () => { active = false; };
-  }, [selected, version]);
+  }, [selected]);
   const messages = (detail?.messages ?? []) as Array<{ id: number; body: string; sent_at: string; sender?: { username?: string } }>;
   return <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-    <div className="mb-4 flex items-center justify-between gap-3"><h2 className="font-bold">{t.saved}</h2><button onClick={() => setVersion(v => v + 1)} className="text-sm font-semibold text-primary">{t.refresh}</button></div>
+    <h2 className="mb-4 font-bold">{t.saved}</h2>
     {error && <p role="alert" className="mb-3 text-sm text-rose-500">{t.failed}</p>}
     {loading ? <p role="status">…</p> : rows.length === 0 ? <p className="text-sm text-slate-500">{t.noCalls}</p> : <div className="divide-y divide-slate-100 dark:divide-slate-800">{rows.map(row => <button key={String(row.id)} onClick={() => setSelected(Number(row.id))} className="flex w-full flex-wrap items-center justify-between gap-2 py-3 text-left text-sm hover:text-primary"><span className="font-semibold">#{String(row.id)} · {String(row.subject)}</span><span className="text-xs text-slate-500">{new Date(String(row.created_at)).toLocaleString(lang)} · {String(row.messages_count)}</span></button>)}</div>}
     <div className="mt-3 flex justify-end gap-4 text-xs"><button disabled={page === 1 || loading} onClick={() => setPage(p => p - 1)} className="disabled:opacity-30">{t.previous}</button><span>{page}</span><button disabled={rows.length < 20 || loading} onClick={() => setPage(p => p + 1)} className="disabled:opacity-30">{t.next}</button></div>

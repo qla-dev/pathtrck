@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Calculator, Euro, FileSpreadsheet, Plus } from 'lucide-react';
 import { WorkforceDateField } from '../workforce/WorkforceDateField';
-import { SectionCard } from '../../modals/AddWarehouseModal/fields';
 import { Button } from '../../ui/Button';
+import { HeaderButton } from '../../ui/HeaderButton';
 import { Card } from '../../ui/Card';
 import { StatusBadge } from '../../ui/StatusBadge';
 import { PageHeader } from '../../ui/PageHeader';
@@ -37,9 +37,9 @@ function PayrollScreen({ lang, employees = [], companyId, preview = false }: Peo
 
   return (
     <div className="min-w-0 space-y-3">
-      <PageHeader icon={Euro} tone="emerald" title={t('title', 'Payroll')}
+      <PageHeader icon={Euro} title={t('title', 'Payroll')}
         subtitle={t('subtitle', 'Payroll runs and per-employee wage breakdowns')}
-        actions={<Button className="gap-1.5" disabled={!ready} onClick={() => { setError(''); setDialog(true); }}><Plus size={15} />{execute}</Button>}
+        actions={<HeaderButton disabled={!ready} onClick={() => { setError(''); setDialog(true); }}><Plus />{execute}</HeaderButton>}
         stats={[
           { label: t('openRuns', 'Open runs'), value: openRuns.length, icon: Calculator },
           { label: t('paid', 'Paid'), value: data.runs.length - openRuns.length, icon: FileSpreadsheet },
@@ -73,9 +73,7 @@ function PayrollScreen({ lang, employees = [], companyId, preview = false }: Peo
             if (id) { if (!preview) setSelected(id); setDialog(false); return; }
             setError(t('common.saveError', 'Unable to save changes.'));
           }}>
-          <SectionCard subtitle="" icon={Calculator} title={t('runSettings', 'Run settings')}>
-            <WorkforceDateField label={t('period', 'Period')} lang={lang} mode="month" value={period} required max={dayKey().slice(0, 7)} onChange={setPeriod} />
-          </SectionCard>
+          <WorkforceDateField label={t('period', 'Period')} lang={lang} mode="month" value={period} required max={dayKey().slice(0, 7)} onChange={setPeriod} />
         </WorkforceDialog>
       )}
     </div>

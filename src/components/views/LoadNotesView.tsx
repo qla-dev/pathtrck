@@ -216,11 +216,11 @@ export const LoadNotesView = ({ lang }: { lang: Language }) => {
   // One counter row for the whole page, so documents and notes are never counted in two places.
   const counters = useMemo(
     () => [
-      { key: 'documents', label: u('documents.stat.total', 'Total documents'), value: documents.length, icon: FileText, tone: 'dark:text-white', chip: 'bg-sky-500/10 text-sky-500' },
-      { key: 'onLoads', label: u('documents.stat.onLoads', 'On loads'), value: documents.filter((document) => document.loadId !== '').length, icon: Truck, tone: 'text-sky-500', chip: 'bg-sky-500/10 text-sky-500' },
-      { key: 'archive', label: u('documents.stat.archived', 'In archive'), value: documents.filter((document) => document.loadId === '').length, icon: Archive, tone: 'text-amber-500', chip: 'bg-amber-500/10 text-amber-500' },
-      { key: 'notes', label: u('notes.stat.total', 'Total notes'), value: notes.length, icon: StickyNote, tone: 'dark:text-white', chip: 'bg-emerald-500/10 text-emerald-500' },
-      { key: 'high', label: u('notes.stat.highPriority', 'High priority'), value: notes.filter((note) => note.priority === 'High').length, icon: AlertTriangle, tone: 'text-rose-500', chip: 'bg-rose-500/10 text-rose-500' },
+      { label: u('documents.stat.total', 'Total documents'), value: documents.length, icon: FileText },
+      { label: u('documents.stat.onLoads', 'On loads'), value: documents.filter((document) => document.loadId !== '').length, icon: Truck },
+      { label: u('documents.stat.archived', 'In archive'), value: documents.filter((document) => document.loadId === '').length, icon: Archive },
+      { label: u('notes.stat.total', 'Total notes'), value: notes.length, icon: StickyNote },
+      { label: u('notes.stat.highPriority', 'High priority'), value: notes.filter((note) => note.priority === 'High').length, icon: AlertTriangle },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [documents, notes, lang]
@@ -330,7 +330,7 @@ export const LoadNotesView = ({ lang }: { lang: Language }) => {
         ]}
         activeFilter={mode}
         onFilterChange={(id) => setMode(id as 'all' | 'documents' | 'notes')}
-        stats={counters.map((counter) => ({ label: counter.label, value: counter.value, icon: counter.icon, tone: counter.chip }))}
+        stats={counters}
       />
 
       <div className="grid gap-3 lg:grid-cols-12">

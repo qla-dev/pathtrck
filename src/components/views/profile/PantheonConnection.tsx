@@ -40,14 +40,14 @@ export function PantheonConnection({ acc, form, saved, test, busy, onChange, onS
   return (
     <Card className="overflow-clip shadow-none" contentClassName="@container p-0" icon={PlugZap}
       title={<h2 className="font-black">{[t('pantheon'), context?.company?.name].filter(Boolean).join(' · ')}</h2>}
-      subtitle={t('pantheon_licence')}
-      headerAction={saved?.last_test_status && (
-        <StatusBadge tone={saved.last_test_status === 'ok' ? 'ok' : 'bad'}>
-          {t(saved.last_test_status === 'ok' ? 'pantheon_connected' : 'failed')} · {String(saved.last_tested_at ?? '').slice(0, 16)}
-        </StatusBadge>
-      )}>
+      subtitle={t('pantheon_licence')}>
       <form onSubmit={event => { event.preventDefault(); onSave(); }}>
         <fieldset disabled={busy} className="min-w-0 space-y-4 p-4 sm:p-5">
+          {saved?.last_test_status && (
+            <StatusBadge tone={saved.last_test_status === 'ok' ? 'ok' : 'bad'}>
+              {t(saved.last_test_status === 'ok' ? 'pantheon_connected' : 'failed')} · {String(saved.last_tested_at ?? '').slice(0, 16)}
+            </StatusBadge>
+          )}
           <div className="grid items-end gap-4 sm:grid-cols-2">
             {field('host')}{field('port', 'number')}
             {field('database')}{field('schema')}

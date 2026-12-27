@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Package, Plus } from 'lucide-react';
 
 import { api } from '../../services/api';
-import { Button } from '../ui/Button';
+import { Button, CancelButton } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Dialog } from '../ui/Dialog';
 import { workspaceText } from '../workspace/workspaceCopy';
@@ -52,7 +52,7 @@ export function CatalogPanel({ lang, company, t, canEdit, personal }: { lang: La
 
     {edit && <Dialog fullscreen={false} size="md" subtitle={formSubtitle(lang, 'catalog')} title={t(edit.id ? 'catalog_edit' : 'catalog_new')} icon={Package} onClose={() => setEdit(null)} closeLabel={t('close')} closeDisabled={busy}
       footer={<>
-        <Button type="button" variant="outline" disabled={busy} onClick={() => setEdit(null)}>{workspaceText(lang, 'cancel')}</Button>
+        <CancelButton disabled={busy} onClick={() => setEdit(null)}>{workspaceText(lang, 'cancel')}</CancelButton>
         <Button disabled={busy || (!fromPantheon && (!edit.code || !edit.name))} onClick={() => void save()}>{t('save')}</Button>
       </>}>
       {error && <Notice static tone="bad" className="mb-3">{error}</Notice>}

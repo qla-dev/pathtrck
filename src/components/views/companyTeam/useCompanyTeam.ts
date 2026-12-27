@@ -8,10 +8,10 @@ import type { AdminSubscriptionTarget } from '../AdminSubscriptionModal';
 import { teamText } from './copy';
 import { licencesFromOwner, type OwnerPlan, type Member, roleIcons, teamMembers, type TeamRole, teamRoles } from './team';
 
-export type TeamSection = 'members' | 'statistics' | 'roles' | 'modules' | 'invite';
+export type TeamSection = 'members' | 'statistics' | 'modules' | 'invite';
 
 export function useCompanyTeam(lang: Language, pricingRefreshSignal: number, onUserUpdated?: (user: ApiUser) => void) {
-  const { companyId = 0, active, displayName, refresh, user } = useWorkspace();
+  const { companyId = 0, active, displayName, refresh, user, hrEnabled = true } = useWorkspace();
   const t = teamText(lang);
   const ownerId = Number(active?.owner_user_id);
   const isOwner = ownerId === Number(user?.id);
@@ -166,7 +166,7 @@ export function useCompanyTeam(lang: Language, pricingRefreshSignal: number, onU
   };
 
   return {
-    t, lang, section, changeSection, displayName, licences, reload, user, active,
+    t, lang, section, changeSection, displayName, licences, reload, user, active, hrEnabled,
     licenceError: licenceError || (!!ownerPlan && !memberships.loading && !complete),
     isOwner, isAdmin, adminTarget, setAdminTarget, openOwnerPlan,
     members, roleOptions, assign, busy, created,

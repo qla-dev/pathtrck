@@ -4,12 +4,13 @@ import { BookOpen, Braces, BrainCircuit, ArrowRight, ChevronDown, CornerDownRigh
 import { API_BASE_URL, api, type LenaSkillRow } from '../../services/api';
 import type { Language } from '../../types';
 import { PageHeader } from '../ui/PageHeader';
+import { Tabs } from '../ui/Tabs';
 import { cn } from '../../lib/cn';
 
 const words = {
-  en: { subtitle: 'Explore the skills behind Lena. Open a skill to see its subskills and where they are used.', all: 'All', skills: 'Skills', subskills: 'Subskills', skill: 'Skill', subskill: 'Subskill', shared: 'Shared', modes: 'Modes', refresh: 'Refresh', search: 'Search skills, subskills or content…', name: 'Name & purpose', scope: 'Used in', file: 'Source file', open: 'View instructions', expand: 'Show subskills', collapse: 'Hide subskills', empty: 'No skills match these filters.', error: 'Could not load Lena skills.', loading: 'Loading skills…', scanner: 'Document & text scanning', detail: 'Instruction preview', hint: 'Select a row to explore its instructions.', readOnly: 'Read only', clear: 'Clear filters', overview: 'Overview', resources: 'Resources', noResources: 'This item lists no resources.', fileError: 'Could not open the file.' },
-  de: { subtitle: 'Entdecken Sie Lenas Skills. Öffnen Sie einen Skill, um seine Sub-Skills und ihre Einsatzbereiche zu sehen.', all: 'Alle', skills: 'Skills', subskills: 'Sub-Skills', skill: 'Skill', subskill: 'Sub-Skill', shared: 'Gemeinsam genutzt', modes: 'Modi', refresh: 'Aktualisieren', search: 'Skills, Sub-Skills oder Inhalte suchen…', name: 'Name und Zweck', scope: 'Verwendet in', file: 'Quelldatei', open: 'Anweisungen ansehen', expand: 'Sub-Skills anzeigen', collapse: 'Sub-Skills ausblenden', empty: 'Keine Skills entsprechen diesen Filtern.', error: 'Lena-Skills konnten nicht geladen werden.', loading: 'Skills werden geladen…', scanner: 'Dokument- und Texterkennung', detail: 'Anweisungsvorschau', hint: 'Wählen Sie eine Zeile, um die Anweisungen zu lesen.', readOnly: 'Schreibgeschützt', clear: 'Filter löschen', overview: 'Übersicht', resources: 'Ressourcen', noResources: 'Für diesen Eintrag sind keine Ressourcen hinterlegt.', fileError: 'Die Datei konnte nicht geöffnet werden.' },
-  bs: { subtitle: 'Pregledajte Lenine vještine. Otvorite vještinu da vidite njene podvještine i gdje se koriste.', all: 'Sve', skills: 'Vještine', subskills: 'Podvještine', skill: 'Vještina', subskill: 'Podvještina', shared: 'Zajedničke', modes: 'Načini rada', refresh: 'Osvježi', search: 'Pretraži vještine, podvještine ili sadržaj…', name: 'Naziv i namjena', scope: 'Koristi se u', file: 'Izvorna datoteka', open: 'Pogledaj upute', expand: 'Prikaži podvještine', collapse: 'Sakrij podvještine', empty: 'Nema vještina za odabrane filtere.', error: 'Nije moguće učitati Lena vještine.', loading: 'Učitavanje vještina…', scanner: 'Skeniranje dokumenata i teksta', detail: 'Pregled uputa', hint: 'Odaberite red za pregled njegovih uputa.', readOnly: 'Samo za čitanje', clear: 'Ukloni filtere', overview: 'Pregled', resources: 'Resursi', noResources: 'Ova stavka nema navedenih resursa.', fileError: 'Datoteku nije moguće otvoriti.' },
+  en: { subtitle: 'Explore the skills behind Lena. Open a skill to see its subskills and where they are used.', all: 'All', skills: 'Skills', subskills: 'Subskills', skill: 'Skill', subskill: 'Subskill', shared: 'Shared', modes: 'Modes', search: 'Search skills, subskills or content…', name: 'Name & purpose', scope: 'Used in', file: 'Source file', open: 'View instructions', expand: 'Show subskills', collapse: 'Hide subskills', empty: 'No skills match these filters.', error: 'Could not load Lena skills.', loading: 'Loading skills…', scanner: 'Document & text scanning', detail: 'Instruction preview', hint: 'Select a row to explore its instructions.', readOnly: 'Read only', clear: 'Clear filters', overview: 'Overview', resources: 'Resources', noResources: 'This item lists no resources.', fileError: 'Could not open the file.' },
+  de: { subtitle: 'Entdecken Sie Lenas Skills. Öffnen Sie einen Skill, um seine Sub-Skills und ihre Einsatzbereiche zu sehen.', all: 'Alle', skills: 'Skills', subskills: 'Sub-Skills', skill: 'Skill', subskill: 'Sub-Skill', shared: 'Gemeinsam genutzt', modes: 'Modi', search: 'Skills, Sub-Skills oder Inhalte suchen…', name: 'Name und Zweck', scope: 'Verwendet in', file: 'Quelldatei', open: 'Anweisungen ansehen', expand: 'Sub-Skills anzeigen', collapse: 'Sub-Skills ausblenden', empty: 'Keine Skills entsprechen diesen Filtern.', error: 'Lena-Skills konnten nicht geladen werden.', loading: 'Skills werden geladen…', scanner: 'Dokument- und Texterkennung', detail: 'Anweisungsvorschau', hint: 'Wählen Sie eine Zeile, um die Anweisungen zu lesen.', readOnly: 'Schreibgeschützt', clear: 'Filter löschen', overview: 'Übersicht', resources: 'Ressourcen', noResources: 'Für diesen Eintrag sind keine Ressourcen hinterlegt.', fileError: 'Die Datei konnte nicht geöffnet werden.' },
+  bs: { subtitle: 'Pregledajte Lenine vještine. Otvorite vještinu da vidite njene podvještine i gdje se koriste.', all: 'Sve', skills: 'Vještine', subskills: 'Podvještine', skill: 'Vještina', subskill: 'Podvještina', shared: 'Zajedničke', modes: 'Načini rada', search: 'Pretraži vještine, podvještine ili sadržaj…', name: 'Naziv i namjena', scope: 'Koristi se u', file: 'Izvorna datoteka', open: 'Pogledaj upute', expand: 'Prikaži podvještine', collapse: 'Sakrij podvještine', empty: 'Nema vještina za odabrane filtere.', error: 'Nije moguće učitati Lena vještine.', loading: 'Učitavanje vještina…', scanner: 'Skeniranje dokumenata i teksta', detail: 'Pregled uputa', hint: 'Odaberite red za pregled njegovih uputa.', readOnly: 'Samo za čitanje', clear: 'Ukloni filtere', overview: 'Pregled', resources: 'Resursi', noResources: 'Ova stavka nema navedenih resursa.', fileError: 'Datoteku nije moguće otvoriti.' },
 };
 
 // A mode folder's AGENT.md is the skill, and everything below it (skills/*.md, legal's jurisdiction folders)
@@ -23,7 +24,6 @@ export const LenaSkillsView = ({ lang, onOpenView }: { lang: Language; onOpenVie
   const [rows, setRows] = useState<LenaSkillRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [refresh, setRefresh] = useState(0);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -47,7 +47,7 @@ export const LenaSkillsView = ({ lang, onOpenView }: { lang: Language; onOpenVie
       .catch(() => { if (active) { setError(true); setRows([]); } })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [refresh]);
+  }, []);
   const query = search.toLocaleLowerCase().trim();
   const matches = (row: LenaSkillRow) => `${nameOf(row)} ${row.description} ${row.id} ${row.modes.join(' ')} ${row.content}`.toLocaleLowerCase().includes(query);
   // "All" shows the tree; a skill stays listed when one of its subskills matches the search, and opens by default then.
@@ -116,12 +116,12 @@ export const LenaSkillsView = ({ lang, onOpenView }: { lang: Language; onOpenVie
     </tr>;
   };
   return <div className="w-full min-w-0 space-y-3">
-    <PageHeader icon={BrainCircuit} title="LenaAI skills" subtitle={t.subtitle} tone="violet"
+    <PageHeader icon={BrainCircuit} title="LenaAI skills" subtitle={t.subtitle}
       stats={[
-        { label: t.skills, value: String(skillCount), icon: Sparkles, tone: 'bg-violet-500/10 text-violet-500' },
-        { label: t.subskills, value: String(subskillCount), icon: BookOpen, tone: 'bg-sky-500/10 text-sky-500' },
-        { label: t.shared, value: String(sharedCount), icon: Network, tone: 'bg-emerald-500/10 text-emerald-500' },
-        { label: t.modes, value: String(new Set(rows.flatMap(row => row.modes)).size), icon: Layers3, tone: 'bg-amber-500/10 text-amber-500' },
+        { label: t.skills, value: String(skillCount), icon: Sparkles },
+        { label: t.subskills, value: String(subskillCount), icon: BookOpen },
+        { label: t.shared, value: String(sharedCount), icon: Network },
+        { label: t.modes, value: String(new Set(rows.flatMap(row => row.modes)).size), icon: Layers3 },
       ]} />
     <div className="flex flex-wrap items-center gap-2">
       {[['all', t.all, rows.length], ['skill', t.skills, skillCount], ['subskill', t.subskills, subskillCount], ['shared', t.shared, sharedCount]].map(([key, label, count]) => <button type="button" key={key} onClick={() => setFilter(String(key))} className={cn('cursor-pointer rounded-xl border px-4 py-2 text-xs font-bold transition-colors', filter === key ? 'border-primary bg-primary text-white' : 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300')}>{label} <span className="ml-2 opacity-60">{count}</span></button>)}
@@ -146,9 +146,10 @@ export const LenaSkillsView = ({ lang, onOpenView }: { lang: Language; onOpenVie
       <aside className="min-w-0 self-start rounded-2xl border border-violet-200 bg-white dark:border-violet-900 dark:bg-slate-900 xl:sticky xl:top-4">
         <div className="flex items-center justify-between border-b border-violet-100 p-4 dark:border-violet-900"><h2 className="flex items-center gap-2 text-xs font-black text-violet-600 dark:text-violet-300"><Braces className="h-4 w-4" />{t.detail}</h2><span className="text-[10px] text-slate-400">{t.readOnly}</span></div>
         {selected && !loading ? <div className="space-y-3 p-4"><h3 className="font-bold text-slate-900 dark:text-white">{nameOf(selected)}</h3><div className="flex flex-wrap gap-1"><span className="rounded-md bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{selected.kind === 'instructions' ? t.skill : t.subskill}</span>{selected.modes.map(mode => <span key={mode} className="rounded-md bg-violet-50 px-2 py-1 text-[10px] text-violet-600 dark:bg-violet-950 dark:text-violet-300">{mode}</span>)}</div>{selected.scanners && <p className="text-xs text-emerald-600">{t.scanner}</p>}
-          <div role="tablist" className="flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
-            {(['overview', 'resources'] as const).map(key => <button type="button" role="tab" key={key} aria-selected={tab === key} onClick={() => setTab(key)} className={cn('flex-1 cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold transition-colors', tab === key ? 'bg-white text-violet-600 shadow-sm dark:bg-slate-900 dark:text-violet-300' : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-200')}>{key === 'overview' ? t.overview : t.resources}{key === 'resources' && <span className="ml-1.5 opacity-60">{(selected.sources ?? []).length}</span>}</button>)}
-          </div>
+          <Tabs<typeof tab> variant="pills" label={t.detail} value={tab} onChange={setTab} items={[
+            { value: 'overview', label: t.overview },
+            { value: 'resources', label: t.resources, count: (selected.sources ?? []).length },
+          ]} />
           {tab === 'overview'
             ? <pre className="max-h-[65vh] overflow-y-auto whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-4 font-mono text-[11px] leading-6 text-slate-700 dark:bg-slate-950 dark:text-slate-300">{selected.content}</pre>
             : (selected.sources ?? []).length

@@ -9,7 +9,7 @@ import {
   type ProfilePage,
 } from '../lib/appRoutes';
 
-export function useAppNavigation(role: Role, user: ApiUser | null) {
+export function useAppNavigation(role: Role, user: ApiUser | null, hrEnabled = true) {
   const location = useLocation();
   const navigate = useNavigate();
   const route = readRoute(location.pathname, location.search);
@@ -25,6 +25,7 @@ export function useAppNavigation(role: Role, user: ApiUser | null) {
     fleetGrant: Boolean(user?.can_access_fleet),
     warehouseCompany: Boolean(user?.companies?.some(company => company.warehouse_first)),
     canManageTeam,
+    hrEnabled,
   };
   const allowed = (id: string) => canVisit(role, id, access);
   const valid = route.view && allowed(route.view);

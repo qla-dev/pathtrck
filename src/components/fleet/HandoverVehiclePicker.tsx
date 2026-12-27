@@ -2,9 +2,10 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Building2, Check, ClipboardCheck, Fuel, Gauge, Handshake, Info, Rotate3D, Route, Search, ShieldAlert, Truck, UserRound, Wrench } from 'lucide-react';
 import type { Language } from '../../types';
 import { api } from '../../services/api';
-import { Button } from '../ui/Button';
+import { Button, CancelButton } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
 import { Notice } from '../ui/Notice';
+import { workspaceText } from '../workspace/workspaceCopy';
 import type { FleetRow } from './FleetOperationsPanel';
 import { VehicleIllustration } from './VehicleIllustration';
 import { fleetCopy, fleetField as field, statusKey } from './fleetCopy';
@@ -52,13 +53,22 @@ export function HandoverVehiclePicker({ company, context, vehicles, lang, onClos
       // Read again before continuing: status and authorization may have changed while the dialog was open.
       const response = await api.fleetOperations.get(company, `vehicle-details/${id}`);
       if (!response.data.abilities?.includes('handover')) throw new Error(t('Nema pristupa floti.'));
-      if (!handoverCandidates([response.data.vehicle]).length) throw new Error(t('Vozilo više nije dostupno za primopredaju. Osvježite flotu.'));
+      if (!handoverCandidates([response.data.vehicle]).length) throw new Error(t('Vozilo više nije dostupno za primopredaju.'));
       onSelect(response.data.vehicle);
     } catch (e) { setError((e as Error).message); }
     finally { setContinuing(false); }
   };
   return <Dialog size="xl" icon={Handshake} title={t('Izaberi vozilo')} subtitle={t('Odaberite vozilo i provjerite podatke prije primopredaje.')} closeLabel={t('Zatvori')} onClose={onClose} closeDisabled={continuing}
-    footer={<><div className="mr-auto min-w-0 text-xs"><p className="font-bold text-slate-900 dark:text-white">{selected?.registration_number || t('Nije odabrano vozilo')}</p><p className="mt-0.5 text-slate-500">{t('Primopredaja ne završava turu.')}</p></div><Button variant="outline" disabled={continuing} onClick={onClose}>{t('Odustani')}</Button><Button disabled={!detail || loading || continuing} onClick={() => void proceed()}>{t('Nastavi na primopredaju')}<ArrowRight className="ml-2 h-4 w-4" /></Button></>}>
+    footer={<>
+      <CancelButton className="sm:mr-0" disabled={continuing} onClick={onClose}>{t('Odustani')}</CancelButton>
+      <div className="min-w-0 text-xs max-sm:order-first max-sm:basis-full sm:mr-auto">
+        <p className="font-bold text-slate-900 dark:text-white">{selected?.registration_number || t('Nije odabrano vozilo')}</p>
+        <p className="mt-0.5 text-slate-500">{t('Primopredaja ne završava turu.')}</p>
+      </div>
+      <Button disabled={!detail || loading || continuing} onClick={() => void proceed()}>
+        {t('Nastavi na primopredaju')}<ArrowRight className="ml-2 h-4 w-4" />
+      </Button>
+    </>}>
     <div className="mb-4 flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-500" aria-label={t('Koraci primopredaje')}><span aria-current="step" className="rounded-lg bg-primary/10 px-3 py-1.5 text-primary">1 · {t('Vozilo')}</span><ArrowRight className="h-3 w-3" /><span>2 · {t('Primopredaja vozila')}</span></div>
     <div className="grid gap-5 lg:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)]">
       <section className="min-w-0" aria-label={t('Vozila')}>
@@ -82,7 +92,7 @@ export function HandoverVehiclePicker({ company, context, vehicles, lang, onClos
         {v ? <><div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="break-words text-lg font-black">{v.registration_number}</h3><p className="mt-1 text-xs text-slate-500">{registryLabel(lang, v.features?.resource_type || v.vehicle_type || '')}{v.features?.legal_category ? ` · ${v.features.legal_category}` : ''}{v.features?.body_type_code || v.features?.body_type ? ` · ${bodyRequirementLabel(lang, v.features.body_type_code || v.features.body_type)}` : ''}</p></div><span className="shrink-0 rounded-lg bg-primary/10 px-2 py-1 text-[10px] font-bold text-primary">{t('Pregled vozila')}</span></div>
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-gradient-to-br from-sky-50/70 to-slate-50 dark:border-slate-800 dark:from-sky-950/20 dark:to-slate-900"><div className="h-[210px] sm:h-[240px]"><Suspense fallback={<VehicleIllustration vehicle={v} label={t('Generički prikaz vozila')} />}><Model vehicle={v} angle="perspective" label={`${t('3D pregled vozila')} · ${v.registration_number}`} /></Suspense></div><div className="flex items-center justify-between border-t border-slate-200 px-3 py-2 text-[10px] text-slate-500 dark:border-slate-800"><span>{t('Generički prikaz')}</span><span className="flex items-center gap-1"><Rotate3D className="h-3 w-3" />{t('Povuci za rotaciju')}</span></div></div>
           {loading && <p role="status" className="text-xs text-slate-500">{t('Učitavanje…')}</p>}
-          {error && <><Notice tone="bad">{error}</Notice><Button variant="outline" size="sm" className="mt-2" disabled={loading || continuing} onClick={() => setRetry(n => n + 1)}>{t('Osvježi')}</Button></>}
+          {error && <><Notice tone="bad">{error}</Notice>{!detail && <Button variant="outline" size="sm" className="mt-2" disabled={loading || continuing} onClick={() => setRetry(n => n + 1)}>{workspaceText(lang, 'retry')}</Button>}</>}
           {detail && <><dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">{[
             [UserRound, 'Zaduženi vozač', driver(v)], [Building2, 'Trenutni depo', detail.depot?.name || depotName(v)],
             [Gauge, 'Kilometraža', number(v.last_mileage, ' km')], [Fuel, 'Gorivo pri primopredaji', number(detail.last_handover?.fuel_level_percent, '%')],

@@ -95,15 +95,15 @@ export function FleetOperationsPanel({
  const openDamage=async(id:number)=>{setDamage((await api.fleetOperations.get(company,`damages/${id}`)).data);};
  useEffect(()=>{if(company&&context?.abilities?.includes('damage')&&initialDamage)void openDamage(initialDamage).catch(e=>scope.setError(e.message));},[company,!!context,initialDamage]);
  const vehicles:FleetRow[]=context?.vehicles||[];
+ const canStartHandover=tab==='handovers'&&context?.abilities?.includes('handover');
  const review=async(decision:string)=>{const r=await api.fleetOperations.send(company,`handovers/${detail!.handover.id}/review`,{decision,description,block_vehicle:block,existing_damage_id:linkedCase?Number(linkedCase):null});setDetail(null);if(r.data.damage_id)await openDamage(r.data.damage_id);};
  return <section className="space-y-3">
- <div className="flex flex-wrap items-center gap-2">
-   <Button variant="outline" disabled={busy || loading || !company} onClick={() => void run(async () => {})}>{t('Osvježi')}</Button>
-   {tab === 'handovers' && context?.abilities?.includes('handover') && (
+ {(canStartHandover || loading) && <div className="flex flex-wrap items-center gap-2">
+   {canStartHandover && (
      <Button onClick={() => setSelection(true)}><Plus className="mr-1 h-4 w-4" />{t('Primopredaja vozila')}</Button>
    )}
    {loading && <InlineLoading label={t('Učitavanje…')} />}
- </div>
+ </div>}
  {(tab==='handovers'||tab==='damages')&&<div className="grid gap-2 sm:grid-cols-3 xl:grid-cols-6"><select aria-label={t('Vozilo')} className={field} value={vehicle} onChange={e=>{setVehicle(e.target.value);setPage(1);}}><option value="">{t('Sva vozila')}</option>{vehicles.map(v=><option key={v.id} value={v.id}>{v.registration_number}</option>)}</select><select aria-label={t('Status')} className={field} value={filter} onChange={e=>{setFilter(e.target.value);setPage(1);}}><option value="">{t('Svi statusi')}</option>{(tab==='handovers'?[['pending','Čeka pregled'],['confirmed','Završena']]:[['reported','Prijavljeno'],['in_progress','U obradi'],['closed','Zatvoreno']]).map(([k,l])=><option key={k} value={k}>{t(l)}</option>)}</select>{tab==='handovers'&&<><input aria-label={t('Depo i grad')} className={field} placeholder={t('Depo i grad')} value={depot} onChange={e=>{setDepot(e.target.value);setPage(1);}}/><input aria-label={t('Od')} type="date" className={field} value={from} onChange={e=>{setFrom(e.target.value);setPage(1);}}/><input aria-label={t('Do')} type="date" className={field} value={to} onChange={e=>{setTo(e.target.value);setPage(1);}}/></>}</div>}
  {(tab==='handovers'||tab==='damages')&&<div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800"><DataTable className="text-sm"><thead><tr>{(tab==='handovers'?['Datum','Tablice','Predao','Preuzeo','Depo i grad','Status','Kontrolisao','Akcije']:['Datum','Tablice','Opis štete','Status','Akcije']).map(x=><th key={x} className="last:text-right">{t(x)}</th>)}</tr></thead><tbody>{rows.map(r=>tab==='handovers'?<tr key={r.id} className={r.review_status==='pending'?'bg-red-50 dark:bg-red-950/30':'bg-emerald-50 dark:bg-emerald-950/20'}><td>{new Date(r.effective_at).toLocaleString()}</td><td className="font-bold">{r.plate}</td><td>{r.from_driver||'—'}</td><td>{r.to_driver||t(({depot:'Na depou ili parkingu',workshop:'U radionici',returned:'Vraćen najmodavcu'} as FleetRow)[r.destination]||'—')}</td><td>{r.depot_name||'—'}</td><td>{t(r.review_status==='pending'?'Čeka pregled':'Završena')}{r.damage_id?` · ${t('Šteta prijavljena')} #${r.damage_id}`:''}</td><td>{r.reviewer||'—'}</td>
    <td className="text-right">

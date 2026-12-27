@@ -40,7 +40,7 @@ import { getPickupDisplay, LoadLocationFlag } from './LoadLocationFlag';
 import { AdditionalChargeRow, Language, Load, Offer, Role } from '../../types';
 import { isCompanyOperationsRole } from '../../lib/roles';
 import { api } from '../../services/api';
-import { Button } from '../ui/Button';
+import { Button, CancelButton } from '../ui/Button';
 import { BidSummary } from './BidSummary';
 import { RegisterVehicleModal } from '../modals/RegisterVehicleModal';
 import { Label, SelectField, TextField } from '../modals/AddWarehouseModal/fields';
@@ -609,31 +609,29 @@ export const LoadBidModal = ({
             </div>
           </div>
 
-          <div className="flex shrink-0 flex-col-reverse items-stretch gap-3 border-t border-slate-100 px-3 py-2 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
-            <span className="flex items-center gap-1.5 text-xs text-slate-500">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-slate-100 px-3 py-2 dark:border-slate-800">
+            {!readOnly && (
+              <CancelButton variant="secondary" className="min-h-10 rounded-xl px-5 text-sm sm:mr-0" disabled={loading} onClick={onClose}>
+                {u('common.cancel', 'Cancel')}
+              </CancelButton>
+            )}
+            <span className="flex min-w-0 items-center gap-1.5 text-xs text-slate-500 max-sm:order-last max-sm:basis-full sm:mr-auto">
               <Lock className="h-3.5 w-3.5 shrink-0" />
               {u('Your bid is secure and visible only to the load poster.', 'Your bid is secure and visible only to the load poster.')}
             </span>
-            <div className="flex items-center gap-3">
-              {readOnly ? (
-                <Button className="min-h-10 rounded-xl px-6 text-sm shadow-lg shadow-primary/20" onClick={onClose}>
-                  {u('common.close', 'Close')}
-                </Button>
-              ) : (
-                <>
-                  <Button variant="secondary" className="min-h-10 rounded-xl px-5 text-sm" disabled={loading} onClick={onClose}>
-                    {u('common.cancel', 'Cancel')}
-                  </Button>
-                  <Button className="min-h-10 rounded-xl px-6 text-sm shadow-lg shadow-primary/20" disabled={loading} onClick={onSubmit}>
-                    {variant === 'counter'
-                      ? (loading ? u('legacy.loadDetails.sendingOffer', 'Sending…') : u('Send counter bid', 'Send counter bid'))
-                      : loading
-                        ? (editing ? u('legacy.loadDetails.updatingOffer', 'Updating…') : u('legacy.loadDetails.sendingOffer', 'Sending…'))
-                        : (editing ? u('legacy.loadDetails.updateOffer', 'Update offer') : u('Submit Bid', 'Submit Bid'))}
-                  </Button>
-                </>
-              )}
-            </div>
+            {readOnly ? (
+              <Button className="min-h-10 rounded-xl px-6 text-sm shadow-lg shadow-primary/20" onClick={onClose}>
+                {u('common.close', 'Close')}
+              </Button>
+            ) : (
+              <Button className="min-h-10 rounded-xl px-6 text-sm shadow-lg shadow-primary/20" disabled={loading} onClick={onSubmit}>
+                {variant === 'counter'
+                  ? (loading ? u('legacy.loadDetails.sendingOffer', 'Sending…') : u('Send counter bid', 'Send counter bid'))
+                  : loading
+                    ? (editing ? u('legacy.loadDetails.updatingOffer', 'Updating…') : u('legacy.loadDetails.sendingOffer', 'Sending…'))
+                    : (editing ? u('legacy.loadDetails.updateOffer', 'Update offer') : u('Submit Bid', 'Submit Bid'))}
+              </Button>
+            )}
           </div>
 
           {chargesPicker && (

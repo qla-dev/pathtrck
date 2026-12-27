@@ -117,7 +117,7 @@ export function LenaLiveCallSection({ lang }: { lang: Language }) {
           <h3 className="pr-8 text-2xl font-bold">{record?.load_id ? t.published : t.draft}</h3>
           <p className="my-4 text-sm text-slate-400">{draft ? t.review : t.empty}</p>
           <dl className="divide-y divide-white/10">{rows.map(row => <div key={row.key} className="grid grid-cols-2 gap-4 py-3 text-sm"><dt className="text-slate-400">{row.label}</dt><dd className="break-words">{row.value}</dd></div>)}</dl>
-          <div className="mt-6 flex flex-wrap gap-3"><button disabled={busy} onClick={() => void refresh()} className="rounded-xl border border-white/20 px-4 py-3">{t.refresh}</button>{draft && !record?.load_id && <button disabled={busy} onClick={() => void publish()} className="rounded-xl bg-cyan-300 px-4 py-3 font-bold text-slate-950 disabled:opacity-50">{busy ? t.connecting : t.publish}</button>}</div>
+          {draft && !record?.load_id && <button disabled={busy} onClick={() => void publish()} className="mt-6 rounded-xl bg-cyan-300 px-4 py-3 font-bold text-slate-950 disabled:opacity-50">{busy ? t.connecting : t.publish}</button>}
         </>}
         {error && <p role="alert" className="mt-4 text-sm text-rose-300">{error}</p>}
       </div>

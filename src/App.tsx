@@ -5461,7 +5461,7 @@ function Workspace({ session, handleLogout }: { session: SessionState; handleLog
   const [driverVerificationOpen, setDriverVerificationOpen] = useState(false);
   const [verificationNonce, setVerificationNonce] = useState(0);
   const u = (key: string, fallback: string) => ui(lang, key, fallback);
-  const navigation = useAppNavigation(currentUser?.role?.name || role, currentUser);
+  const navigation = useAppNavigation(currentUser?.role?.name || role, currentUser, workspace.hrEnabled);
   const {
     view, route, setView, isLanding, isTrackingMapActive, isNavItemActive, isElevatedAdmin,
     canManageTeam, canViewFinance, openConversation, fleetTarget, crmTarget,
@@ -6837,7 +6837,7 @@ function Workspace({ session, handleLogout }: { session: SessionState; handleLog
     { id: "accounting", label: accountingText(lang, "title"), icon: Banknote },
     { id: "crm", label: accountingText(lang, "crm"), icon: Handshake },
     { id: "ops", label: accountingText(lang, "ops"), icon: ClipboardList },
-    { id: "company-team", label: u("nav.employees", "Employees"), icon: ContactRound },
+    { id: "company-team", label: teamText(lang)("title"), icon: ContactRound },
     { id: "onboarding", label: u("nav.onboarding", "Onboarding"), icon: UserPlus },
     { id: "absences", label: u("nav.absences", "Absences"), icon: CalendarDays },
     { id: "time-tracking", label: u("nav.timeTracking", "Time tracking"), icon: Clock },
@@ -6872,7 +6872,7 @@ function Workspace({ session, handleLogout }: { session: SessionState; handleLog
   // role-based filtering already applied to navItems; only presentation changes.
   const navGroupDefs: { id: string; label: string; ids: string[] }[] = [
     { id: "overview", label: u("nav.group.overview", "Overview"), ids: ["admin", "company", "feed", "tracking"] },
-    { id: "operations", label: u("nav.group.operations", "Operations"), ids: ["warehouse-overview", "warehouses", "docks", "fleet", "ops"] },
+    { id: "operations", label: u("nav.group.operations", "Operations"), ids: ["fleet", "warehouse-overview", "warehouses", "docks", "ops"] },
     { id: "workforce", label: u("nav.group.workforce", "Workforce"), ids: ["company-team", "onboarding", "absences", "time-tracking", "shift-planner", "payroll", "offboarding"] },
     { id: "finance", label: u("nav.group.finance", "Finance"), ids: ["finance", "accounting", "smart-pos"] },
     { id: "network", label: u("nav.group.network", "Network"), ids: ["crm", "admin-customers", "admin-companies", "admin-warehouse-companies", "admin-drivers"] },
@@ -6883,7 +6883,9 @@ function Workspace({ session, handleLogout }: { session: SessionState; handleLog
     ...navGroupDefs.map((group) => ({
       id: group.id,
       label: group.label,
-      items: navItems.filter((item) => group.ids.includes(item.id)),
+      items: group.id === "operations"
+        ? group.ids.flatMap((id) => navItems.filter((item) => item.id === id))
+        : navItems.filter((item) => group.ids.includes(item.id)),
     })),
     { id: "more", label: u("nav.group.more", "More"), items: navItems.filter((item) => !navGroupedIds.has(item.id)) },
   ].filter((group) => group.items.length > 0);
@@ -6943,16 +6945,6 @@ function Workspace({ session, handleLogout }: { session: SessionState; handleLog
             <User className="w-4 h-4" />
             {t.accountSettings}
           </button>
-          {canManageTeam && !!workspace.companyId && (
-            <button
-              type="button"
-              onClick={() => setView("company-team")}
-              className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
-            >
-              <Users className="w-4 h-4" />
-              {teamText(lang)("title")}
-            </button>
-          )}
           {isElevatedAdmin && <button
             onClick={() => setView("lena-skills")}
             className="w-full flex items-center gap-3 p-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"

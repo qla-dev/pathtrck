@@ -53,12 +53,10 @@ export function PantheonPanel({ acc, canSync, canWrite }: Props) {
         saved.sync_enabled ? `${t('pantheon_sync_auto')} ${saved.sync_interval_minutes} min` : t('pantheon_sync_off'),
         saved.last_synced_at && `${t('pantheon_last_sync')} · ${String(saved.last_synced_at).slice(0, 16)}`,
       ].filter(Boolean).join(' · ')}
-      headerAction={<div className="flex flex-wrap items-center gap-2">
-        {saved.last_sync_status && <StatusBadge tone={saved.last_sync_status === 'ok' ? 'ok' : 'bad'}>{saved.last_sync_status}</StatusBadge>}
-        {canSync && <Button size="sm" disabled={busy} onClick={() => void sync()} className="gap-1.5">
+      headerAction={canSync && <Button size="sm" disabled={busy} onClick={() => void sync()} className="gap-1.5">
           <RefreshCw size={14} />{t('pantheon_sync_now')}
-        </Button>}
-      </div>}>
+        </Button>}>
+                {saved.last_sync_status && <StatusBadge tone={saved.last_sync_status === 'ok' ? 'ok' : 'bad'}>{saved.last_sync_status}</StatusBadge>}
         {saved.last_sync_status === 'failed' && <Notice static tone="bad">{saved.last_sync_error}</Notice>}
         {summary ? <div className="grid gap-3 md:grid-cols-3">{counts('accounts')}{counts('partners')}
           <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60"><p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{t('journal')}</p><p className="mt-1 text-sm">{summary.entries?.enabled ? `${t('pantheon_exported')}: ${summary.entries.exported} · ${t('pantheon_waiting')}: ${summary.entries.waiting}` : t('pantheon_push_off')}</p></div></div>

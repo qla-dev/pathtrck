@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CircleCheck, Clock3, Plus, UserRoundPlus } from 'lucide-react';
 import { Button } from '../../ui/Button';
+import { HeaderButton } from '../../ui/HeaderButton';
 import { Card } from '../../ui/Card';
 import { PageHeader } from '../../ui/PageHeader';
 import { RecordTable } from '../../ui/RecordTable';
@@ -44,9 +45,9 @@ function OnboardingScreen({ lang, companyId, preview = false }: WorkforceProps &
   return (
     <div className="min-w-0 space-y-3">
       <PageHeader title={t('title', 'Onboarding')} subtitle={t('subtitle', 'Hiring requests and employee onboarding workflows')}
-        icon={UserRoundPlus} tone="primary" actions={<Button className="gap-1.5" disabled={!ready} onClick={() => setWizard(true)}>
-          <Plus size={15} />{t('newHire', 'New hiring request')}
-        </Button>}
+        icon={UserRoundPlus} actions={<HeaderButton disabled={!ready} onClick={() => setWizard(true)}>
+          <Plus />{t('newHire', 'New hiring request')}
+        </HeaderButton>}
         stats={[
           { label: requests, value: data.requests.length, icon: UserRoundPlus },
           { label: statusLabels.review, value: data.requests.filter(row => row.status === 'review').length, icon: Clock3 },

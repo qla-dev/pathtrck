@@ -5,7 +5,7 @@ import { Gavel } from 'lucide-react';
 
 import { Language } from '../../types';
 import { ui } from '../../i18n';
-import { Button } from '../ui/Button';
+import { Button, CancelButton } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
 import { Label, TextField } from '../modals/AddWarehouseModal/fields';
 
@@ -37,7 +37,7 @@ export const QuickCounterModal = ({ open, lang, currentAmount, currency, loading
         closeOnBackdrop
         closeLabel={u('common.close', 'Close')}
         footer={<>
-          <Button variant="secondary" onClick={onClose} disabled={loading}>{u('common.cancel', 'Cancel')}</Button>
+          <CancelButton variant="secondary" onClick={onClose} disabled={loading}>{u('common.cancel', 'Cancel')}</CancelButton>
           <Button disabled={loading || !amount || Number(amount) <= 0} onClick={() => onSend(Number(amount))}>
             {loading ? u('legacy.loadDetails.sendingOffer', 'Sending…') : u('Send counter', 'Send counter')}
           </Button>

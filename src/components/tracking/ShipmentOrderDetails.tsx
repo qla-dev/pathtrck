@@ -3,6 +3,7 @@ import type { Language } from '../../types';
 import { Button } from '../ui/Button';
 import { Notice } from '../ui/Notice';
 import { InlineLoading } from '../ui/InlineDataState';
+import { workspaceText } from '../workspace/workspaceCopy';
 import { CargoReviewPanel } from '../views/CargoReviewPanel';
 import { DocumentUploadCard } from '../views/LoadDocumentsPanel';
 import { OrderDocumentsCard } from '../views/OrderDocumentsCard';
@@ -87,7 +88,7 @@ function ShipmentOrderContent({ loadId, lang, workspace, providerCompany, orderT
   const renderOrder: RenderOptions['renderOrder'] = (section, openSection, files) => {
     if (!transportOrderTabs.some(tab => tab.value === section)) return null;
     const openDocuments = () => openSection('documents');
-    const errorNotice = error && <><Notice tone="bad">{error}</Notice> <Button variant="outline" size="sm" onClick={reload}>{t('Osvježi')}</Button></>;
+    const errorNotice = error && <><Notice tone="bad">{error}</Notice> <Button variant="outline" size="sm" onClick={reload}>{workspaceText(lang, 'retry')}</Button></>;
     const statusContent = (workspace || detail?.timeline) && (
       <ShipmentOperationsTab
         workspace={workspace || { id: detail?.order.workspace_id || 0 }}
@@ -96,7 +97,6 @@ function ShipmentOrderContent({ loadId, lang, workspace, providerCompany, orderT
         lang={lang}
         onUpdated={onUpdated}
         onOpenDocuments={openDocuments}
-        onRefresh={detail?.order.id ? async () => { reload(); } : undefined}
       />
     );
 

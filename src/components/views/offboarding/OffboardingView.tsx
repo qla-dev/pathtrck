@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CalendarClock, CircleCheck, ClipboardList, Plus, UserMinus } from 'lucide-react';
 import { Button } from '../../ui/Button';
+import { HeaderButton } from '../../ui/HeaderButton';
 import { Card } from '../../ui/Card';
 import { PageHeader } from '../../ui/PageHeader';
 import { RecordTable } from '../../ui/RecordTable';
@@ -69,9 +70,9 @@ function OffboardingScreen({ lang, employees = [], companyId, preview = false }:
 
   return (
     <div className="min-w-0 space-y-3">
-      <PageHeader icon={UserMinus} tone="rose" title={t('title', 'Offboarding')}
+      <PageHeader icon={UserMinus} title={t('title', 'Offboarding')}
         subtitle={t('subtitle', 'Departures, handovers and exit checklists')}
-        actions={<Button className="gap-1.5" disabled={!ready || !employees.length} onClick={() => setCreateOpen(true)}><Plus size={15} />{start}</Button>}
+        actions={<HeaderButton disabled={!ready || !employees.length} onClick={() => setCreateOpen(true)}><Plus />{start}</HeaderButton>}
         stats={[
           { label: statuses.active, value: active.length, icon: ClipboardList },
           { label: t('completedThisYear', 'Completed this year'), value: data.cases.filter(row => row.completedOn?.startsWith(today.slice(0, 4))).length, icon: CircleCheck },

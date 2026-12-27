@@ -57,10 +57,10 @@ export const FleetOnboardingPreview = ({ lang, className }: { lang: Language; cl
 
   const stats = useMemo(
     () => [
-      { label: u('fleet.stats.totalVehicles', 'Total Vehicles'), value: units, icon: Truck, tone: 'bg-sky-500/10 text-sky-500' },
-      { label: u('fleet.stats.activeNow', 'Active Now'), value: units, icon: CheckCircle2, tone: 'bg-emerald-500/10 text-emerald-500' },
-      { label: u('fleet.stats.inMaintenance', 'In Maintenance'), value: 0, icon: Settings, tone: 'bg-amber-500/10 text-amber-500' },
-      { label: u('fleet.stats.avgEfficiency', 'Avg Efficiency'), value: '100%', icon: BarChart3, tone: 'bg-violet-500/10 text-violet-500' },
+      { label: u('fleet.stats.totalVehicles', 'Total Vehicles'), value: units, icon: Truck },
+      { label: u('fleet.stats.activeNow', 'Active Now'), value: units, icon: CheckCircle2 },
+      { label: u('fleet.stats.inMaintenance', 'In Maintenance'), value: 0, icon: Settings },
+      { label: u('fleet.stats.avgEfficiency', 'Avg Efficiency'), value: '100%', icon: BarChart3 },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [units, lang]
@@ -77,7 +77,7 @@ export const FleetOnboardingPreview = ({ lang, className }: { lang: Language; cl
       >
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {stats.map((stat) => (
-            <HeaderStatCard key={stat.label} label={stat.label} value={stat.value} icon={stat.icon} tone={stat.tone} />
+            <HeaderStatCard key={stat.label} label={stat.label} value={stat.value} icon={stat.icon} />
           ))}
         </div>
 

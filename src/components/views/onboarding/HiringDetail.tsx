@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ClipboardList, UserRound } from 'lucide-react';
-import { Button } from '../../ui/Button';
+import { WORLD_COUNTRIES } from '../../../data/countries';
+import { HeaderButton } from '../../ui/HeaderButton';
 import { Card } from '../../ui/Card';
 import { Notice } from '../../ui/Notice';
 import { RecordTable } from '../../ui/RecordTable';
@@ -39,14 +40,13 @@ export function HiringDetail({ row, stages, statusLabel, typeLabel, startDate, c
     <div className="space-y-3">
       {error && <Notice tone="bad">{t('common.saveError', 'Unable to save changes.')}</Notice>}
       <DetailActions title={`${row.draft.firstName} ${row.draft.lastName}`} icon={UserRound}
-        badge={<StatusBadge tone={statusTone[row.status]}>{statusLabel}</StatusBadge>}
         actions={<>
-          <Button size="sm" variant="outline" onClick={close}>{t('backToRequests', 'Back to requests')}</Button>
+          <HeaderButton variant="outline" onClick={close}>{t('backToRequests', 'Back to requests')}</HeaderButton>
           {row.status === 'review' && <>
-            <Button size="sm" variant="outline" onClick={() => setDecision('reject')}>{t('common.reject', 'Reject')}</Button>
+            <HeaderButton variant="outline" onClick={() => setDecision('reject')}>{t('common.reject', 'Reject')}</HeaderButton>
             {row.stage < stages.length - 1 ?
-              <Button size="sm" onClick={() => void apply('advance')}>{t('completeStage', 'Complete stage')}</Button>
-              : <Button size="sm" onClick={() => setDecision('approve')}>{t('common.approve', 'Approve')}</Button>}
+              <HeaderButton onClick={() => void apply('advance')}>{t('completeStage', 'Complete stage')}</HeaderButton>
+              : <HeaderButton onClick={() => setDecision('approve')}>{t('common.approve', 'Approve')}</HeaderButton>}
           </>}
         </>} />
       <div className="grid gap-3 xl:grid-cols-12">
@@ -74,12 +74,18 @@ export function HiringDetail({ row, stages, statusLabel, typeLabel, startDate, c
                   <section key={step}>
                     <h3 className="mb-2 text-sm font-semibold">{sections[step].label}</h3>
                     <dl className="grid gap-2 sm:grid-cols-2">
-                      {fields.map(field => (
-                        <div key={field.key} className="min-w-0 break-words text-sm">
-                          <dt className="text-xs text-slate-500">{field.label}</dt>
-                          <dd>{field.options?.find(option => option.id === row.draft[field.key])?.label ?? row.draft[field.key]}</dd>
-                        </div>
-                      ))}
+                      {fields.map(field => {
+                        const value = row.draft[field.key];
+                        const label = field.type === 'country'
+                          ? WORLD_COUNTRIES.find(country => country.code === value.toLowerCase())?.name
+                          : field.options?.find(option => option.id === value)?.label;
+                        return (
+                          <div key={field.key} className="min-w-0 break-words text-sm">
+                            <dt className="text-xs text-slate-500">{field.label}</dt>
+                            <dd>{label ?? value}</dd>
+                          </div>
+                        );
+                      })}
                     </dl>
                   </section>
                 );
@@ -89,6 +95,7 @@ export function HiringDetail({ row, stages, statusLabel, typeLabel, startDate, c
         </Card>
         <Card className="shadow-none xl:col-span-4" title={t('summary', 'Request summary')} icon={ClipboardList}>
           <dl className="space-y-2 text-sm">
+            <div><dt className="text-xs text-slate-500">{t('common.status', 'Status')}</dt><dd><StatusBadge tone={statusTone[row.status]}>{statusLabel}</StatusBadge></dd></div>
             {[
               [t('hireType', 'Hire type'), typeLabel],
               [t('jobTitle', 'Job title'), row.draft.jobTitle],

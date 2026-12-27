@@ -11,7 +11,7 @@ export function acceptableHandoverPhoto(file: { type: string; name: string; size
 }
 export function handoverDestinationIssue(input: { destination: string; vehicle: Record<string, any>; driverId: string; depotId: string; drivers: Array<{id:number}>; depots: Array<{id:number;active?:boolean}>; vehicles: Array<Record<string,any>>; allowReturn: boolean }) {
   const { destination, vehicle: v, driverId, depotId } = input;
-  if (['sold','returned','stolen'].includes(v.status)) return 'Vozilo više nije dostupno za primopredaju. Osvježite flotu.';
+  if (['sold','returned','stolen'].includes(v.status)) return 'Vozilo više nije dostupno za primopredaju.';
   if (destination === 'driver') {
     if (['trailer','semi_trailer'].includes(v.features?.resource_type)) return 'Vozača zadužite na vučno vozilo, ne na prikolicu.';
     if (v.dispatch_blocked || !['active','available','idle','in_use','depot'].includes(v.status)) return 'Vozilo nije raspoloživo za zaduženje vozaču. Odaberite depo ili radionicu.';
