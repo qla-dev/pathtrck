@@ -1511,7 +1511,7 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
                   </p>
                 </div>
               </div>
-              <label className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-200 transition-colors hover:border-primary/40 hover:bg-slate-50 dark:hover:bg-slate-800">
+              <label className="mt-4 inline-flex h-field cursor-pointer items-center gap-2 rounded-field border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 text-sm font-semibold text-slate-700 dark:text-slate-200 transition-colors hover:border-primary/40 hover:bg-slate-50 dark:hover:bg-slate-800">
                 <Upload className="h-4 w-4" />
                 {u('tracking.chooseDddFile', 'Choose .DDD file')}
                 <input

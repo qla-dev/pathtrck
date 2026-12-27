@@ -144,7 +144,7 @@ export const AdminCompaniesView = ({
   };
   return (
     <>
-      <div className="space-y-3">
+      <div className="list-fill space-y-3">
         <PageHeader
           icon={Building2}
           title="Logistics Companies"
@@ -181,7 +181,7 @@ export const AdminCompaniesView = ({
             },
           ]}
         />
-        <Card className="shadow-none" contentClassName="p-0"><ServerDataTable edgeToEdge title="Logistics companies" request={api.companies.list} params={{ warehouse_first: false }} columns={columns} refreshKey={tableRefreshKey} initialPageSize={50} emptyMessage="No companies found." /></Card>
+        <Card className="list-fill shadow-none" contentClassName="p-0"><ServerDataTable edgeToEdge title="Logistics companies" request={api.companies.list} params={{ warehouse_first: false }} columns={columns} refreshKey={tableRefreshKey} initialPageSize={50} emptyMessage="No companies found." /></Card>
       </div>
       <ProfileModal open={selected !== null} kind="company" record={selected} role={role} lang={lang} onClose={() => setSelected(null)} />
       <AdminSubscriptionModal open={subscriptionTarget !== null} target={subscriptionTarget} lang={lang} onClose={() => setSubscriptionTarget(null)} onSaved={() => { void companies.refresh(); setTableRefreshKey((current) => current + 1); void showSuccess(u('adminSubscription.updated', 'Subscription updated'), u('adminSubscription.updatedText', 'The package, expiration and LenaAI tokens were saved.')); }} />

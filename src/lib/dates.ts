@@ -5,7 +5,8 @@ import type { Language } from '../types';
 const pad = (value: number) => String(value).padStart(2, '0');
 
 export const formatDate = (value: unknown, lang: Language, withTime = false) => {
-  const date = new Date(String(value || ''));
+  const text = String(value || '').trim().replace(/^(\d{4}-\d{2}-\d{2}) (?=\d{2}:)/, '$1T');
+  const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(text) ? `${text}T00:00:00` : text);
   if (Number.isNaN(date.getTime())) return '—';
 
   if (lang === 'bs' || lang === 'hr' || lang === 'sr') {

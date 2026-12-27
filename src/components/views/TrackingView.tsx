@@ -291,7 +291,7 @@ export const TrackingView = ({ lang, role, userId, companyIds = [], navigation, 
       ]}
     />
   );
-  const layoutControls = <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3 max-sm:w-full">
+  const layoutControls = <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3">
     <HeaderButton className="max-sm:w-9 max-sm:px-0" aria-label={mapLabel} title={mapLabel}
       variant="outline" aria-pressed={layout === 'map'} onClick={() => setLayout('map')}>
       <MapIcon /><span className="hidden sm:inline">{mapLabel}</span>
@@ -321,7 +321,7 @@ export const TrackingView = ({ lang, role, userId, companyIds = [], navigation, 
     onClose={() => setOpenLoadId(null)} onOpenCrm={onOpenCrm} />}</>;
 
   return (
-    <div className={cn(layout === 'map' ? 'h-full' : 'space-y-3')}>
+    <div className={cn(layout === 'map' ? 'h-full' : 'list-fill space-y-3')}>
       {!isMap && (
         <PageHeader
           icon={page.icon}
@@ -330,10 +330,10 @@ export const TrackingView = ({ lang, role, userId, companyIds = [], navigation, 
           actions={trackingMode !== 'loads' && <TourImportAction key={fleet.company} lang={lang} scope={fleet} onImported={date => setSection('tours', date)} />}
         />
       )}
-      <div className={cn('w-full', layout === 'map' && 'h-full')}>
+      <div className={cn('w-full', isMap ? 'h-full' : 'list-fill')}>
       {/* Sidebar List */}
-      <div className={cn('w-full', layout === 'map' && 'h-full')}>
-        <div className={cn('relative', layout === 'map' && 'h-full min-h-0 overflow-hidden')}>
+      <div className={cn('w-full', isMap ? 'h-full' : 'list-fill')}>
+        <div className={cn('relative', isMap ? 'h-full min-h-0 overflow-hidden' : 'list-fill')}>
           {layout === 'map' && mapMode === 'loads' && (
             <div className="absolute inset-0 z-0">
               <MapContainer ref={mapRef} key="tracking-map" center={[48.5, 14.8]} zoom={5} zoomControl={false} className="h-full w-full">

@@ -26,6 +26,7 @@ export function TrackingToolbar({
   const u = (key: string, fallback: string) => ui(lang, key, fallback);
   const filterLabel = filtersOpen ? u('tracking.hideFilters', 'Hide filters') : u('tracking.showFilters', 'Show filters');
   const clearLabel = u('tracking.clearFilters', 'Clear filters');
+  const filterSummaryClass = 'h-7 min-w-0 items-center gap-1.5 rounded-lg bg-slate-50 px-2 text-[10px] dark:bg-slate-950/60 @min-[55rem]:ml-auto';
   return (
     <Card
       contentClassName="p-0"
@@ -35,7 +36,7 @@ export function TrackingToolbar({
       )}
     >
       <div className="@container flex flex-wrap items-center gap-3 p-3">
-        <div className="relative min-w-0 flex-1 sm:min-w-44 sm:max-w-80">
+        <div className="relative min-w-44 flex-1 sm:max-w-80">
           <TextField icon={Search} value={query} onChange={event => setQuery(event.target.value)}
             aria-label={placeholder} placeholder={placeholder}
             className={cn('text-xs', isMap && 'border-slate-200/50 dark:border-slate-700/40')} />
@@ -44,7 +45,7 @@ export function TrackingToolbar({
           <div
             role="group"
             aria-label={u('tracking.activeFilters', 'Active filters')}
-            className="order-last flex h-9 min-w-0 basis-full items-center gap-2 rounded-xl bg-slate-50 px-2 dark:bg-slate-950/60 @min-[66rem]:order-none @min-[66rem]:ml-auto @min-[66rem]:max-w-fit @min-[66rem]:flex-[1_1_14rem]"
+            className={cn(filterSummaryClass, 'order-last flex basis-full @min-[55rem]:order-none @min-[55rem]:max-w-fit @min-[55rem]:flex-[1_1_12rem]')}
           >
             <span className="shrink-0 text-[10px] font-bold text-slate-500">{u('tracking.activeFilters', 'Active filters')}:</span>
             <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto [scrollbar-width:thin]">
@@ -53,7 +54,7 @@ export function TrackingToolbar({
                   key={filter.key}
                   type="button"
                   onClick={filter.clear}
-                  className="flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full bg-sky-50 px-2.5 py-1 text-[10px] font-bold text-sky-600 hover:bg-sky-100 dark:bg-sky-950/30 dark:text-sky-300"
+                  className="flex h-5 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full bg-sky-50 px-2 font-bold text-sky-600 hover:bg-sky-100 dark:bg-sky-950/30 dark:text-sky-300"
                 >
                   {filter.label}<X className="h-3 w-3" />
                 </button>
@@ -64,27 +65,29 @@ export function TrackingToolbar({
               onClick={clearFilters}
               aria-label={clearLabel}
               title={clearLabel}
-              className="flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full bg-rose-50 px-2.5 py-1 text-[10px] font-bold text-rose-600 hover:bg-rose-100 dark:bg-rose-950/30 dark:text-rose-300"
+              className="flex h-5 shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full bg-rose-50 px-2 font-bold text-rose-600 hover:bg-rose-100 dark:bg-rose-950/30 dark:text-rose-300"
             >
               <Trash2 className="h-3 w-3" />{clearLabel}
             </button>
           </div>
         ) : (
-          <span className="ml-auto hidden h-9 items-center rounded-xl bg-slate-50 px-3 text-[10px] font-bold text-slate-400 dark:bg-slate-950/60 @min-[55rem]:flex">
+          <span className={cn(filterSummaryClass, 'hidden shrink-0 font-bold text-slate-400 @min-[55rem]:flex')}>
             {u('tracking.noActiveFilters', 'No active filters')}
           </span>
         )}
-        <HeaderButton
-          variant="outline"
-          onClick={toggleFilters}
-          aria-expanded={filtersOpen}
-          aria-label={filterLabel}
-          title={filterLabel}
-          className={cn('ml-auto max-sm:w-9 max-sm:px-0', activeFilters.length ? '@min-[66rem]:ml-0' : '@min-[55rem]:ml-0')}
-        >
-          <Filter /><span className="hidden sm:inline">{filterLabel}</span>
-        </HeaderButton>
-        {layoutControls}
+        <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-3 @min-[55rem]:ml-0">
+          <HeaderButton
+            variant="outline"
+            onClick={toggleFilters}
+            aria-expanded={filtersOpen}
+            aria-label={filterLabel}
+            title={filterLabel}
+            className="max-sm:w-9 max-sm:px-0"
+          >
+            <Filter /><span className="hidden sm:inline">{filterLabel}</span>
+          </HeaderButton>
+          {layoutControls}
+        </div>
       </div>
     </Card>
   );

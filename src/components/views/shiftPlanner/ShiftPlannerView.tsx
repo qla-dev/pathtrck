@@ -36,7 +36,7 @@ function ShiftPlannerScreen({ lang, employees = [], companyId, preview = false }
   const assigned = assignment && data.assignments.some(row => row.employee === assignment.employee && row.day === assignment.day);
 
   return (
-    <div className="min-w-0 space-y-3">
+    <div className="min-w-0 list-fill space-y-3">
       <PageHeader icon={CalendarDays} title={t('title', 'Shift planner')}
         subtitle={t('subtitle', 'Weekly assignments and reusable shift types')}
         actions={<>
@@ -57,7 +57,7 @@ function ShiftPlannerScreen({ lang, employees = [], companyId, preview = false }
         ]} />
       {!ready ? <WorkforceDataState companyId={companyId} loading={data.loading} error={data.error} retry={data.refresh} t={t} />
         : tab === 'roster' ? (
-        <Card className="shadow-none" contentClassName="p-0" title={`${roster} (${visible.length})`} icon={CalendarDays}
+        <Card className="list-fill shadow-none" contentClassName="p-0" title={`${roster} (${visible.length})`} icon={CalendarDays}
           headerAction={<div className="flex flex-wrap items-center gap-3">
             <PeriodControls t={t} label={`${formatDay(lang, data.week)} – ${formatDay(lang, data.days[6])}`}
               previous={() => data.setWeek(addDays(data.week, -7))} next={() => data.setWeek(addDays(data.week, 7))} />
@@ -87,7 +87,7 @@ function ShiftPlannerScreen({ lang, employees = [], companyId, preview = false }
           ]} />
         </Card>
       ) : (
-        <Card className="shadow-none" contentClassName="p-0" headerClassName="min-h-[calc(3.5rem+1px)]" title={types} icon={Clock3}>
+        <Card className="list-fill shadow-none" contentClassName="p-0" headerClassName="min-h-[calc(3.5rem+1px)]" title={types} icon={Clock3}>
           <RecordTable rows={data.types} empty={t('noTypes', 'No shift types configured.')} columns={[
             { key: 'name', header: t('common.name', 'Name'), render: nameOf },
             { key: 'start', header: t('startTime', 'Start time') },

@@ -12,7 +12,7 @@ type Task = {
   depends_on?: string[];
   applies_when?: string[];
 };
-type Version = { transport_type: string; variant: string | null; items: Task[] };
+type Version = { transport_type: string | null; variant: string | null; builtin?: boolean; items: Task[] };
 type Template = { mode: string; variant: string; items: Task[] };
 
 export function useOperationalSettings(company: number, canSetup: boolean) {
@@ -25,11 +25,12 @@ export function useOperationalSettings(company: number, canSetup: boolean) {
   const path = 'ops/checklist-versions';
 
   const template = (list: Version[], mode: string, variant: string): Template => {
-    const current = list.find(v => v.transport_type === mode && (v.variant || '') === variant);
-    return { mode, variant, items: current?.items ?? [
-      { key: 'booking', label: t('Potvrda bookinga'), phase: 'booking', required_documents: [] },
-      { key: 'goods_documents', label: t('Roba i dokumentacija'), phase: 'goods_documents', required_documents: [] },
-    ] };
+    const published = list.filter(version => !version.builtin);
+    const current = published.find(version => version.transport_type === mode && (version.variant || '') === variant)
+      ?? published.find(version => version.transport_type === mode && !version.variant)
+      ?? published.find(version => !version.transport_type && !version.variant)
+      ?? list.find(version => version.builtin && version.transport_type === mode);
+    return { mode, variant, items: current?.items ?? [] };
   };
 
   useEffect(() => {

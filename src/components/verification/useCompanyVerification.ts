@@ -193,7 +193,7 @@ export function useCompanyVerification(props: CompanyVerificationProps) {
       open: () => void download(file.id), remove: () => change({ excluded: [...draft.excluded, file.id] }),
     })),
     ...(draft.files[kind] ?? []).map(({ name, size }, i, files) => ({
-      id: 'pending-' + i, name, size,
+      id: 'pending-' + i, name, size, reference: draft.references[kind],
       remove: () => change({ files: { ...draft.files, [kind]: files.filter((_, index) => i !== index) } }),
     })),
   ];

@@ -137,7 +137,7 @@ export const DocumentUploadCard = ({
               onDragLeave={() => setDragging(false)}
               onDrop={onDrop}
               className={cn(
-                'flex min-h-[112px] flex-1 flex-col items-center justify-center rounded-xl border-2 border-dashed px-3 py-3 text-center transition-colors',
+                'flex min-h-[112px] flex-1 flex-col items-center justify-center rounded-field border-2 border-dashed px-3 py-3 text-center transition-colors',
                 dragging ? 'border-primary bg-primary/5' : 'border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950'
               )}
             >

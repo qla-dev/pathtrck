@@ -28,6 +28,8 @@ import { api } from '../../services/api';
 import { useApiList } from '../../hooks/useApiList';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { EmptyState } from '../ui/EmptyState';
+import { InlineDataState } from '../ui/InlineDataState';
 import { DataTable } from '../ui/DataTable';
 import { FilterPillRow } from '../ui/FilterPillRow';
 import { IconSelect, type IconSelectOption } from '../ui/IconSelect';
@@ -271,7 +273,7 @@ export const WarehouseDocksView = ({ lang, onReceiveGoods, onOpenLoad, refreshSi
   };
 
   return (
-    <div className="space-y-3">
+    <div className="list-fill space-y-3">
       <PageHeader
         icon={ArrowDownToLine}
         title={u('nav.myDocks', 'My docks')}
@@ -406,9 +408,13 @@ export const WarehouseDocksView = ({ lang, onReceiveGoods, onOpenLoad, refreshSi
 
       {movementsResult.loading ? (
         <DockMovementsSkeleton layout={layout} />
+      ) : movementsResult.error ? (
+        <Card className="shadow-none">
+          <InlineDataState loading={false} empty="" error={movementsResult.error} onRetry={refreshMovements} />
+        </Card>
       ) : visible.length === 0 ? (
-        <Card className="shadow-none" contentClassName="py-12 text-center text-sm text-slate-500">
-          {u('warehouseDocks.empty', 'No dock movements match this filter.')}
+        <Card className="list-fill shadow-none" contentClassName="p-0">
+          <EmptyState icon={WarehouseIcon} title={u('warehouseDocks.empty', 'No dock movements match this filter.')} />
         </Card>
       ) : layout === 'list' ? (
         <Card className="shadow-none" contentClassName="p-0">

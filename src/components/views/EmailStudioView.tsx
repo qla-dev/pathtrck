@@ -194,7 +194,7 @@ export const EmailStudioView = ({ lang: _lang }: { lang: Language }) => {
           <Card className="shadow-none">
             <div className="flex items-center gap-2"><Palette className="h-5 w-5 text-primary" /><p className="font-black dark:text-white">Design system</p></div>
             <div className="mt-4 grid grid-cols-2 gap-3">
-              {[['Brand', primaryColor, setPrimaryColor], ['Page', backgroundColor, setBackgroundColor], ['Card', contentColor, setContentColor], ['Text', textColor, setTextColor]].map(([label, value, setter]) => <label key={String(label)}><span className={labelClass}>{String(label)} color</span><div className="flex h-10 items-center gap-2 rounded-xl border border-slate-200 px-2 dark:border-slate-700"><input type="color" value={String(value)} onChange={(event) => (setter as (value: string) => void)(event.target.value)} className="h-7 w-8 cursor-pointer border-0 bg-transparent" /><span className="text-xs font-mono text-slate-500">{String(value)}</span></div></label>)}
+              {[['Brand', primaryColor, setPrimaryColor], ['Page', backgroundColor, setBackgroundColor], ['Card', contentColor, setContentColor], ['Text', textColor, setTextColor]].map(([label, value, setter]) => <label key={String(label)}><span className={labelClass}>{String(label)} color</span><div className="flex h-10 items-center gap-2 rounded-field border border-slate-200 px-2 dark:border-slate-700"><input type="color" value={String(value)} onChange={(event) => (setter as (value: string) => void)(event.target.value)} className="h-7 w-8 cursor-pointer border-0 bg-transparent" /><span className="text-xs font-mono text-slate-500">{String(value)}</span></div></label>)}
             </div>
             <div className="mt-3 space-y-3">
               <label><span className={labelClass}>Font family</span><select className={fieldClass} value={fontFamily} onChange={(event) => setFontFamily(event.target.value)}><option value="Arial, sans-serif">Arial</option><option value="Georgia, serif">Georgia</option><option value="'Trebuchet MS', sans-serif">Trebuchet</option><option value="Verdana, sans-serif">Verdana</option><option value="'Courier New', monospace">Courier New</option></select></label>
@@ -214,7 +214,7 @@ export const EmailStudioView = ({ lang: _lang }: { lang: Language }) => {
                 <button
                   type="button"
                   onClick={() => setEditorSidebarOpen((current) => !current)}
-                  className="ml-auto flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 transition-colors hover:border-primary hover:text-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                  className="ml-auto flex h-10 cursor-pointer items-center gap-2 rounded-field border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 transition-colors hover:border-primary hover:text-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
                 >
                   {editorSidebarOpen ? <PanelRightClose className="h-4 w-4" /> : <PanelRightOpen className="h-4 w-4" />}
                   {editorSidebarOpen ? 'Hide editor' : 'Show editor'}

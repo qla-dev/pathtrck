@@ -233,7 +233,7 @@ export const BulkImportModal = ({ open, onClose, onImported }: BulkImportModalPr
             onDragLeave={() => setIsDragging(false)}
             onDrop={onDrop}
             onClick={() => phase !== 'scanning' && inputRef.current?.click()}
-            className={`flex w-full max-w-xl flex-col items-center justify-center gap-4 rounded-3xl border-2 border-dashed p-10 sm:p-16 text-center transition-colors ${
+            className={`flex w-full max-w-xl flex-col items-center justify-center gap-4 rounded-field border-2 border-dashed p-10 sm:p-16 text-center transition-colors ${
               phase === 'scanning' ? 'cursor-default' : 'cursor-pointer'
             } ${isDragging ? 'border-primary bg-primary/10' : 'border-white/25 bg-white/[0.03] hover:border-white/40'}`}
           >

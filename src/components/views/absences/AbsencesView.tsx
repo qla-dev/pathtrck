@@ -61,7 +61,7 @@ function AbsencesScreen({ lang, employees = [], companyId, preview = false }: Pe
   })));
 
   return (
-    <div className="min-w-0 space-y-3">
+    <div className="min-w-0 list-fill space-y-3">
       <PageHeader icon={CalendarDays} title={t('title', 'Absences')}
         subtitle={t('subtitle', 'Leave requests, balances and team availability')}
         actions={<>
@@ -82,7 +82,7 @@ function AbsencesScreen({ lang, employees = [], companyId, preview = false }: Pe
       {!ready && <WorkforceDataState companyId={companyId} loading={data.loading} error={data.error} retry={data.refresh} t={t} />}
       {error && <Notice tone="bad">{error}</Notice>}
       {ready && section === 'requests' && (
-        <Card className="shadow-none" contentClassName={rows.length ? 'p-0' : undefined} title={`${labels.requests} (${rows.length})`}
+        <Card className="list-fill shadow-none" contentClassName={rows.length ? 'p-0' : undefined} title={`${labels.requests} (${rows.length})`}
           headerAction={<div className="flex flex-wrap gap-3">
             <SegmentedControl<RequestStatus | 'all'> value={status} onChange={setStatus} label={t('common.status', 'Status')} wrap
               options={(Object.keys(statuses) as (RequestStatus | 'all')[]).map(value => ({ value, label: statuses[value] }))} />
@@ -109,7 +109,7 @@ function AbsencesScreen({ lang, employees = [], companyId, preview = false }: Pe
         </Card>
       )}
       {ready && section === 'balances' && (
-        <Card className="shadow-none" contentClassName="p-0" title={labels.balances}
+        <Card className="list-fill shadow-none" contentClassName="p-0" title={labels.balances}
           headerAction={<PeriodControls t={t} label={String(data.year)} previous={() => data.setYear(data.year - 1)} next={() => data.setYear(data.year + 1)} />}>
           <RecordTable rows={balances} empty={t('noBalances', 'No leave balances are available.')} minWidth="min-w-[540px]" columns={[
             { key: 'employee', header: t('common.employee', 'Employee') },
@@ -122,7 +122,7 @@ function AbsencesScreen({ lang, employees = [], companyId, preview = false }: Pe
       )}
       {ready && section === 'calendar' && <LeaveCalendar {...data} employees={employees} lang={lang} t={t} />}
       {ready && section === 'types' && (
-        <Card className="shadow-none" contentClassName="p-0" title={labels.types}>
+        <Card className="list-fill shadow-none" contentClassName="p-0" title={labels.types}>
           <RecordTable rows={data.types} empty={t('noTypes', 'No leave types configured.')} columns={[
             { key: 'name', header: t('common.name', 'Name'), render: nameOf },
             { key: 'allowance', header: t('allowance', 'Annual allowance'), align: 'right', render: row => row.allowance ?? t('unlimited', 'Unlimited') },

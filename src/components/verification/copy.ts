@@ -4,8 +4,9 @@ import { toSerbianCyrillic } from '../../lib/serbianCyrillic';
 // Bosnian, English, German and regional wording where it differs.
 const labels = {
   company: ['Verifikacija firme', 'Company verification', 'Unternehmensprüfung', 'Verifikacija tvrtke'],
-  companyHint: ['Pripremite dokumente za provjeru firme.', 'Prepare your company documents for review.', 'Bereiten Sie Ihre Unternehmensunterlagen für die Prüfung vor.', 'Pripremite dokumente za provjeru tvrtke.', 'Pripremite dokumente za proveru firme.'],
-  scope: ['Podaci za provjeru', 'Verification details', 'Angaben zur Prüfung', 'Podaci za provjeru', 'Podaci za proveru'],
+  detailsStep: ['Podaci', 'Details', 'Angaben'],
+  documentsStep: ['Dokumenti', 'Documents', 'Dokumente'],
+  reviewStep: ['Pregled', 'Review', 'Prüfen'],
   headquarters: ['Sjedište', 'Headquarters', 'Firmensitz', 'Sjedište', 'Sedište'],
   registrationNumber: ['Matični broj firme', 'Company registration number', 'Handelsregisternummer', 'Matični broj tvrtke'],
   taxNumber: ['Porezni broj', 'Tax number', 'Steuernummer', 'Porezni broj', 'Poreski broj'],
@@ -27,7 +28,7 @@ const labels = {
   progress: ['Priprema dokumenata', 'Document preparation', 'Dokumentenvorbereitung'],
   required: ['za slanje', 'for submission', 'zur Einreichung'],
   ready: ['Dokumenti su spremni za slanje na pregled.', 'Your documents are ready for review.', 'Ihre Unterlagen sind bereit zur Einreichung.'],
-  missing: ['Za slanje popunite kartice označene zvjezdicom.', 'Complete the cards marked with an asterisk to submit.', 'Füllen Sie die mit einem Stern markierten Karten aus.', undefined, 'Za slanje popunite kartice označene zvezdicom.'],
+  missing: ['Priložite dokaze označene zvjezdicom.', 'Provide the evidence marked with an asterisk.', 'Fügen Sie die mit einem Stern markierten Nachweise hinzu.', undefined, 'Priložite dokaze označene zvezdicom.'],
   registration: ['Registracija firme', 'Company registration', 'Unternehmensregistrierung', 'Registracija tvrtke'],
   registrationHint: ['Priložite izvod iz registra ili unesite javni link na upis firme.', 'Attach a register extract or link to the public company entry.', 'Registerauszug hochladen oder öffentlichen Registereintrag verlinken.', 'Priložite izvadak iz registra ili poveznicu na upis tvrtke.'],
   registry: ['Link na javni registar', 'Public registry URL', 'Link zum Registereintrag', 'Poveznica na javni registar'],

@@ -1,7 +1,7 @@
 import { IconTile } from '../../ui/IconTile';
 import { AnimatePresence, motion } from 'motion/react';
-import { CheckCircle2, FileText, Loader2, Package, Plus, RotateCcw, Save, Send, Sparkles, Truck, X } from 'lucide-react';
-import { cn } from '../../../lib/cn';
+import { FileText, Loader2, Package, Plus, RotateCcw, Save, Send, Sparkles, Truck, X } from 'lucide-react';
+import { WizardStepper } from '../../ui/WizardStepper';
 import { Button } from '../../ui/Button';
 import { Notice } from '../../ui/Notice';
 import { CargoStep } from './CargoStep';
@@ -115,55 +115,21 @@ function LoadHeader({ form }: { form: PostLoadForm }) {
           <X className="h-5 w-5" />
         </Button>
       </header>
-      <nav className="shrink-0 border-b border-slate-100 px-2 py-3 dark:border-slate-800 sm:px-6">
-        <div className="relative flex items-start">
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute top-3.5 h-px bg-slate-200 dark:bg-slate-700"
-            style={{ left: `${50 / STEPS.length}%`, right: `${50 / STEPS.length}%` }}
-          />
-          {STEPS.map(({ id, icon: Icon }) => {
-            const active = id === step;
-            const done = !active && id !== 'review' && stepCompletion[id];
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setStep(id)}
-                aria-current={active ? 'step' : undefined}
-                className="relative flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-1.5 px-1"
-              >
-                <span
-                  className={cn(
-                    'flex h-7 w-7 shrink-0 items-center justify-center rounded-full',
-                    active
-                      ? 'bg-primary text-white'
-                      : done
-                        ? 'bg-emerald-500 text-white'
-                        : 'bg-slate-200 text-slate-500 dark:bg-slate-800'
-                  )}
-                >
-                  {done ? <CheckCircle2 className="h-4 w-4" /> : <Icon className="h-4 w-4" />}
-                </span>
-                <span
-                  className={cn(
-                    'text-balance text-[11px] font-bold leading-tight',
-                    active ? 'text-primary' : done ? 'text-emerald-600' : 'text-slate-500 dark:text-slate-400'
-                  )}
-                >
-                  {u('postLoadModal.step.' + id, '')}
-                  {aiFieldCountByStep[id] > 0 && (
-                    <span className="ml-1 inline-flex items-center gap-0.5 text-primary" title={u('postLoadModal.aiFilledCount', '')}>
-                      <Sparkles className="h-3 w-3" />
-                      {aiFieldCountByStep[id]}
-                    </span>
-                  )}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+      <WizardStepper current={step} label={title} steps={STEPS.map(({ id, icon }) => ({
+        id,
+        icon,
+        completed: id !== 'review' && stepCompletion[id],
+        onSelect: () => setStep(id),
+        label: <>
+          {u('postLoadModal.step.' + id, '')}
+          {aiFieldCountByStep[id] > 0 && (
+            <span className="ml-1 inline-flex items-center gap-0.5 text-primary" title={u('postLoadModal.aiFilledCount', '')}>
+              <Sparkles className="h-3 w-3" />
+              {aiFieldCountByStep[id]}
+            </span>
+          )}
+        </>,
+      }))} />
     </>
   );
 }

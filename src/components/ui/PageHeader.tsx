@@ -142,7 +142,7 @@ export const PageHeader = ({
                   title={filter.label}
                   onClick={() => onFilterChange?.(filter.id)}
                   className={cn(
-                    'max-w-[240px] shrink-0 cursor-pointer truncate rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary',
+                    'h-7 max-w-[240px] shrink-0 cursor-pointer truncate rounded-lg border px-3 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary',
                     filter.id === activeFilter
                       ? 'border-primary bg-primary text-white'
                       : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',

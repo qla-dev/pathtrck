@@ -261,7 +261,7 @@ export const WarehouseOverviewView = ({
     onLinked={() => { setScope('all'); setReloadKey(value => value + 1); }} />;
 
   if (loadFailed || ((!networkView || !loading) && !data?.warehouses?.length)) {
-    return <div className="flex min-h-[calc(100dvh-6rem)] flex-col gap-3" aria-busy={loading}>
+    return <div className="flex flex-1 flex-col gap-3" aria-busy={loading}>
       <PageHeader icon={WarehouseIcon} title={u('warehouseView.title', 'My warehouse')} subtitle={displayName} />
       {unassigned}
       {loadFailed ? <Notice tone="bad" static>

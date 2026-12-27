@@ -143,7 +143,7 @@ export function FilterDropdownRow({ lang, pills, onClear }: Props) {
           id={panelId}
           role="group"
           aria-label={activePill.title}
-          className="absolute top-full z-50 mt-3 w-72 max-w-full rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+          className="absolute top-full z-50 mt-3 w-72 max-w-full rounded-field border border-slate-200 bg-white p-3 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
           style={{ left: anchorLeft }}
         >
           <div className="flex items-center justify-between gap-2 px-1.5 pb-2 pt-1">

@@ -67,7 +67,7 @@ const record = (value: unknown): Record<string, unknown> => value && typeof valu
 const array = (value: unknown): Array<Record<string, unknown>> => Array.isArray(value) ? value as Array<Record<string, unknown>> : [];
 const dateValue = (value: unknown) => String(value || '').slice(0, 10);
 
-const CONTROL_CLASS = 'h-9 min-w-0 rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold text-slate-700 outline-none focus:border-primary disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200';
+const CONTROL_CLASS = 'h-field min-w-0 rounded-field border border-slate-200 bg-white px-2 text-xs font-bold text-slate-700 outline-none focus:border-primary disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200';
 
 // Dates are picked the way the rest of the app picks them: the value stays ISO for the API while
 // flatpickr shows it in the viewer's own locale, with that locale's month and weekday names.

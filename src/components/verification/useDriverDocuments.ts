@@ -150,6 +150,7 @@ export function useDriverDocuments(lang: Language, userId: number, onChanged?: (
     setReferences, add, saveNumber, remove, pendingRemoval, setPendingRemoval,
     documents: (type: DriverDocumentType) => filesFor(type).map(row => ({
       id: Number(row.id), name: String(row.name), size: Number(row.size_bytes),
+      reference: row.reference ? String(row.reference) : undefined,
       open: () => void api.documents.open(Number(row.id), String(row.name), true),
       remove: () => setPendingRemoval(row),
     })),

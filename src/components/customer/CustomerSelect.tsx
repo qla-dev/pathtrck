@@ -176,7 +176,7 @@ export const CustomerSelect = ({
         aria-required={required}
         onClick={() => setOpen((current) => !current)}
         className={cn(
-          'flex w-full items-center rounded-xl border bg-slate-50 text-left text-sm outline-none transition dark:bg-slate-950 dark:text-white',
+          'flex w-full items-center rounded-field border bg-slate-50 text-left text-sm outline-none transition dark:bg-slate-950 dark:text-white',
           compact ? 'h-8 gap-2 px-2' : 'min-h-11 gap-2.5 px-3 py-1.5',
           open ? 'border-primary ring-2 ring-primary/20' : 'border-slate-200 dark:border-slate-800',
           disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
@@ -199,11 +199,11 @@ export const CustomerSelect = ({
       {open && createPortal(
         <div
           ref={menuRef}
-          className="fixed z-[300] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+          className="fixed z-[300] overflow-hidden rounded-field border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
           style={{ left: menuPosition.left, top: menuPosition.top, width: menuPosition.width }}
         >
           <div className="border-b border-slate-100 p-3 dark:border-slate-800">
-            <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 dark:border-slate-700 dark:bg-slate-950">
+            <div className="flex items-center gap-2 rounded-field border border-slate-200 bg-slate-50 px-3 dark:border-slate-700 dark:bg-slate-950">
               <Search className="h-4 w-4 text-slate-400" />
               <input
                 autoFocus

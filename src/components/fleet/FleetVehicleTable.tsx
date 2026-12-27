@@ -67,10 +67,11 @@ export function FleetVehicleTable({
 
   const columns: RecordColumn<FleetVehicle>[] = [
     {
-      key: 'systemName',
+      key: 'plate',
       header: u('fleet.table.vehicle', 'Vehicle'),
       render: v => {
         const Icon = vehicleTypeIcon[v.transportType];
+        const registration = v.plate || v.systemName;
         const preview = v.transportType === 'truck' && v.source ? (
           <VehicleIllustration compact vehicle={v.source} label={t('Generički prikaz vozila')} />
         ) : (
@@ -83,12 +84,12 @@ export function FleetVehicleTable({
             <div className={cn('shrink-0', showCompany && 'hidden sm:block')}>{preview}</div>
             <div className="min-w-0 leading-4">
               {canOpenDetail(v) ? (
-                <button type="button" title={v.systemName} className="block max-w-36 cursor-pointer truncate text-left font-bold text-primary hover:underline sm:max-w-60"
+                <button type="button" title={registration} className="block max-w-36 cursor-pointer truncate text-left font-bold text-primary hover:underline sm:max-w-60"
                   onClick={() => openVehicle(Number(v.companyId), Number(v.id))}>
-                  {v.systemName}
+                  {registration}
                 </button>
               ) : (
-                <TableText className="max-w-36 font-bold dark:text-white sm:max-w-60">{v.systemName}</TableText>
+                <TableText className="max-w-36 font-bold text-primary sm:max-w-60">{registration}</TableText>
               )}
               <div className="flex items-center gap-1.5 text-xs text-slate-500">
                 <TableText className="max-w-36 sm:max-w-40">{v.model}</TableText>
@@ -120,7 +121,7 @@ export function FleetVehicleTable({
   }
 
   columns.push(
-    { key: 'plate', header: u('fleet.table.licensePlate', 'Registry / Plate'), className: 'text-slate-500 [&_span]:font-mono' },
+    { key: 'systemName', header: u('fleet.table.vehicleName', 'Vehicle name'), className: 'text-slate-500' },
     { key: 'fuelType', header: u('fleet.table.fuelType', 'Fuel Type'), className: 'text-slate-500', render: v => trFuelType(lang, v.fuelType) },
     { key: 'trailer', header: u('fleet.table.trailer', 'Trailer'), className: 'text-slate-500' },
     { key: 'tailLift', header: u('fleet.table.tailLift', 'Tail Lift'), className: 'text-slate-500' },
@@ -229,7 +230,7 @@ export function FleetVehicleTable({
   );
 
   return (
-    <Card className="isolate shadow-none [&_tbody_tr:hover_td]:bg-slate-50 dark:[&_tbody_tr:hover_td]:bg-slate-800" contentClassName="p-0">
+    <Card className="list-fill isolate shadow-none [&_tbody_tr:hover_td]:bg-slate-50 dark:[&_tbody_tr:hover_td]:bg-slate-800" contentClassName="p-0">
       <RecordTable
         columns={columns}
         rows={vehicles}

@@ -17,7 +17,7 @@ type PanelProps = { acc: Accounting; openForm: Open };
 
 /** Card with a title row and the toolbar of a ledger section; the table goes edge to edge below it. */
 const Section = ({ title, note, actions, children }: { title?: string; note?: string; actions?: ReactNode; children: ReactNode }) => (
-  <Card className="min-w-0 shadow-none" contentClassName="p-0">
+  <Card className="list-fill min-w-0 shadow-none" contentClassName="p-0">
     {(title || note || actions) && (
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4 dark:border-slate-800">
         {(title || note) && <div className="min-w-0">{title && <p className="text-sm font-black dark:text-white">{title}</p>}{note && <p className={title ? 'mt-0.5 text-xs text-slate-500' : 'text-xs text-slate-500'}>{note}</p>}</div>}

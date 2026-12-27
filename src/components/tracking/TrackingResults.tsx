@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { ChevronRight, type LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { Card } from '../ui/Card';
+import { EmptyState } from '../ui/EmptyState';
 import { RecordTable, type RecordColumn } from '../ui/RecordTable';
 
 type CardLayout = 'list' | 'grid';
@@ -34,7 +35,7 @@ export function TrackingTable<T extends Record<string, any>>({ rows, columns, lo
   minWidth: string;
 }) {
   return (
-    <Card className="shadow-none" contentClassName="p-0">
+    <Card className="list-fill shadow-none" contentClassName="p-0">
       <RecordTable stickyHeader columns={columns} rows={rows} loading={loading}
         minWidth={minWidth} empty={empty} onRowClick={onOpen} />
     </Card>
@@ -45,7 +46,7 @@ export function TrackingCards({ layout, loading, empty, children }: {
   layout: CardLayout; loading: boolean; empty?: string; children: ReactNode;
 }) {
   if (loading) return <TrackingCardsSkeleton layout={layout} />;
-  if (empty) return <div className="rounded-2xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500 dark:border-slate-800">{empty}</div>;
+  if (empty) return <Card className="list-fill shadow-none" contentClassName="p-0"><EmptyState title={empty} /></Card>;
   return (
     <div className={layout === 'list' ? 'space-y-3' : 'grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3'}>
       {children}

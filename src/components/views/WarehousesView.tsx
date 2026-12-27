@@ -11,6 +11,7 @@ import { useApiList } from '../../hooks/useApiList';
 import { Button } from '../ui/Button';
 import { PageHeader } from '../ui/PageHeader';
 import { Card } from '../ui/Card';
+import { InlineDataState } from '../ui/InlineDataState';
 import { DataTable } from '../ui/DataTable';
 import { showError, showSuccess } from '../../lib/swal';
 import { cn } from '../../lib/cn';
@@ -68,7 +69,7 @@ export const WarehousesView = ({ lang, role }: { lang: Language; role: Role }) =
   const countries = new Set(warehouses.items.map((row) => String(row.country_code || '')).filter(Boolean));
 
   return <>
-    <div className="space-y-3" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+    <div className="list-fill space-y-3" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       <PageHeader
         icon={WarehouseIcon}
         title={u('nav.warehouse', 'Warehouse')}
@@ -84,12 +85,14 @@ export const WarehousesView = ({ lang, role }: { lang: Language; role: Role }) =
           { label: u('warehouses.countries', 'Countries'), value: countries.size, icon: MapPin },
         ]}
       />
-      <Card className="shadow-none">
+      <Card className="list-fill shadow-none">
         <div className="relative max-w-sm">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={u('warehouses.search', 'Search warehouses...')} className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
         </div>
-        <div className="mt-3 overflow-x-auto">
+        {warehouses.error || (!warehouses.loading && visible.length === 0) ? (
+          <InlineDataState loading={false} error={warehouses.error} onRetry={warehouses.refresh} empty={u('warehouses.empty', 'No warehouses found.')} />
+        ) : <div className="mt-3 overflow-x-auto">
           <DataTable stickyActions className="min-w-[640px] text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wider text-slate-500 dark:border-slate-800">
@@ -103,7 +106,7 @@ export const WarehousesView = ({ lang, role }: { lang: Language; role: Role }) =
             </thead>
             <tbody>
               {warehouses.loading && <tr><td colSpan={canVerify ? 6 : 5} className="py-6 text-center text-slate-500">{u('common.loading', 'Loading...')}</td></tr>}
-              {!warehouses.loading && visible.length === 0 && <tr><td colSpan={canVerify ? 6 : 5} className="py-6 text-center text-slate-500">{u('warehouses.empty', 'No warehouses found.')}</td></tr>}
+
               {visible.map((row) => (
                 <tr key={String(row.id)} className="border-b border-slate-100 dark:border-slate-800">
                   <td className="py-2 pr-3 font-semibold text-slate-800 dark:text-white">{String(row.name || '—')}</td>
@@ -128,7 +131,7 @@ export const WarehousesView = ({ lang, role }: { lang: Language; role: Role }) =
               ))}
             </tbody>
           </DataTable>
-        </div>
+        </div>}
       </Card>
     </div>
 

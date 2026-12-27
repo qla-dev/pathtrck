@@ -80,7 +80,7 @@ export const OfferStatusPicker = ({ lang, status, isChanging = false, disabled =
         aria-expanded={open}
         aria-busy={isChanging}
         className={cn(
-          'flex h-11 w-full cursor-pointer items-center gap-3 rounded-xl border px-4 transition-colors disabled:cursor-not-allowed disabled:opacity-60',
+          'flex h-11 w-full cursor-pointer items-center gap-3 rounded-field border px-4 transition-colors disabled:cursor-not-allowed disabled:opacity-60',
           statusColors(current),
         )}
       >
@@ -94,7 +94,7 @@ export const OfferStatusPicker = ({ lang, status, isChanging = false, disabled =
       </button>
 
       {open && (
-        <div role="listbox" aria-label={ui(lang, 'shipmentOperations.offerStatus', 'Offer status')} className="absolute inset-x-0 top-full z-[1300] mt-2 space-y-2 rounded-xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+        <div role="listbox" aria-label={ui(lang, 'shipmentOperations.offerStatus', 'Offer status')} className="absolute inset-x-0 top-full z-[1300] mt-2 space-y-2 rounded-field border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-slate-900">
           {OFFER_STATUSES.map((option) => (
             <button
               type="button"

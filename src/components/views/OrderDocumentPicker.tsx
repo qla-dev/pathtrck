@@ -51,7 +51,7 @@ export function OrderDocumentPicker({company,order,documents,value,onChange,onDo
  };
  return <section className={uploadOnly||compactUpload?'space-y-2 text-sm':'space-y-2 rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-700'} aria-label={t('Dokumenti naloga')}>
   <div onDragOver={e=>{e.preventDefault();if(!disabled)setDrag(true);}} onDragLeave={()=>setDrag(false)} onDrop={e=>{e.preventDefault();setDrag(false);void upload(Array.from(e.dataTransfer.files));}}
-   className={`rounded-xl border border-dashed ${compactUpload?'flex flex-wrap items-center gap-2 p-2.5':'border-2 p-4 text-center'} transition-colors ${drag?'border-sky-500 bg-sky-50 dark:bg-sky-950':'border-slate-300 bg-slate-50 dark:border-slate-600 dark:bg-slate-900'} ${disabled?'opacity-60':''}`}>
+   className={`rounded-field border border-dashed ${compactUpload?'flex flex-wrap items-center gap-2 p-2.5':'border-2 p-4 text-center'} transition-colors ${drag?'border-sky-500 bg-sky-50 dark:bg-sky-950':'border-slate-300 bg-slate-50 dark:border-slate-600 dark:bg-slate-900'} ${disabled?'opacity-60':''}`}>
     <UploadCloud className={compactUpload?'h-5 w-5 shrink-0 text-primary':'mx-auto mb-2 h-7 w-7 text-sky-500'}/>
     <div className={compactUpload?'min-w-40 flex-1':''}>
       <p className={compactUpload?'text-xs font-semibold':'font-semibold'}>{c('Učitaj ili ispusti dokumente','Upload or drop documents','Dokumente hochladen oder ablegen')}</p>

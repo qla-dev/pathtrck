@@ -93,7 +93,7 @@ export function LoadMultiSelect<Id extends string>({
         aria-haspopup="listbox"
         aria-expanded={open}
         title={summary || label}
-        className="flex h-9 w-full cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 text-left text-xs font-semibold text-slate-600 outline-none focus:border-primary disabled:cursor-default disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+        className="flex h-field w-full cursor-pointer items-center gap-2 rounded-field border border-slate-200 bg-white px-2.5 text-left text-xs font-semibold text-slate-600 outline-none focus:border-primary disabled:cursor-default disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
       >
         <Icon className={cn('h-3.5 w-3.5 shrink-0', selected.length ? 'text-primary' : 'text-slate-400')} />
         <span className={cn('min-w-0 flex-1 truncate', !summary && 'text-slate-400')}>{selectedLabel || summary || placeholder}</span>
@@ -111,7 +111,7 @@ export function LoadMultiSelect<Id extends string>({
           if (shown) onOpen?.();
           else setQuery('');
         }}
-        className="fixed inset-auto m-0 overflow-hidden [&:popover-open]:flex [&:popover-open]:flex-col [&_[role=listbox]]:max-h-none [&_[role=option]_span]:whitespace-normal rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
+        className="fixed inset-auto m-0 overflow-hidden [&:popover-open]:flex [&:popover-open]:flex-col [&_[role=listbox]]:max-h-none [&_[role=option]_span]:whitespace-normal rounded-field border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
       >
         {open && (
           <>

@@ -17,8 +17,11 @@ export const CHECKLIST_ORDER: ChecklistCategory[] = ['in_delivery', 'received', 
 
 // The handover documents gate `review` rather than `received`: the carrier marks the load received
 // when the drive ends, and files the paperwork the recipient then reviews.
-export const checklistCategory = (item: { key?: unknown; required_for_status?: unknown }): ChecklistCategory =>
-  String(item.key) === 'vehicle_return' ? 'finished' : ['proof_of_delivery', 'arrival_and_release_documents'].includes(String(item.key)) ? 'review' : 'in_delivery';
+export const checklistCategory = (item: { key?: unknown; required_for_status?: unknown }): ChecklistCategory => {
+  const category = CHECKLIST_ORDER.find(value => value === item.required_for_status);
+  if (category) return category;
+  return String(item.key) === 'vehicle_return' ? 'finished' : ['proof_of_delivery', 'arrival_and_release_documents'].includes(String(item.key)) ? 'review' : 'in_delivery';
+};
 
 /** Tasks still standing in the way of a status, itself included and everything before it. */
 export const pendingForCategory = <T extends { key?: unknown; status?: unknown }>(items: T[], category: ChecklistCategory): T[] => {
@@ -47,6 +50,36 @@ type Phrase = {
 const CUSTOMER_TASKS = new Set(['shipping_instructions', 'approve_draft', 'approve_awb', 'cargo_reconciliation']);
 
 const TASKS: Record<string, Record<Locale, Phrase>> = {
+  documents_received: {
+    en: { label: 'Receive and review documents', action: 'receive and review documents' },
+    bs: { label: 'Prijem i provjera dokumentacije', action: 'zaprimiti i provjeriti dokumentaciju' },
+    de: { label: 'Dokumenteneingang und -prüfung', action: 'Dokumente entgegennehmen und prüfen' },
+  },
+  booking: {
+    en: { label: 'Booking confirmation', action: 'confirm the booking' },
+    bs: { label: 'Potvrda bookinga', action: 'potvrditi booking' },
+    de: { label: 'Buchungsbestätigung', action: 'die Buchung bestätigen' },
+  },
+  pickup: {
+    en: { label: 'Cargo pickup', action: 'confirm cargo pickup' },
+    bs: { label: 'Preuzimanje tereta', action: 'potvrditi preuzimanje tereta' },
+    de: { label: 'Abholung der Fracht', action: 'die Abholung der Fracht bestätigen' },
+  },
+  transport: {
+    en: { label: 'Transport', action: 'confirm transport' },
+    bs: { label: 'Transport', action: 'potvrditi transport' },
+    de: { label: 'Transport', action: 'den Transport bestätigen' },
+  },
+  customs_declaration: {
+    en: { label: 'Customs declaration', action: 'file the customs declaration' },
+    bs: { label: 'Carinska deklaracija', action: 'podnijeti carinsku deklaraciju' },
+    de: { label: 'Zollanmeldung', action: 'die Zollanmeldung einreichen' },
+  },
+  customs_release: {
+    en: { label: 'Customs release', action: 'confirm customs release' },
+    bs: { label: 'Carinsko puštanje robe', action: 'potvrditi carinsko puštanje robe' },
+    de: { label: 'Zollfreigabe', action: 'die Zollfreigabe bestätigen' },
+  },
 "cargo_documents": {"en": {"label": "Receive and verify commercial invoice + packing list", "action": "receive and verify commercial invoice + packing list"}, "bs": {"label": "Prijem i provjera komercijalne fakture i pakirne liste", "action": "prijem i provjera komercijalne fakture i pakirne liste"}, "de": {"label": "Receive and verify commercial invoice + packing list", "action": "receive and verify commercial invoice + packing list"}},
 "cargo_reconciliation": {"en": {"label": "URGENT: approve cargo data and revised price", "action": "urgent: approve cargo data and revised price"}, "bs": {"label": "HITNO: potvrda robe i korigovane cijene", "action": "hitno: potvrda robe i korigovane cijene"}, "de": {"label": "URGENT: approve cargo data and revised price", "action": "urgent: approve cargo data and revised price"}},
 "dangerous_goods_check": {"en": {"label": "Dangerous goods documentation and handling", "action": "dangerous goods documentation and handling"}, "bs": {"label": "Dokumentacija i rukovanje opasnom robom", "action": "dokumentacija i rukovanje opasnom robom"}, "de": {"label": "Dangerous goods documentation and handling", "action": "dangerous goods documentation and handling"}},

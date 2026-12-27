@@ -7019,6 +7019,9 @@ function Workspace({ session, handleLogout }: { session: SessionState; handleLog
       refreshSignal={pricingRefreshSignal}
     />
   );
+  const fullBleedView = view === "aircraft" || view === "vessels" || view === "load-planning" || isTrackingMapActive;
+  const fillsViewHeight = fullBleedView || view === "messages";
+  const fillsWarehouseHeight = view === "warehouse-overview" || (view === "warehouses" && isElevatedAdmin);
 
   return (
     <div className="h-dvh bg-slate-50 dark:bg-slate-950 flex overflow-hidden">
@@ -7324,9 +7327,8 @@ function Workspace({ session, handleLogout }: { session: SessionState; handleLog
             // on a 2560px display (and ~950px on an ultrawide) while looking fine on a 1366px
             // laptop, so it only ever showed up on wider client machines.
             "flex-1 min-h-0 w-full max-w-none",
-            view === "aircraft" || view === "vessels" || view === "load-planning" || isTrackingMapActive
-              ? "p-0"
-              : "p-3 pb-20 md:pb-3",
+            // Reserve room for mobile navigation outside the view's padding.
+            !fullBleedView && "mb-16 md:mb-0",
             view === "messages" || view === "aircraft" || view === "vessels" || view === "load-planning"
               ? "overflow-hidden"
               : "overflow-y-auto",
@@ -7335,17 +7337,15 @@ function Workspace({ session, handleLogout }: { session: SessionState; handleLog
           <AnimatePresence mode="wait">
             <motion.div
               key={view}
+              data-view-layout={!fullBleedView ? '' : undefined}
               className={cn(
-                (view === "messages" ||
-                  view === "aircraft" ||
-                  view === "vessels" ||
-                  view === "load-planning" ||
-                  isTrackingMapActive) &&
-                  "h-full",
+                fillsViewHeight && "h-full",
+                fillsWarehouseHeight && "flex min-h-full flex-col",
+                !fullBleedView && "p-3",
               )}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
             >
               {view === "tracking" && (

@@ -157,7 +157,7 @@ export const AdminDriversView = ({ lang, role }: { lang: Language; role: Role })
 
   return (
     <>
-      <div className="space-y-3">
+      <div className="list-fill space-y-3">
         <PageHeader
           icon={UserRoundSearch}
           title={carriers}
@@ -185,7 +185,7 @@ export const AdminDriversView = ({ lang, role }: { lang: Language; role: Role })
             },
           ]}
         />
-        <Card className="shadow-none" contentClassName="p-0"><ServerDataTable edgeToEdge title={carriers} request={api.drivers.list} columns={columns} refreshKey={tableRefreshKey} initialPageSize={50} emptyMessage={`No ${carriers.toLowerCase()} found.`} /></Card>
+        <Card className="list-fill shadow-none" contentClassName="p-0"><ServerDataTable edgeToEdge title={carriers} request={api.drivers.list} columns={columns} refreshKey={tableRefreshKey} initialPageSize={50} emptyMessage={`No ${carriers.toLowerCase()} found.`} /></Card>
       </div>
       <ProfileModal open={selected !== null} kind="driver" record={selected} role={role} lang={lang} onClose={() => setSelected(null)} />
       <AdminSubscriptionModal open={subscriptionTarget !== null} target={subscriptionTarget} lang={lang} onClose={() => setSubscriptionTarget(null)} onSaved={() => { void drivers.refresh(); setTableRefreshKey((current) => current + 1); void showSuccess(u('adminSubscription.updated', 'Subscription updated'), u('adminSubscription.updatedText', 'The package, expiration and LenaAI tokens were saved.')); }} />

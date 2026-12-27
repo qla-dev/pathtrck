@@ -158,6 +158,7 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
   };
 
   const hasShipmentStatus = orderTabs.some(tab => tab.key === 'operations');
+  const hasTransportOperations = orderTabs.some(tab => tab.key === 'compliance');
   const subTabs: Array<{ key: SubTab; label: string; icon: LucideIcon; hidden?: boolean; badge?: number }> = [
     { key: 'overview', label: u('shipmentDetails.overview', 'Overview'), icon: LayoutDashboard },
     {
@@ -178,7 +179,7 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
 
   const documentsList = (
     <div className={documents.length || customsDocuments.length
-      ? 'space-y-3 border-b border-slate-200 dark:border-slate-800'
+      ? 'space-y-3 border-b border-slate-100 dark:border-slate-800'
       : undefined}>
       {documents.length || customsDocuments.length ? (
         <>
@@ -208,19 +209,19 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
   return (
     <div className="@container/shipment mx-auto flex min-h-0 w-full max-w-[1600px] flex-1 flex-col gap-3">
       <Card className="shrink-0 shadow-none" contentClassName="p-3">
-        <p className="mb-1 text-pretty text-xs font-bold text-slate-500 [overflow-wrap:anywhere]">
-          {u('shipmentDetails.shipments', 'Shipments')}
-          <span className="mx-2 text-slate-300 dark:text-slate-600" aria-hidden="true">/</span>
-          <span className="font-mono text-primary">{shipment.trackingNumber}</span>
-          {orderSummary && (
-            <>
-              <span className="mx-2 text-slate-300 dark:text-slate-600" aria-hidden="true">/</span>
-              <span className="font-medium text-slate-600 dark:text-slate-300">{orderSummary}</span>
-            </>
-          )}
-        </p>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0 flex-[1_1_21rem]">
+            <p className="mb-1 text-pretty text-xs font-bold text-slate-500 [overflow-wrap:anywhere]">
+              {u('shipmentDetails.shipments', 'Shipments')}
+              <span className="mx-2 text-slate-300 dark:text-slate-600" aria-hidden="true">/</span>
+              <span className="font-mono text-primary">{shipment.trackingNumber}</span>
+              {orderSummary && (
+                <>
+                  <span className="mx-2 text-slate-300 dark:text-slate-600" aria-hidden="true">/</span>
+                  <span className="font-medium text-slate-600 dark:text-slate-300">{orderSummary}</span>
+                </>
+              )}
+            </p>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="flex min-w-0 items-center gap-2 text-base font-black text-slate-950 dark:text-white sm:text-lg">
                 {transportType !== 'warehouse' && <>
@@ -261,8 +262,8 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
                   )}
                 </div>
                 {viewerOwnsNextTask ? (
-                  hasShipmentStatus && (
-                    <Button type="button" size="sm" className="shrink-0 gap-1.5 shadow-none" onClick={() => setSubTab('operations')}>
+                  hasTransportOperations && (
+                    <Button type="button" size="sm" className="shrink-0 gap-1.5 shadow-none" onClick={() => setSubTab('compliance')}>
                       <ArrowRight className="h-4 w-4" />{u('shipmentDetails.openAction', 'Open action')}
                     </Button>
                   )
@@ -339,7 +340,7 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
               <div className="flex min-h-0 flex-1 flex-col gap-3 p-3">
                 <h2 className="shrink-0 text-sm font-bold text-slate-900 dark:text-white">{u('shipmentDetails.partiesContacts', 'Parties & contacts')}</h2>
                 <div className="min-h-0 overflow-y-auto pr-1 [scrollbar-width:thin] [scrollbar-color:rgb(148_163_184/0.72)_transparent]">
-                  <div className="space-y-3 border-b border-slate-200 pb-3 dark:border-slate-800">
+                  <div className="space-y-3 border-b border-slate-100 pb-3 dark:border-slate-800">
                     <Contact label={u('shipmentDetails.customer', 'Customer')} party={customer} icon={Building2} />
                     <Contact label={transportType === 'warehouse' ? u('tracking.warehouseOperator', 'Warehouse operator') : u('shipmentDetails.provider', 'Provider')} party={{ ...provider, email: providerContact.email || provider.email, phone: providerContact.phone || provider.phone }} icon={transportType === 'warehouse' ? Warehouse : Building2} />
                     {transportType !== 'warehouse' && <div className="space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">

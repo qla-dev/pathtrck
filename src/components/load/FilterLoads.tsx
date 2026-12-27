@@ -809,7 +809,7 @@ export const FilterLoads = (props: FilterLoadsProps) => {
     <div className="w-full min-w-0 space-y-3">
       <div className="grid grid-cols-2 items-end gap-3 lg:flex [&_input]:placeholder:text-xs">
         <label className="col-span-2 block min-w-0 flex-1">
-          <div className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 transition-colors focus-within:border-primary dark:border-slate-700 dark:bg-slate-950">
+          <div className="flex h-9 items-center gap-2 rounded-field border border-slate-200 bg-white px-3 transition-colors focus-within:border-primary dark:border-slate-700 dark:bg-slate-950">
             <Hash className="h-4 w-4 shrink-0 text-slate-400" />
             <input
               aria-label={u('feed.filterBar.trackingNumber', 'Tracking number')}
@@ -822,7 +822,7 @@ export const FilterLoads = (props: FilterLoadsProps) => {
         </label>
 
         <label ref={startFieldRef} className={cn('relative col-span-2 block min-w-0 flex-1', variant === 'transport' && 'sm:col-span-1')}>
-          <div className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 transition-colors focus-within:border-primary dark:border-slate-700 dark:bg-slate-950">
+          <div className="flex h-9 items-center gap-2 rounded-field border border-slate-200 bg-white px-3 transition-colors focus-within:border-primary dark:border-slate-700 dark:bg-slate-950">
             <Search className="h-4 w-4 shrink-0 text-slate-400" />
             <input
               aria-label={variant === 'storage' ? u('feed.storage.location', 'Warehouse location') : u('feed.filterBar.pickup', 'Pickup')}
@@ -835,7 +835,7 @@ export const FilterLoads = (props: FilterLoadsProps) => {
             {startSearch.loading && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />}
           </div>
           {startSearch.isOpen && (
-            <div className="absolute left-0 right-0 top-full z-[80] mt-1 max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+            <div className="absolute left-0 right-0 top-full z-[80] mt-1 max-h-64 overflow-y-auto rounded-field border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
               {startSearch.results.map((result) => (
                 <button
                   key={result.id}
@@ -856,7 +856,7 @@ export const FilterLoads = (props: FilterLoadsProps) => {
         </label>
 
         {variant === 'transport' && <label ref={endFieldRef} className="relative col-span-2 block min-w-0 flex-1 sm:col-span-1">
-          <div className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 transition-colors focus-within:border-primary dark:border-slate-700 dark:bg-slate-950">
+          <div className="flex h-9 items-center gap-2 rounded-field border border-slate-200 bg-white px-3 transition-colors focus-within:border-primary dark:border-slate-700 dark:bg-slate-950">
             <MapPin className="h-4 w-4 shrink-0 text-slate-400" />
             <input
               aria-label={u('feed.filterBar.delivery', 'Delivery')}
@@ -869,7 +869,7 @@ export const FilterLoads = (props: FilterLoadsProps) => {
             {endSearch.loading && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />}
           </div>
           {endSearch.isOpen && (
-            <div className="absolute left-0 right-0 top-full z-[80] mt-1 max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+            <div className="absolute left-0 right-0 top-full z-[80] mt-1 max-h-64 overflow-y-auto rounded-field border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
               {endSearch.results.map((result) => (
                 <button
                   key={result.id}

@@ -734,7 +734,7 @@ export const AddWarehouseModal = ({
                   ) : (
                     <>
                       <StatusPill tone={entry.required ? 'bad' : 'muted'}>{entry.required ? u('addWarehouse.notUploaded', 'Not Uploaded') : u('addWarehouse.optional', 'Optional')}</StatusPill>
-                      <Button size="sm" variant="outline" className="h-8 shrink-0" onClick={() => fileInputs.current[entry.id]?.click()}>
+                      <Button size="sm" variant="outline" className="h-field shrink-0 rounded-field" onClick={() => fileInputs.current[entry.id]?.click()}>
                         {u('addWarehouse.upload', 'Upload')}
                       </Button>
                     </>

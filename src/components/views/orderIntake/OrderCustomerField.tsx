@@ -76,7 +76,7 @@ export function OrderCustomerField({
           role="listbox"
           id={listId}
           aria-label={customer}
-          className="absolute inset-x-0 top-full z-10 mt-1 max-h-52 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
+          className="absolute inset-x-0 top-full z-10 mt-1 max-h-52 overflow-y-auto rounded-field border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900"
         >
           {options.map((option, index) => (
             <button

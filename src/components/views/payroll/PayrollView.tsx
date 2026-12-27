@@ -36,7 +36,7 @@ function PayrollScreen({ lang, employees = [], companyId, preview = false }: Peo
   const currentGross = runTotals(data.runs[0]).gross;
 
   return (
-    <div className="min-w-0 space-y-3">
+    <div className="min-w-0 list-fill space-y-3">
       <PageHeader icon={Euro} title={t('title', 'Payroll')}
         subtitle={t('subtitle', 'Payroll runs and per-employee wage breakdowns')}
         actions={<HeaderButton disabled={!ready} onClick={() => { setError(''); setDialog(true); }}><Plus />{execute}</HeaderButton>}
@@ -49,7 +49,7 @@ function PayrollScreen({ lang, employees = [], companyId, preview = false }: Peo
         : run ? <PayrollDetail key={run.id} run={run} employees={employees} preview={preview} busy={data.busy} lang={lang} t={t}
           close={() => setSelected('')} advance={data.advance} execute={() => data.execute(run)}
           save={(employee, wages) => data.saveEmployee(run, employee, wages)} /> : (
-        <Card className="shadow-none" contentClassName="p-0" icon={FileSpreadsheet}
+        <Card className="list-fill shadow-none" contentClassName="p-0" icon={FileSpreadsheet}
           title={`${t('runs', 'Payroll runs')} (${data.runs.length})`}>
           <RecordTable rows={data.runs} minWidth="min-w-[540px]" empty={t('noRuns', 'No payroll runs yet.')} columns={[
             { key: 'period', header: t('period', 'Period'), render: row => formatMonth(lang, row.period) },

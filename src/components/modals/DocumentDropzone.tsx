@@ -225,7 +225,7 @@ export const DocumentDropzone = ({ open, onClose, onApply }: DocumentDropzonePro
               onDragLeave={() => setIsDragging(false)}
               onDrop={onDrop}
               onClick={() => phase !== 'scanning' && inputRef.current?.click()}
-              className={`flex flex-col items-center justify-center gap-4 rounded-3xl border-2 border-dashed p-10 text-center transition-colors sm:pl-6 ${
+              className={`flex flex-col items-center justify-center gap-4 rounded-field border-2 border-dashed p-10 text-center transition-colors sm:pl-6 ${
                 phase === 'scanning' ? 'cursor-default opacity-60' : 'cursor-pointer'
               } ${isDragging ? 'border-primary bg-primary/10' : 'border-white/25 bg-white/[0.03] hover:border-white/40'}`}
             >

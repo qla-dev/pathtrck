@@ -26,7 +26,7 @@ export function TourImportFile({ form }: Props) {
               if (file) void form.read(file);
             }} />
           <Button type="button" variant="outline" disabled={!!pending}
-            className={cn('h-auto min-h-16 min-w-0 flex-1 gap-2 rounded-xl border-dashed px-3 py-2 text-left hover:border-primary hover:bg-primary/5',
+            className={cn('h-auto min-h-16 min-w-0 flex-1 gap-2 rounded-field border-dashed px-3 py-2 text-left hover:border-primary hover:bg-primary/5',
               (amazon || book) && 'flex-col text-center', dragging && 'border-primary bg-primary/5')}
             onClick={() => input.current?.click()}
             onDragOver={event => { event.preventDefault(); setDragging(true); }}

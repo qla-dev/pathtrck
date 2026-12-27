@@ -18,7 +18,7 @@ type Props = {
 };
 
 /**
- * A real image uploader sized like a text field (min-h-9, full width) so it drops into the same
+ * A real image uploader sized like a text field so it drops into the same
  * form grid. Click or drag an image; it is uploaded through POST /auth/profile/image and the
  * returned public URL is handed back via onChange, so the surrounding form saves it like any URL.
  */
@@ -66,7 +66,7 @@ export function ImageUpload({
       onDragLeave={() => setDragging(false)}
       onDrop={onDrop}
       className={cn(
-        'flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg border px-2 py-1.5 text-[13px] outline-none transition-colors focus-visible:border-primary',
+        'flex h-field w-full cursor-pointer items-center gap-2.5 rounded-field border px-2 text-[13px] outline-none transition-colors focus-visible:border-primary',
         dragging ? 'border-primary bg-primary/5' : 'border-slate-200 bg-white hover:border-primary/50 dark:border-slate-700 dark:bg-slate-950',
         disabled && 'cursor-not-allowed opacity-60',
         className,

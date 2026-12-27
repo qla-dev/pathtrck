@@ -48,7 +48,7 @@ export const ChecklistPodModal = ({ lang, value, draftRecordKey, companyId, onUp
 
     </div>
     <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-      <label className={`flex min-h-56 cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-slate-300 p-6 text-center hover:border-primary ${busy ? 'pointer-events-none opacity-60' : ''}`}
+      <label className={`flex min-h-56 cursor-pointer flex-col items-center justify-center gap-3 rounded-field border-2 border-dashed border-slate-300 p-6 text-center hover:border-primary ${busy ? 'pointer-events-none opacity-60' : ''}`}
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => { event.preventDefault(); const file = event.dataTransfer.files[0]; if (file && !busy) void save(() => onUpload(file)); }}>
         <Upload className="h-8 w-8 text-primary" />

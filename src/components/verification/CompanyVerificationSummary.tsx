@@ -1,18 +1,13 @@
-import { Building2 } from 'lucide-react';
-
 import { ui } from '../../i18n';
-import { SummaryRow } from '../modals/PostLoadModal/SummaryRow';
-import { Card } from '../ui/Card';
 import { StatusBadge } from '../ui/StatusBadge';
 import type { CompanyVerification, CompanyVerificationProps } from './useCompanyVerification';
-import { VerificationProgress } from './VerificationProgress';
 
 export function CompanyVerificationSummary({ model, details, countryName }: {
   model: CompanyVerification;
   details: CompanyVerificationProps['companyDetails'];
   countryName: (code: string) => string;
 }) {
-  const { t, lang, profile, latest, readOnly, count, total, scope } = model;
+  const { t, lang, profile, latest } = model;
   if (!profile) return null;
 
   const country = profile.company.country_code || details?.country_code;
@@ -25,16 +20,19 @@ export function CompanyVerificationSummary({ model, details, countryName }: {
   ];
 
   return (
-    <>
-      <Card className="shadow-none" contentClassName="px-5 py-3" icon={Building2}
-        title={<span className="[overflow-wrap:anywhere]">{profile.company.name}</span>}
-        headerAction={latest && <StatusBadge tone="info">{t(latest.effective_status)}</StatusBadge>}>
-        {rows.filter(row => row.value).map(row => <SummaryRow key={row.label} label={row.label} value={row.value || ''} />)}
-      </Card>
-      {profile.can_manage && scope.country_code && (
-        <VerificationProgress title={t('progress')} count={count} total={total} caption={t('required')}
-          hint={readOnly && latest ? t(latest.effective_status) : t(count === total ? 'ready' : 'missing')} />
-      )}
-    </>
+    <section className="space-y-3 border-t border-slate-200 pt-3 dark:border-slate-800">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="text-sm font-semibold [overflow-wrap:anywhere]">{profile.company.name}</h3>
+        {latest && <StatusBadge tone="info">{t(latest.effective_status)}</StatusBadge>}
+      </div>
+      <dl className="grid gap-3 sm:grid-cols-2">
+        {rows.filter(row => row.value).map(row => (
+          <div key={row.label}>
+            <dt className="text-xs text-slate-500 dark:text-slate-400">{row.label}</dt>
+            <dd className="mt-0.5 text-sm [overflow-wrap:anywhere]">{row.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }

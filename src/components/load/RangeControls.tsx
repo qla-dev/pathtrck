@@ -46,7 +46,7 @@ export const DualRangeControl = ({ config }: { config: RangeFilterConfig }) => {
     <>
       {config.allowManualInput ? (
         <div className="grid grid-cols-2 gap-2 mb-3">
-          <label className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-500 flex items-center gap-1 focus-within:border-primary transition-colors">
+          <label className="rounded-field border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-500 flex items-center gap-1 focus-within:border-primary transition-colors">
             {prefix && <span className="text-slate-400">{prefix}</span>}
             <input
               type="number"
@@ -64,7 +64,7 @@ export const DualRangeControl = ({ config }: { config: RangeFilterConfig }) => {
             />
             {suffix && <span className="text-slate-400">{suffix}</span>}
           </label>
-          <label className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-500 flex items-center gap-1 focus-within:border-primary transition-colors">
+          <label className="rounded-field border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-500 flex items-center gap-1 focus-within:border-primary transition-colors">
             {prefix && <span className="text-slate-400">{prefix}</span>}
             <input
               type="number"
@@ -85,10 +85,10 @@ export const DualRangeControl = ({ config }: { config: RangeFilterConfig }) => {
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-2 mb-3">
-          <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-500">
+          <div className="rounded-field border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-500">
             {formatRangeValue(config.selectedMin, config)}
           </div>
-          <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-500">
+          <div className="rounded-field border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-500">
             {formatRangeValue(config.selectedMax, config)}
           </div>
         </div>
@@ -220,7 +220,7 @@ export const WeightRangeControl = ({ config, u }: { config: RangeFilterConfig; u
                 if (!Number.isFinite(nextValue)) return;
                 setMin(nextValue);
               }}
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1 text-xs text-slate-600 dark:text-slate-300 outline-none focus:border-primary focus:ring-1 focus:ring-primary/30 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+              className="w-full rounded-field border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1 text-xs text-slate-600 dark:text-slate-300 outline-none focus:border-primary focus:ring-1 focus:ring-primary/30 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
             />
             <button
               type="button"
@@ -257,7 +257,7 @@ export const WeightRangeControl = ({ config, u }: { config: RangeFilterConfig; u
                 if (!Number.isFinite(nextValue)) return;
                 setMax(nextValue);
               }}
-              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1 text-xs text-slate-600 dark:text-slate-300 outline-none focus:border-primary focus:ring-1 focus:ring-primary/30 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+              className="w-full rounded-field border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-2 py-1 text-xs text-slate-600 dark:text-slate-300 outline-none focus:border-primary focus:ring-1 focus:ring-primary/30 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
             />
             <button
               type="button"

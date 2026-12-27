@@ -372,7 +372,7 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className="space-y-3"
+      className="list-fill space-y-3"
     >
       <PageHeader
         icon={Truck}
@@ -431,7 +431,7 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -8 }}
         transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-        className="space-y-3"
+        className="list-fill space-y-3"
       >
       {vehicles.length > 0 && (
         <Card className="shadow-none" contentClassName="p-3">
@@ -440,10 +440,10 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input value={vehicleQuery} onChange={e => setVehicleQuery(e.target.value)} placeholder={u('fleet.searchVehicle', 'Pretraži vozilo…')} className="h-9 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-[13px] outline-none focus:border-primary dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
             </label>
-            <Button type="button" variant="outline" onClick={resetFleetFilters} className="shrink-0 text-slate-600 hover:text-primary dark:text-slate-300">
+            <HeaderButton variant="outline" onClick={resetFleetFilters}>
               <RotateCcw className="h-3.5 w-3.5" />{u('legacy.sidebarFilter.resetFilters', 'Reset filters')}
-            </Button>
-            <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
+            </HeaderButton>
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-3 max-sm:[&_svg]:hidden">
               {can('depots') && (
                 <HeaderButton variant="outline" onClick={() => { changeSection('depots'); setPendingAction('depot'); }}><Building2 />{t('Dodaj depo')}</HeaderButton>
               )}

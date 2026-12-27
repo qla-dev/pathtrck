@@ -17,7 +17,7 @@ export const HeaderButton = forwardRef<HTMLButtonElement, HeaderButtonProps>(
       data-header-button=""
       data-icon-only={iconOnly || undefined}
       className={cn(
-        'max-w-full shrink-0 disabled:cursor-not-allowed',
+        'max-w-[calc(100%+8px)] shrink-0 disabled:cursor-not-allowed',
         variant === 'secondary' && 'text-slate-600 hover:text-primary dark:text-slate-300',
         variant === 'outline' && [
           'text-slate-600 hover:border-slate-300 hover:bg-transparent dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-transparent',

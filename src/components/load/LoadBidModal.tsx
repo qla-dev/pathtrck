@@ -54,7 +54,7 @@ import {
 
 /** The quiet trigger used by the Included / Excluded charge pickers — matches the SelectField look. */
 const chargesTriggerClass =
-  'flex h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 text-left text-xs font-semibold text-slate-600 outline-none transition-colors focus:border-primary disabled:cursor-default disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200';
+  'flex h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-field border border-slate-200 bg-white px-2.5 text-left text-xs font-semibold text-slate-600 outline-none transition-colors focus:border-primary disabled:cursor-default disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200';
 
 type LoadBidModalProps = {
   open: boolean;

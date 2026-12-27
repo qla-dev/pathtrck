@@ -45,7 +45,7 @@ export function CompanyTeamView({ lang, onUserUpdated, onUpgrade, pricingRefresh
     if (full) toast({ tone: 'warn', title: t('full'), description: canUpgrade ? t('usage') : t('ownerOnly') });
   }, [full, canUpgrade]);
 
-  return <div className="space-y-3">
+  return <div className="list-fill space-y-3">
     <PageHeader icon={Users} title={t('title')} subtitle={subtitle}
       actions={<HeaderButton onClick={isAdmin ? team.openOwnerPlan : onUpgrade}
         disabled={!canUpgrade || team.busy} title={canUpgrade ? t('upgrade') : t('ownerOnly')}>

@@ -71,6 +71,6 @@ export const Card = ({
         {headerAction}
       </CardHeader>
     ) : null}
-    <div className={cn("p-3", contentClassName)}>{children}</div>
+    <div data-card-content className={cn("p-3", contentClassName)}>{children}</div>
   </div>
 );

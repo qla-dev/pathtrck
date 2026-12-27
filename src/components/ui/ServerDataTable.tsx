@@ -13,6 +13,7 @@ import {
 import { ApiEnvelope } from "../../services/api";
 import { cn } from "../../lib/cn";
 import { DataTable, TableText } from "./DataTable";
+import { EmptyState } from "./EmptyState";
 
 export type ServerDataTableColumn<T> = {
   key: string;
@@ -213,7 +214,7 @@ export const ServerDataTable = <T extends Record<string, unknown>>({
   const end = Math.min(page * pageSize, total);
 
   return (
-    <div>
+    <div className="list-fill">
       <div
         className={cn(
           "flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800",
@@ -369,12 +370,8 @@ export const ServerDataTable = <T extends Record<string, unknown>>({
             ))}
           </tbody>
         </DataTable>
-        {!loading && rows.length === 0 && !error && (
-          <div className="py-6 text-center text-sm text-slate-500">
-            {emptyMessage}
-          </div>
-        )}
       </div>
+      {!loading && rows.length === 0 && !error && <EmptyState title={emptyMessage} />}
 
       <div
         className={cn(

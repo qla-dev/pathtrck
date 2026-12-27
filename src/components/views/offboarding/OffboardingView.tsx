@@ -69,7 +69,7 @@ function OffboardingScreen({ lang, employees = [], companyId, preview = false }:
   const selected = data.activeCase;
 
   return (
-    <div className="min-w-0 space-y-3">
+    <div className="min-w-0 list-fill space-y-3">
       <PageHeader icon={UserMinus} title={t('title', 'Offboarding')}
         subtitle={t('subtitle', 'Departures, handovers and exit checklists')}
         actions={<HeaderButton disabled={!ready || !employees.length} onClick={() => setCreateOpen(true)}><Plus />{start}</HeaderButton>}
@@ -88,7 +88,7 @@ function OffboardingScreen({ lang, employees = [], companyId, preview = false }:
           advance={() => data.advance(selected.id, checklist.map(item => item.id))} cancel={() => data.cancel(selected.id)}
           note={text => data.addNote(selected.id, text)} lang={lang} t={t} />
       ) : (
-        <Card className="shadow-none" contentClassName="p-0" title={`${t('cases', 'Exit cases')} (${visible.length})`}
+        <Card className="list-fill shadow-none" contentClassName="p-0" title={`${t('cases', 'Exit cases')} (${visible.length})`}
           headerAction={<div className="flex flex-wrap gap-3">
             <SegmentedControl<ExitStatus | 'all'> wrap value={status} onChange={setStatus} label={t('common.status', 'Status')}
               options={(Object.keys(statuses) as (ExitStatus | 'all')[]).map(value => ({ value, label: statuses[value] }))} />

@@ -122,7 +122,7 @@ export const WarehouseAutocompleteField = ({
       />
 
       {showDropdown && (
-        <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+        <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-field border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
           {isLoading ? (
             <div className="flex items-center gap-2 px-3 py-3 text-sm text-slate-500">
               <Loader2 className="h-4 w-4 animate-spin" /> {loadingLabel}

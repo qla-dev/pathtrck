@@ -110,7 +110,7 @@ const SearchableSuggestionPills = ({ group, lang, onSubmit }: { group: Suggested
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-2 rounded-xl border border-primary/20 bg-white px-3 py-1.5 dark:bg-slate-900">
+      <div className="flex items-center gap-2 rounded-field border border-primary/20 bg-white px-3 py-1.5 dark:bg-slate-900">
         <Search className="h-3.5 w-3.5 shrink-0 text-primary" />
         <input
           value={term}

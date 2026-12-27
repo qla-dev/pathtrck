@@ -100,7 +100,7 @@ export function AccountingView({ lang, mode = 'accounting' }: { lang: Language; 
   </>;
 
   const panelProps = { acc, openForm };
-  return <div className="space-y-3">
+  return <div className="list-fill space-y-3">
     <PageHeader icon={pos ? ReceiptText : BookOpen} title={t(pos ? 'smartPos' : 'title')} subtitle={displayName ? `${displayName} · ${t(pos ? (context?.personal ? 'pos_personal_subtitle' : 'smartPosSubtitle') : 'subtitle')}` : t(pos ? 'smartPosSubtitle' : 'subtitle')}
       actions={posOn ? actions : undefined} filters={tabs.map(k => ({ id: k, label: t(k) }))} activeFilter={activeTab} onFilterChange={id => { setTab(String(id)); setSelectedId(null); }}
       stats={can('view') && invoiceTab && !selected ? stats : undefined} />

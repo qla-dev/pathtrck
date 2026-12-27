@@ -200,7 +200,7 @@ export const AdminCustomersView = ({
   };
   return (
     <>
-      <div className="space-y-3">
+      <div className="list-fill space-y-3">
         <PageHeader
           icon={UserRound}
           title="Customers"
@@ -247,7 +247,7 @@ export const AdminCustomersView = ({
             },
           ]}
         />
-        <Card className="shadow-none" contentClassName="p-0">
+        <Card className="list-fill shadow-none" contentClassName="p-0">
           <ServerDataTable
             key={customerScope}
             edgeToEdge

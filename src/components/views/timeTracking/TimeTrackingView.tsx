@@ -67,7 +67,7 @@ function TimeTrackingScreen({ lang, employees = [], vehicles = [], companyId, pr
   };
 
   return (
-    <div className="min-w-0 space-y-3">
+    <div className="min-w-0 list-fill space-y-3">
       <PageHeader icon={Clock3} title={t('title', 'Time tracking')}
         subtitle={t('subtitle', 'Work entries, running shifts and fleet usage')}
         actions={<HeaderButton disabled={!ready || !employees.length} onClick={newEntry}><Plus />{t('addEntry', 'Add entry')}</HeaderButton>}
@@ -84,7 +84,7 @@ function TimeTrackingScreen({ lang, employees = [], vehicles = [], companyId, pr
         <>
           <RunningShiftPanel {...data} start={(employee, vehicle) => void perform(() => data.start(employee, vehicle))}
             discard={() => void perform(data.discard)} employees={employees} vehicles={vehicles} stop={stop} t={t} />
-          <Card className="shadow-none" contentClassName="p-0" title={`${t('entries', 'Entries')} (${visible.length})`}
+          <Card className="list-fill shadow-none" contentClassName="p-0" title={`${t('entries', 'Entries')} (${visible.length})`}
             headerAction={<SearchField value={search} onChange={setSearch} t={t} />}>
             <RecordTable rows={visible} minWidth="min-w-[720px]" empty={t('noEntries', 'No time entries match these filters.')} columns={[
               { key: 'employee', header: t('common.employee', 'Employee'), render: personName },
@@ -100,7 +100,7 @@ function TimeTrackingScreen({ lang, employees = [], vehicles = [], companyId, pr
           </Card>
         </>
       ) : (
-        <Card className="shadow-none" contentClassName="p-0" title={t('usage', 'Vehicle usage')} icon={Truck}>
+        <Card className="list-fill shadow-none" contentClassName="p-0" title={t('usage', 'Vehicle usage')} icon={Truck}>
           <RecordTable rows={usedVehicles} empty={t('noUsage', 'No work entries are linked to a fleet vehicle.')} columns={[
             { key: 'plate', header: t('vehicle', 'Fleet vehicle') },
             { key: 'trips', header: t('linkedEntries', 'Linked entries'), align: 'right' },

@@ -20,8 +20,8 @@ export function TourImportAction({ lang, scope, onImported }: Props) {
 
   return (
     <>
-      <HeaderButton disabled={!canImport} onClick={() => setOpen(true)}>
-        <FileUp />{t('Uvezi ture')}
+      <HeaderButton className="min-w-max whitespace-nowrap" disabled={!canImport} onClick={() => setOpen(true)}>
+        <FileUp /><span>{t('Uvezi ture')}</span>
       </HeaderButton>
       {open && canImport && (
         <TourImport

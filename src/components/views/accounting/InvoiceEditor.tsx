@@ -117,7 +117,7 @@ export function InvoiceEditor({ acc, draft, setDraft, onSave, onClose }: { acc: 
           title={t('documents')}
           subtitle={formSubtitle(acc.lang, 'invoiceFiles')}
         >
-          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 p-4 text-sm font-semibold text-slate-500 hover:border-primary hover:text-primary dark:border-slate-700">
+          <label className="flex h-field cursor-pointer items-center justify-center gap-2 rounded-field border-2 border-dashed border-slate-200 px-3 text-sm font-semibold text-slate-500 hover:border-primary hover:text-primary dark:border-slate-700">
             <Upload className="h-4 w-4" />{t('upload')} · {draft.document_ids.length} {t('document')}
             <input className="sr-only" type="file" accept=".pdf,.png,.jpg,.jpeg" disabled={busy} onChange={e => { const file = e.target.files?.[0]; if (file) void run(async () => { const doc = await api.documents.upload({ file, type: 'INVOICE' }); setDraft(current => ({ ...current, document_ids: [...current.document_ids, doc.id] })); }); }} />
           </label>

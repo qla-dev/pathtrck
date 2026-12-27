@@ -6,7 +6,7 @@ import { Card } from '../ui/Card';
 import { IconSelect } from '../ui/IconSelect';
 import { InlineLoading } from '../ui/InlineDataState';
 import { Notice } from '../ui/Notice';
-import { documentCopy, useOpsCopy } from './opsCopy';
+import { documentCopy, opsTaskLabel, useOpsCopy } from './opsCopy';
 import { ProfileFooter } from './profile/ProfileForm';
 import { useOperationalSettings } from './profile/useOperationalSettings';
 import { transportModeIcons, transportModes } from './TransportFlowPanel';
@@ -32,7 +32,8 @@ export function OperationalSettings({ company, canSetup }: { company: number; ca
       subtitle={t('Predlošci zadataka i potrebnih dokumenata po vrsti transporta. Država, poslovni kapaciteti i verifikacija uređuju se u profilu firme.')}
       headerClassName="flex-nowrap"
       headerAction={canSetup && !!items.length && (
-        <Button type="button" variant="outline" disabled={busy} onClick={() => { newTaskIndex.current = items.length; add(); }}>
+        <Button type="button" variant="outline" className="shrink-0 whitespace-nowrap" disabled={busy}
+          onClick={() => { newTaskIndex.current = items.length; add(); }}>
           <Plus className="size-3.5 shrink-0" />{t('Dodaj zadatak')}
         </Button>
       )}>
@@ -65,7 +66,8 @@ export function OperationalSettings({ company, canSetup }: { company: number; ca
                     {taskFields.map(([key, label, max]) => (
                       <label key={key} className="min-w-0">
                         <Label>{label}</Label>
-                        <TextField placeholder={label} maxLength={max} value={item[key] ?? ''}
+                        <TextField placeholder={label} maxLength={max}
+                          value={key === 'label' && item.label === item.key ? opsTaskLabel(lang, item) : (item[key] ?? '')}
                           ref={key === 'label' ? input => {
                             if (!input || newTaskIndex.current !== index) return;
                             newTaskIndex.current = null;

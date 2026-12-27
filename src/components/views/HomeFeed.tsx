@@ -387,7 +387,7 @@ export const HomeFeed = ({
   ] satisfies Array<{ value: FeedLayoutMode; icon: typeof List; label: string }>;
 
   return (
-    <div className="w-full min-w-0 space-y-3">
+    <div className="w-full min-w-0 list-fill space-y-3">
       <PageHeader
         icon={Truck}
         title={loadsTitle}
@@ -452,14 +452,16 @@ export const HomeFeed = ({
       {loading ? (
         <ResultSkeletons layout={layout} />
       ) : sortedLoads.length === 0 ? (
-        <EmptyState
-          title={u('home.empty.title', 'No loads found')}
-          description={
-            loads.length === 0
-              ? u('home.empty.noLoads', 'There are no available loads in the freight exchange yet.')
-              : u('home.empty.noMatches', 'No loads match your current filters. Try adjusting your search criteria.')
-          }
-        />
+        <Card className="list-fill shadow-none" contentClassName="p-0">
+          <EmptyState
+            title={u('home.empty.title', 'No loads found')}
+            description={
+              loads.length === 0
+                ? u('home.empty.noLoads', 'There are no available loads in the freight exchange yet.')
+                : u('home.empty.noMatches', 'No loads match your current filters. Try adjusting your search criteria.')
+            }
+          />
+        </Card>
       ) : layout === 'list' && (
         <div className="space-y-3">
           {sortedLoads.map((load) => (

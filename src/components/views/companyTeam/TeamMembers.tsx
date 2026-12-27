@@ -76,7 +76,7 @@ export function TeamMembers({ team }: { team: CompanyTeam }) {
       </div> },
   ];
 
-  return <Card className="min-w-0 shadow-none" contentClassName="p-0">
+  return <Card className="list-fill min-w-0 shadow-none" contentClassName="p-0">
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 p-4 dark:border-slate-800">
       <div className="min-w-48 max-w-md flex-1">
         <TextField icon={Search} type="search" aria-label={t('searchMembers')} placeholder={t('searchMembers')}

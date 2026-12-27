@@ -252,7 +252,7 @@ export const PaymentModal = ({ open, lang, packageId, onClose, onSuccess }: Paym
                               <span className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300">
                                 {u('payments.amountLabel', 'Amount (KM)')}
                               </span>
-                              <div className="flex overflow-hidden rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus-within:border-primary">
+                              <div className="flex overflow-hidden rounded-field border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus-within:border-primary">
                                 <input
                                   type="number"
                                   inputMode="decimal"
@@ -290,7 +290,7 @@ export const PaymentModal = ({ open, lang, packageId, onClose, onSuccess }: Paym
 
                           <div>
                             <p className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-300">{u('payments.cardDetails', 'Card details')}</p>
-                            <div className="overflow-hidden rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus-within:border-primary">
+                            <div className="overflow-hidden rounded-field border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 focus-within:border-primary">
                               <input
                                 aria-label={u('payments.cardNumber', 'Card number')}
                                 value={cardNumber}

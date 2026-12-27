@@ -1,6 +1,35 @@
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
 
+@theme static {
+  --radius-field: 0.5rem;
+  --spacing-field: 2.25rem;
+}
+
+/* Cover native fields and listbox triggers across screens, dialogs, and portals. */
+:is(
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [type="button"], [type="submit"], [type="reset"], [type="image"], [data-field-segment]),
+  textarea,
+  select,
+  [role="combobox"],
+  [aria-haspopup="listbox"],
+  .flatpickr-calendar
+) {
+  border-radius: var(--radius-field);
+}
+
+/* Compact file inputs share the same height as text fields. */
+input[type="file"]:not([hidden], .hidden, .sr-only) {
+  height: var(--spacing-field);
+  padding-block: 0;
+  line-height: normal;
+}
+
+input[type="file"]:not([hidden], .hidden, .sr-only)::file-selector-button {
+  height: calc(var(--spacing-field) - 2px);
+  margin-inline-end: 0.5rem;
+}
+
 /* Fleet's add-vehicle action pairs a 28px visible surface with a 36px hit area. */
 :is([data-view-content] [data-action-button], [data-header-button]) {
   height: auto;
@@ -20,6 +49,10 @@
   width: 1rem;
   height: 1rem;
   flex-shrink: 0;
+}
+
+:is([data-view-content] [data-action-button], [data-header-button]).rounded-field {
+  border-radius: var(--radius-field);
 }
 
 [data-view-content] {
@@ -48,6 +81,11 @@
   padding-inline: 0;
 }
 
+/* The transparent hit area should not add space between toolbar surfaces. */
+[data-header-button] {
+  margin-inline: -4px;
+}
+
 @font-face {
   font-family: "FacebookSansBold";
   src: url("/fonts/FacebookSansBold.ttf") format("truetype");
@@ -60,7 +98,7 @@
   width: 240px;
   padding: 10px;
   border: 1px solid rgb(226 232 240);
-  border-radius: 16px;
+  border-radius: var(--radius-field);
   background: white;
   box-shadow: 0 18px 45px rgb(15 23 42 / 0.16);
 }
@@ -74,18 +112,18 @@
   height: 58px;
   max-height: 58px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-field);
   background: rgb(248 250 252);
 }
 
 .smart-time-flatpickr .flatpickr-time .numInputWrapper {
   height: 58px;
-  border-radius: 10px;
+  border-radius: var(--radius-field);
 }
 
 .smart-time-flatpickr .flatpickr-time input {
   height: 58px;
-  border-radius: 10px;
+  border-radius: var(--radius-field);
   color: rgb(15 23 42);
   font-size: 18px;
   font-weight: 800;
@@ -508,4 +546,22 @@ select:focus-visible {
 }
 .toast-slide {
   animation: toast-slide 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Let primary empty results use the space left after headers and filters. */
+[data-view-layout]:has(.list-fill [data-list-empty]) {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+}
+
+:is(.list-fill, .list-fill > [data-card-content]):has([data-list-empty]) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.list-fill-grid:has(.list-fill [data-list-empty]) {
+  flex: 1 1 auto;
+  align-items: stretch;
 }

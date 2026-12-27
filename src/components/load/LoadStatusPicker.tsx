@@ -69,8 +69,8 @@ export const LoadStatusPicker = ({ lang, status, isChanging = false, onChange, c
         aria-label={`${actionLabels?.[status] || trPackageStatus(lang, status)} status`}
         className={cn(
           compact
-            ? 'flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl border transition-colors disabled:cursor-wait disabled:opacity-60'
-            : 'flex h-12 w-full cursor-pointer items-center gap-3 rounded-xl border px-4 transition-colors disabled:cursor-wait disabled:opacity-60',
+            ? 'flex h-10 w-10 cursor-pointer items-center justify-center rounded-field border transition-colors disabled:cursor-wait disabled:opacity-60'
+            : 'flex h-12 w-full cursor-pointer items-center gap-3 rounded-field border px-4 transition-colors disabled:cursor-wait disabled:opacity-60',
           statusPickerColors(status)
         )}
       >
@@ -90,7 +90,7 @@ export const LoadStatusPicker = ({ lang, status, isChanging = false, onChange, c
       </button>
 
       {open && (
-        <div role="listbox" aria-label="Shipment status" className={cn('absolute top-full z-[1300] mt-2 space-y-2 rounded-xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-slate-900', compact ? 'right-0 w-56' : 'inset-x-0 w-full')}>
+        <div role="listbox" aria-label="Shipment status" className={cn('absolute top-full z-[1300] mt-2 space-y-2 rounded-field border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-slate-900', compact ? 'right-0 w-56' : 'inset-x-0 w-full')}>
           {LOAD_STATUS_OPTIONS.filter(([, option]) => !availableStatuses || availableStatuses.includes(option)).map(([value, option]) => (
             <button
               type="button"

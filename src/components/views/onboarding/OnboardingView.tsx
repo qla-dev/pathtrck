@@ -43,7 +43,7 @@ function OnboardingScreen({ lang, companyId, preview = false }: WorkforceProps &
   const requests = t('requests', 'Hiring requests');
 
   return (
-    <div className="min-w-0 space-y-3">
+    <div className="min-w-0 list-fill space-y-3">
       <PageHeader title={t('title', 'Onboarding')} subtitle={t('subtitle', 'Hiring requests and employee onboarding workflows')}
         icon={UserRoundPlus} actions={<HeaderButton disabled={!ready} onClick={() => setWizard(true)}>
           <Plus />{t('newHire', 'New hiring request')}
@@ -58,7 +58,7 @@ function OnboardingScreen({ lang, companyId, preview = false }: WorkforceProps &
           typeLabel={types[active.type]} startDate={formatDay(lang, active.draft.start)} close={() => data.setSelected('')}
           decide={action => data.decide(active.id, action)} t={t} />
       ) : (
-        <Card className="shadow-none" contentClassName="p-0" title={`${requests} (${visible.length})`}
+        <Card className="list-fill shadow-none" contentClassName="p-0" title={`${requests} (${visible.length})`}
           headerAction={<div className="flex flex-wrap gap-3">
             <SegmentedControl<HireStatus | 'all'> wrap value={filter} onChange={setFilter} label={t('common.status', 'Status')}
               options={(Object.keys(statusLabels) as (HireStatus | 'all')[]).map(value => ({ value, label: statusLabels[value] }))} />

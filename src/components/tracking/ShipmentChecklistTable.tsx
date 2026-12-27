@@ -81,7 +81,7 @@ export const ShipmentChecklistTable = ({ checklist, lang, dueDate = '—', toolb
       {toolbar && <div className="shrink-0 border-b border-slate-100 px-3 py-2.5 dark:border-slate-800">{toolbar}</div>}
       {checklist.length ? (
         <div className="min-h-0 overflow-auto">
-          <DataTable dense className={cn('min-w-[540px]', endDivider && 'border-b')}>
+          <DataTable dense className={cn('min-w-[540px]', endDivider && 'border-b border-slate-100 dark:border-slate-800')}>
             <thead className="bg-slate-50 text-[10px] font-black uppercase tracking-wider text-slate-400 dark:bg-slate-950">
               <tr>
                 <th>{u('shipmentDetails.task', 'Task')}</th>

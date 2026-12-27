@@ -5,7 +5,7 @@ import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  AlertTriangle, ArrowLeft, ArrowRight, Camera, CarFront, Check, CheckCircle2,
+  AlertTriangle, ArrowLeft, ArrowRight, Camera, CarFront, CheckCircle2,
   Fuel, Gauge, History, ImagePlus, LoaderCircle, LocateFixed, Map, MapPin,
   ShieldCheck, Trash2, TriangleAlert, X, UserRound, Building2, Wrench, RotateCcw,
 } from 'lucide-react';
@@ -15,6 +15,7 @@ import type { Language } from '../../types';
 import { cn } from '../../lib/cn';
 import { Button } from '../ui/Button';
 import { SmallModal } from '../ui/SmallModal';
+import { DialogStepper } from '../ui/DialogStepper';
 import { workspaceText } from '../workspace/workspaceCopy';
 import { AddressAutocompleteField } from '../modals/PostLoadModal/AddressAutocompleteField';
 import { AddressMapModal } from '../maps/AddressMapModal';
@@ -285,13 +286,7 @@ export const VehicleReturnModal = ({ open, loadId, companyId, drivers = [], depo
                   <h2 id={dialogId} className="truncate text-sm font-black text-slate-900 dark:text-white">{text.title} <span className="font-bold text-slate-400">· {vehicleName || `#${vehicleId || '—'}`}</span></h2>
                 </FormHeading>
               </div>
-              <div className="hidden items-center gap-1.5 md:flex">
-                {steps.map((label, index) => (
-                  <div key={label} className={cn('flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[11px] font-bold transition', index === step ? 'bg-primary text-white' : index < step ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300' : 'bg-slate-100 text-slate-400 dark:bg-slate-800')}>
-                    <span className="flex h-4 w-4 items-center justify-center rounded-full bg-white/25">{index < step ? <Check className="h-2.5 w-2.5" /> : index + 1}</span>{label}
-                  </div>
-                ))}
-              </div>
+              <DialogStepper steps={steps} current={step} label={text.title} className="hidden md:flex" />
 
               <button type="button" disabled={submitting} onClick={onClose} aria-label={text.close} className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 text-slate-500 transition hover:border-primary hover:text-primary dark:border-slate-700"><X className="h-4 w-4" /></button>
             </header>
@@ -405,7 +400,7 @@ export const VehicleReturnModal = ({ open, loadId, companyId, drivers = [], depo
                               <h3 className="mt-1 text-lg font-black tracking-tight text-slate-950 dark:text-white">{text.photoTitle}</h3>
                               <p className="mt-1 text-xs text-slate-500">{text.photoHelp}</p>
                             </div>
-                            <button type="button" onClick={() => inputRef.current?.click()} onDrop={(event) => { event.preventDefault(); addPhotos(event.dataTransfer.files); }} onDragOver={(event) => event.preventDefault()} className="group flex min-h-36 w-full cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-primary/30 bg-white p-5 text-center transition hover:border-primary dark:bg-slate-900">
+                            <button type="button" onClick={() => inputRef.current?.click()} onDrop={(event) => { event.preventDefault(); addPhotos(event.dataTransfer.files); }} onDragOver={(event) => event.preventDefault()} className="group flex min-h-36 w-full cursor-pointer flex-col items-center justify-center rounded-field border-2 border-dashed border-primary/30 bg-white p-5 text-center transition hover:border-primary dark:bg-slate-900">
                               <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary text-white transition group-hover:-translate-y-0.5"><ImagePlus className="h-5 w-5" /></span>
                               <strong className="mt-3 text-sm text-slate-900 dark:text-white">{text.addPhotos}</strong>
                               <span className="mt-0.5 text-xs text-slate-500">{text.minimum} · {photos.length}/10</span>

@@ -52,7 +52,7 @@ export const Label = ({ children, required }: { children: ReactNode; required?: 
 );
 
 const controlBase =
-  'h-9 w-full rounded-xl border border-slate-200 bg-white text-[13px] text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white';
+  'h-field w-full rounded-field border border-slate-200 bg-white text-[13px] text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white';
 
 /** A search field can keep removable selections inside the same focus border as the input. */
 export const TextField = ({
@@ -68,7 +68,7 @@ export const TextField = ({
     <div
       className={cn('relative', hasChips && [
         controlBase,
-        'flex h-auto min-h-9 cursor-text flex-wrap items-center gap-1 px-1.5 py-1 focus-within:border-primary',
+        'flex h-auto min-h-field cursor-text flex-wrap items-center gap-1 px-1.5 py-1 focus-within:border-primary',
         error,
       ])}
       onClick={hasChips ? (event) => {
@@ -150,7 +150,7 @@ export const TextareaField = ({
       placeholder={placeholder}
       onChange={(event) => onChange(event.target.value)}
       className={cn(
-        'w-full resize-none rounded-xl border border-slate-200 bg-white p-3 pb-6 text-sm text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white',
+        'w-full resize-none rounded-field border border-slate-200 bg-white p-3 pb-6 text-sm text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white',
         fill && 'grow'
       )}
     />
@@ -292,7 +292,7 @@ export const CounterRow = ({
       <Icon className="h-3.5 w-3.5" />
     </IconTile>
     <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-700 dark:text-slate-200">{label}</span>
-    <div className="flex h-8 shrink-0 items-center gap-1 rounded-xl border border-slate-200 px-1 dark:border-slate-700">
+    <div className="flex h-8 shrink-0 items-center gap-1 rounded-field border border-slate-200 px-1 dark:border-slate-700">
       <button
         type="button"
         onClick={() => onChange(Math.max(0, value - 1))}
@@ -355,19 +355,20 @@ export const PhoneField = ({
         type="button"
         onClick={() => setOpen((current) => !current)}
         onBlur={() => window.setTimeout(() => setOpen(false), 120)}
-        className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1 rounded-l-xl border border-r-0 border-slate-200 bg-white px-2 dark:border-slate-700 dark:bg-slate-950"
+        className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1 rounded-l-field border border-r-0 border-slate-200 bg-white px-2 dark:border-slate-700 dark:bg-slate-950"
       >
         <img src={`https://flagcdn.com/w40/${selected.code}.png`} alt="" className="h-3 w-5 rounded-[2px] object-cover" />
         <ChevronDown className="h-3 w-3 text-slate-400" />
       </button>
       <input
+        data-field-segment
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={`${dial} ${placeholder}`}
-        className="h-10 min-w-0 flex-1 rounded-r-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+        className="h-10 min-w-0 flex-1 rounded-r-field border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
       />
       {open && (
-        <div className="absolute left-0 top-11 z-30 max-h-56 w-44 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+        <div className="absolute left-0 top-11 z-30 max-h-56 w-44 overflow-y-auto rounded-field border border-slate-200 bg-white p-1 shadow-xl dark:border-slate-700 dark:bg-slate-900">
           {DIAL_CODES.map((entry) => (
             <button
               key={entry.code}

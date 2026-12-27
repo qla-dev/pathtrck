@@ -71,7 +71,7 @@ export const PaymentHistoryView = ({ lang }: { lang: Language }) => {
   };
 
   return (
-    <div className="space-y-3">
+    <div className="list-fill space-y-3">
       <PageHeader
         icon={FileText}
         title={u('payments.paymentHistory', 'Payment History')}
@@ -80,9 +80,9 @@ export const PaymentHistoryView = ({ lang }: { lang: Language }) => {
 
       {invoiceError && <p className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700 dark:bg-rose-950/30 dark:text-rose-300">{invoiceError}</p>}
 
-      <Card className="shadow-none" contentClassName="p-0">
+      <Card className="list-fill shadow-none" contentClassName="p-0">
         {loading || error || payments.length === 0 ? (
-          <div className="p-3">
+          <div className="list-fill p-3">
             <InlineDataState loading={loading} error={error} empty={u('payments.history.empty', 'No payments yet.')} onRetry={load} />
           </div>
         ) : (

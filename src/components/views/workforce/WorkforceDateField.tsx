@@ -9,7 +9,7 @@ import { flatpickrI18n } from '../../../i18n';
 import type { Language } from '../../../types';
 import { Label, TextField } from '../../modals/AddWarehouseModal/fields';
 
-export function WorkforceDateField({ label, value, onChange, lang, mode = 'date', min, max, required, disabled }: {
+export function WorkforceDateField({ label, value, onChange, lang, mode = 'date', min, max, required, disabled, placeholder }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
@@ -19,6 +19,7 @@ export function WorkforceDateField({ label, value, onChange, lang, mode = 'date'
   max?: string;
   required?: boolean;
   disabled?: boolean;
+  placeholder?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const pickerRef = useRef<Instance | null>(null);
@@ -103,7 +104,7 @@ export function WorkforceDateField({ label, value, onChange, lang, mode = 'date'
     <div className="min-w-0">
       <Label required={required}>{label}</Label>
       <TextField ref={inputRef} icon={CalendarDays}
-        aria-label={label} aria-required={required} disabled={disabled} className="cursor-pointer" />
+        aria-label={label} aria-required={required} disabled={disabled} placeholder={placeholder} className="cursor-pointer" />
     </div>
   );
 }

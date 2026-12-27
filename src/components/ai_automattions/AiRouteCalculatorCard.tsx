@@ -78,7 +78,7 @@ export const AiRouteCalculatorCard = ({
               <select
                 value={routeVehicle}
                 onChange={(e) => setRouteVehicle(e.target.value as keyof typeof ROUTE_MODELS_BY_VEHICLE)}
-                className="w-full h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-primary cursor-pointer"
+                className="w-full h-11 px-3 rounded-field border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-primary cursor-pointer"
               >
                 {Object.keys(ROUTE_MODELS_BY_VEHICLE).map((vehicle) => (
                   <option key={vehicle} value={vehicle}>{vehicle}</option>
@@ -91,7 +91,7 @@ export const AiRouteCalculatorCard = ({
               <select
                 value={routeModel}
                 onChange={(e) => setRouteModel(e.target.value)}
-                className="w-full h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-primary cursor-pointer"
+                className="w-full h-11 px-3 rounded-field border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-primary cursor-pointer"
               >
                 {routeModelOptions.map((model) => (
                   <option key={model} value={model}>{model}</option>
@@ -101,7 +101,7 @@ export const AiRouteCalculatorCard = ({
 
             <div className="space-y-2">
               <label className="text-[10px] font-bold uppercase text-slate-500">{u('landing.maxLoad', 'Max Load')}</label>
-              <div className="h-11 px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex items-center gap-3">
+              <div className="h-11 px-3 rounded-field border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex items-center gap-3">
                 <input
                   type="range"
                   min={400}
