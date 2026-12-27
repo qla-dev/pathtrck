@@ -66,8 +66,8 @@ export const HorizontalScrollMenu = ({ children, ariaLabel, className, activeTab
         role={isTabList ? 'tablist' : 'region'}
         aria-label={ariaLabel}
         onScroll={updateEdges}
-        className={cn('flex flex-nowrap gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
-          isTabList ? 'scroll-px-10 overflow-y-hidden' : 'scroll-smooth pb-1')}
+        className={cn('flex flex-nowrap gap-3 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+          isTabList ? 'scroll-px-10 overflow-y-hidden' : 'scroll-smooth')}
         style={isTabList && (!edges.left || !edges.right)
           ? { maskImage: `linear-gradient(to right, ${leftFade}, ${rightFade})` }
           : undefined}

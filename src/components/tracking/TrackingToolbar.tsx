@@ -34,7 +34,7 @@ export function TrackingToolbar({
         isMap && 'pointer-events-auto border-white/60 bg-white/25 shadow-md shadow-slate-900/10 backdrop-blur-md dark:border-white/10 dark:bg-slate-900/25',
       )}
     >
-      <div className="@container flex flex-wrap items-center gap-2 px-3 py-2">
+      <div className="@container flex flex-wrap items-center gap-3 p-3">
         <div className="relative min-w-0 flex-1 sm:min-w-44 sm:max-w-80">
           <TextField icon={Search} value={query} onChange={event => setQuery(event.target.value)}
             aria-label={placeholder} placeholder={placeholder}

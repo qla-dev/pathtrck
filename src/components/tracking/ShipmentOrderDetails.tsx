@@ -96,7 +96,6 @@ function ShipmentOrderContent({ loadId, lang, workspace, providerCompany, orderT
         summaryOnly
         lang={lang}
         onUpdated={onUpdated}
-        onOpenDocuments={openDocuments}
       />
     );
 

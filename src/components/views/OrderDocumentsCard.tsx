@@ -91,7 +91,7 @@ export function OrderDocumentsCard(props: Props) {
         </h2>
       }
       headerAction={
-        <div className="flex max-w-full flex-wrap items-center gap-1.5">
+        <div className="flex max-w-full flex-wrap items-center gap-3">
           {(count > 5 || query) && (
             <TextField type="search" icon={Search} aria-label={search} placeholder={search}
               value={query} onChange={event => setQuery(event.target.value)} className="h-8" />

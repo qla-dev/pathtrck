@@ -44,6 +44,7 @@ type IconSelectProps = {
 export const IconSelect = ({ value, onChange, options, placeholder, icon: FieldIcon, ariaLabel, className, disabled = false, searchable = false, searchPlaceholder = 'Search...', noResults = 'No options found.' }: IconSelectProps) => {
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [panelPosition, setPanelPosition] = useState<{ left: number; width: number; top?: number; bottom?: number; maxHeight: number } | null>(null);
@@ -62,6 +63,7 @@ export const IconSelect = ({ value, onChange, options, placeholder, icon: FieldI
     // DOM subtree and promote it above its scrolling/animated container.
     const panel = panelRef.current;
     panel?.showPopover();
+    searchRef.current?.focus({ preventScroll: true });
     return () => {
       if (panel?.matches(':popover-open')) panel.hidePopover();
     };
@@ -109,6 +111,7 @@ export const IconSelect = ({ value, onChange, options, placeholder, icon: FieldI
 
   const choose = (nextValue: string) => {
     if (disabled) return;
+    if (panelRef.current?.contains(document.activeElement)) rootRef.current?.querySelector('button')?.focus();
     onChange(nextValue);
     setOpen(false);
     setQuery('');
@@ -118,9 +121,13 @@ export const IconSelect = ({ value, onChange, options, placeholder, icon: FieldI
     <OptionGraphic key={option.logoUrl || option.value} option={option} selected={selectedGraphic} />
   );
 
-  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement | HTMLInputElement>) => {
     if (event.key === 'Escape') {
-      if(open){event.preventDefault();event.stopPropagation();}
+      if (open) {
+        event.preventDefault();
+        event.stopPropagation();
+        rootRef.current?.querySelector('button')?.focus();
+      }
       setOpen(false);
       return;
     }
@@ -134,9 +141,10 @@ export const IconSelect = ({ value, onChange, options, placeholder, icon: FieldI
       if (filteredOptions.length) setHighlightedIndex((current) => (current + direction + filteredOptions.length) % filteredOptions.length);
       return;
     }
-    if ((event.key === 'Enter' || event.key === ' ') && open) {
+    if ((event.key === 'Enter' || (event.key === ' ' && event.currentTarget instanceof HTMLButtonElement)) && open) {
       event.preventDefault();
-      choose(filteredOptions[highlightedIndex]?.value || '');
+      const option = filteredOptions[highlightedIndex];
+      if (option) choose(option.value);
     }
   };
 
@@ -150,35 +158,47 @@ export const IconSelect = ({ value, onChange, options, placeholder, icon: FieldI
         aria-expanded={open}
         onClick={() => { if (!disabled) setOpen((current) => !current); }}
         onKeyDown={onKeyDown}
-        className="flex h-9 w-full cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 text-left text-xs font-semibold text-slate-600 outline-none focus:border-primary disabled:cursor-wait disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+        className="flex h-9 w-full cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 text-left text-xs font-semibold text-slate-600 outline-none focus:border-primary disabled:cursor-wait disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
       >
         {selected ? optionGraphic(selected, true) : <FieldIcon className="h-3.5 w-3.5 shrink-0 text-slate-400" />}
         <span className={cn('min-w-0 flex-1 truncate', !selected && 'text-slate-400')}>{selected?.label || placeholder}</span>
         <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform', open && 'rotate-180')} />
       </button>
       {open && panelPosition && createPortal(
-        <div ref={panelRef} popover="manual" role="listbox" onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();setOpen(false);}}} style={panelPosition} className="fixed inset-auto m-0 z-[320] overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
-          {searchable && <div className="sticky top-0 z-10 mb-1 flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 dark:border-slate-700 dark:bg-slate-950"><Search className="h-3.5 w-3.5 text-slate-400" /><input autoFocus value={query} onChange={(event) => { setQuery(event.target.value); setHighlightedIndex(0) }} placeholder={searchPlaceholder} className="h-9 min-w-0 flex-1 bg-transparent text-xs outline-none dark:text-white" /></div>}
-          {filteredOptions.map((option, index) => (
-            <button
-              type="button"
-              role="option"
-              aria-selected={option.value === value}
-              key={`${option.value}-${index}`}
-              onMouseEnter={() => setHighlightedIndex(index)}
-              onClick={() => choose(option.value)}
-              className={cn(
-                'flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-slate-700 dark:text-slate-200',
-                highlightedIndex === index ? 'bg-slate-100 dark:bg-slate-800' : 'hover:bg-slate-50 dark:hover:bg-slate-800/70',
-                option.value === value && 'text-primary'
-              )}
-            >
-              {optionGraphic(option)}
-              <span className="min-w-0 flex-1 truncate">{option.label}</span>
-              {option.value === value && <Check className="h-3.5 w-3.5 shrink-0" />}
-            </button>
-          ))}
-          {filteredOptions.length === 0 && <p className="px-3 py-6 text-center text-xs text-slate-500">{noResults}</p>}
+        <div ref={panelRef} popover="manual" role="listbox" onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();setOpen(false);}}} style={panelPosition} className="fixed inset-auto m-0 z-[320] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl open:flex dark:border-slate-700 dark:bg-slate-900">
+          {searchable && (
+            <div className="shrink-0 px-1.5 pb-1 pt-1.5">
+              <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 dark:border-slate-700 dark:bg-slate-950">
+                <Search className="h-3.5 w-3.5 text-slate-400" />
+                <input ref={searchRef} value={query} onKeyDown={onKeyDown}
+                  onChange={event => { setQuery(event.target.value); setHighlightedIndex(0); }}
+                  placeholder={searchPlaceholder} aria-label={searchPlaceholder}
+                  className="h-9 min-w-0 flex-1 bg-transparent text-xs outline-none dark:text-white" />
+              </div>
+            </div>
+          )}
+          <div className={cn('min-h-0 overflow-y-auto px-1.5 pb-1.5', !searchable && 'pt-1.5')}>
+            {filteredOptions.map((option, index) => (
+              <button
+                type="button"
+                role="option"
+                aria-selected={option.value === value}
+                key={`${option.value}-${index}`}
+                onMouseEnter={() => setHighlightedIndex(index)}
+                onClick={() => choose(option.value)}
+                className={cn(
+                  'flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold text-slate-700 dark:text-slate-200',
+                  highlightedIndex === index ? 'bg-slate-100 dark:bg-slate-800' : 'hover:bg-slate-50 dark:hover:bg-slate-800/70',
+                  option.value === value && 'text-primary'
+                )}
+              >
+                {optionGraphic(option)}
+                <span className="min-w-0 flex-1 truncate">{option.label}</span>
+                {option.value === value && <Check className="h-3.5 w-3.5 shrink-0" />}
+              </button>
+            ))}
+            {filteredOptions.length === 0 && <p className="px-3 py-6 text-center text-xs text-slate-500">{noResults}</p>}
+          </div>
         </div>,
         rootRef.current?.closest('dialog') ?? document.body,
       )}

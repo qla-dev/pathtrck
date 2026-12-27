@@ -120,6 +120,7 @@ import { TrackingView } from "./components/views/TrackingView";
 import { trackingNavItem } from "./components/tracking/trackingNavItem";
 import { BrowserRouter, Link, Navigate, useNavigate } from "react-router-dom";
 import { WorkspaceContext, useWorkspace, useWorkspaceSession } from "./components/workspace/useWorkspace";
+import { useAccountingNavigation } from "./hooks/useAccountingNavigation";
 import { WorkspaceIdentity, WorkspaceLoader, WorkspaceSwitcher } from "./components/workspace/WorkspaceMenu";
 import { JoinCompanyDialog } from "./components/workspace/CompanyInvitation";
 import { userInWorkspace } from "./components/workspace/workspace";
@@ -5438,6 +5439,7 @@ function Account({ session }: { session: SessionState }) {
 function Workspace({ session, handleLogout }: { session: SessionState; handleLogout: () => Promise<void> }) {
   const { role, setRole, lang, setLang, isDark, setIsDark, setIsAuthRestoring, setCurrentUser } = session;
   const workspace = useWorkspace();
+  const financeModules = useAccountingNavigation(session.currentUser?.id, workspace.workspaceId);
   const [joinCompanyOpen, setJoinCompanyOpen] = useState(false);
   const currentUser = useMemo(() => userInWorkspace(session.currentUser, workspace.active), [session.currentUser, workspace.active]);
   const [landingScrollTarget, setLandingScrollTarget] = useState<string | null>(
@@ -6833,8 +6835,8 @@ function Workspace({ session, handleLogout }: { session: SessionState; handleLog
   const navItems = [
     ...roleNavItems.filter((item) => item.id !== "finance"),
     ...(currentUser?.can_access_fleet&&!roleNavItems.some(item=>item.id==='fleet')?[{id:'fleet',label:t.myFleet,icon:Truck}]:[]),
-    { id: "smart-pos", label: accountingText(lang, "smartPos"), icon: ReceiptText },
-    { id: "accounting", label: accountingText(lang, "title"), icon: Banknote },
+    ...(financeModules.smartPos ? [{ id: "smart-pos", label: accountingText(lang, "smartPos"), icon: ReceiptText }] : []),
+    ...(financeModules.accounting ? [{ id: "accounting", label: accountingText(lang, "title"), icon: Banknote }] : []),
     { id: "crm", label: accountingText(lang, "crm"), icon: Handshake },
     { id: "ops", label: accountingText(lang, "ops"), icon: ClipboardList },
     { id: "company-team", label: teamText(lang)("title"), icon: ContactRound },

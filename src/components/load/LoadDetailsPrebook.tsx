@@ -824,22 +824,24 @@ export const LoadDetailsPrebook = ({ open, load, onClose, lang, role, userId, co
                       </div>
                     )}
                   </> : userId != null && load.customerUserId === userId ? (
-                    <div className="grid gap-2 border-t border-slate-100 pt-2 dark:border-slate-800 sm:grid-cols-2 xl:grid-cols-1">
+                    <div className="grid gap-3 border-t border-slate-100 pt-3 dark:border-slate-800 sm:grid-cols-2 xl:grid-cols-1">
                       <Button
+                        size="lg"
                         variant="outline"
-                        className="min-h-10 w-full rounded-xl"
+                        className="min-h-12 w-full gap-2 text-sm font-bold"
                         onClick={() => onEdit?.(load)}
                       >
-                        <Pencil className="mr-2 h-4 w-4" />
+                        <Pencil className="h-4 w-4" />
                         {u('Edit load', 'Edit load')}
                       </Button>
                       <Button
-                        className="min-h-10 w-full rounded-xl shadow-sm"
+                        size="lg"
+                        className="min-h-12 w-full gap-2 text-sm font-bold shadow-sm"
                         onClick={() => setOffersOpen(true)}
                       >
-                        <UsersRound className="mr-2 h-4 w-4" />
+                        <UsersRound className="h-4 w-4" />
                         {u('offers.view', 'View offers')}
-                        <span className="ml-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-white/20 px-1 text-[10px] font-black">{offers.length}</span>
+                        <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white/20 px-1 text-[10px] font-black">{offers.length}</span>
                       </Button>
                     </div>
                   ) : isCompanyOperationsRole(role) ? (

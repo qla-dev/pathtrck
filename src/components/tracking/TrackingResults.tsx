@@ -7,7 +7,7 @@ import { RecordTable, type RecordColumn } from '../ui/RecordTable';
 type CardLayout = 'list' | 'grid';
 
 const TrackingCardsSkeleton = ({ layout }: { layout: CardLayout }) => (
-  <div className={cn('mt-3 animate-pulse gap-3', layout === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3' : 'flex flex-col')}>
+  <div className={cn('animate-pulse gap-3', layout === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3' : 'flex flex-col')}>
     {Array.from({ length: 6 }, (_, index) => (
       <Card key={index} className="min-h-52 shadow-none" contentClassName="p-4">
         <div className="flex justify-between">
@@ -34,7 +34,7 @@ export function TrackingTable<T extends Record<string, any>>({ rows, columns, lo
   minWidth: string;
 }) {
   return (
-    <Card className="mt-3 shadow-none" contentClassName="p-0">
+    <Card className="shadow-none" contentClassName="p-0">
       <RecordTable stickyHeader columns={columns} rows={rows} loading={loading}
         minWidth={minWidth} empty={empty} onRowClick={onOpen} />
     </Card>
@@ -45,9 +45,9 @@ export function TrackingCards({ layout, loading, empty, children }: {
   layout: CardLayout; loading: boolean; empty?: string; children: ReactNode;
 }) {
   if (loading) return <TrackingCardsSkeleton layout={layout} />;
-  if (empty) return <div className="mt-3 rounded-2xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500 dark:border-slate-800">{empty}</div>;
+  if (empty) return <div className="rounded-2xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500 dark:border-slate-800">{empty}</div>;
   return (
-    <div className={cn('mt-3', layout === 'list' ? 'space-y-3' : 'grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3')}>
+    <div className={layout === 'list' ? 'space-y-3' : 'grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3'}>
       {children}
     </div>
   );
@@ -69,7 +69,7 @@ export function TrackingCard({ onOpen, children, actions }: {
 
 export function TrackingRoute({ from, to }: { from?: ReactNode; to: ReactNode }) {
   return (
-    <div className={cn('mt-3 grid min-w-0 items-center gap-2', from ? 'grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]' : 'grid-cols-1')}>
+    <div className={cn('mt-3 grid min-w-0 items-center gap-3', from ? 'grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]' : 'grid-cols-1')}>
       {from && <>
         <div className="flex min-w-0 items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-sky-700 dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-sky-300">
           {from}

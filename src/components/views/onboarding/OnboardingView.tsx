@@ -59,7 +59,7 @@ function OnboardingScreen({ lang, companyId, preview = false }: WorkforceProps &
           decide={action => data.decide(active.id, action)} t={t} />
       ) : (
         <Card className="shadow-none" contentClassName="p-0" title={`${requests} (${visible.length})`}
-          headerAction={<div className="flex flex-wrap gap-2">
+          headerAction={<div className="flex flex-wrap gap-3">
             <SegmentedControl<HireStatus | 'all'> wrap value={filter} onChange={setFilter} label={t('common.status', 'Status')}
               options={(Object.keys(statusLabels) as (HireStatus | 'all')[]).map(value => ({ value, label: statusLabels[value] }))} />
             <SearchField value={search} onChange={setSearch} t={t} />

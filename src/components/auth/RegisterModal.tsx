@@ -23,6 +23,7 @@ import { Label, TextField } from '../modals/AddWarehouseModal/fields';
 import { Notice } from '../ui/Notice';
 import { Card } from '../ui/Card';
 import { RolePermissionsCard } from '../ui/RolePermissionsCard';
+import { ReviewLayout } from '../ui/ReviewLayout';
 import { CompactCard } from '../ui/CompactCard';
 import { ChoiceCard } from '../modals/PostLoadModal/ChoiceCard';
 import { Button } from '../ui/Button';
@@ -221,8 +222,25 @@ export const RegisterModal = ({ lang, labels, onComplete, onClose }: RegisterMod
             </ol>
           </nav>
           <div ref={contentRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            <div className="grid items-start gap-8 p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-12">
-              <main className="min-w-0">
+            <ReviewLayout summary={<>
+                <Card contentClassName="p-5">
+                  <div className="mb-5 flex items-center gap-3 border-b border-slate-200 dark:border-slate-800 -mx-5 px-5 pb-4"><IconTile className="size-10 rounded-xl"><User className="h-5 w-5" /></IconTile><FormHeading subtitle={formSubtitle(lang, 'profile')}><h2 className="font-bold">{u('register.summary', 'Your account')}</h2></FormHeading></div>
+                  <div>
+                  <SummaryRow label={u('setup.accountType', 'Account type')} value={accountType === 'business' ? u('setup.business', 'Legal entity') : u('setup.individual', 'Individual')} />
+                  {driverData.name.trim() && <SummaryRow label={u('onboarding.fullName', 'Full name')} value={driverData.name} />}
+                  {role === 'driver' && carData.plate.trim() && <SummaryRow label={labels.licensePlate} value={carData.plate} />}
+                  </div>
+                  <p className="mt-4 border-t border-slate-100 pt-4 text-xs leading-relaxed text-slate-500 dark:border-slate-800">{u('register.summaryHint', 'Your setup adapts to the account type and role you choose.')}</p>
+                </Card>
+                {role && <RolePermissionsCard
+                  title={selectedRoleLabel}
+                  permissions={rolePermissions}
+                  permissionsLabel={u('register.permissions', 'permissions')}
+                  icon={role === 'company' ? Crown : role === 'warehouse' ? Warehouse : role === 'driver' ? Truck : PackageIcon}
+                  tone={role === 'company' || role === 'warehouse' ? 'bg-amber-500/15 text-amber-600 dark:text-amber-300' : role === 'driver' ? 'bg-orange-500/15 text-orange-600 dark:text-orange-300' : 'bg-sky-500/15 text-sky-600 dark:text-sky-300'}
+                  shell={role === 'company' || role === 'warehouse' ? 'border-amber-200/80 bg-gradient-to-br from-amber-50 to-white dark:border-amber-900/50 dark:from-amber-950/30 dark:to-slate-900' : role === 'driver' ? 'border-orange-200/80 bg-gradient-to-br from-orange-50 to-white dark:border-orange-900/50 dark:from-orange-950/30 dark:to-slate-900' : 'border-sky-200/80 bg-gradient-to-br from-sky-50 to-white dark:border-sky-900/50 dark:from-sky-950/30 dark:to-slate-900'}
+                />}
+              </>}>
                 <p className="mb-2 text-xs font-semibold text-slate-400">{u('postLoadModal.stepLabel', 'Step')} {stepIndex + 1} / {steps.length}</p>
                 <h2 ref={headingRef} tabIndex={-1} className="mb-6 text-xl font-bold outline-none">{steps[stepIndex]?.title}</h2>
                 <AnimatePresence mode="wait" initial={false} custom={transitionDirection}>
@@ -341,27 +359,7 @@ export const RegisterModal = ({ lang, labels, onComplete, onClose }: RegisterMod
                     </div>}
                   </motion.div>
                 </AnimatePresence>
-              </main>
-              <aside className="min-w-0 space-y-4 lg:sticky lg:top-8">
-                <Card contentClassName="p-5">
-                  <div className="mb-5 flex items-center gap-3 border-b border-slate-200 dark:border-slate-800 -mx-5 px-5 pb-4"><IconTile className="size-10 rounded-xl"><User className="h-5 w-5" /></IconTile><FormHeading subtitle={formSubtitle(lang, 'profile')}><h2 className="font-bold">{u('register.summary', 'Your account')}</h2></FormHeading></div>
-                  <div>
-                  <SummaryRow label={u('setup.accountType', 'Account type')} value={accountType === 'business' ? u('setup.business', 'Legal entity') : u('setup.individual', 'Individual')} />
-                  {driverData.name.trim() && <SummaryRow label={u('onboarding.fullName', 'Full name')} value={driverData.name} />}
-                  {role === 'driver' && carData.plate.trim() && <SummaryRow label={labels.licensePlate} value={carData.plate} />}
-                  </div>
-                  <p className="mt-4 border-t border-slate-100 pt-4 text-xs leading-relaxed text-slate-500 dark:border-slate-800">{u('register.summaryHint', 'Your setup adapts to the account type and role you choose.')}</p>
-                </Card>
-                {role && <RolePermissionsCard
-                  title={selectedRoleLabel}
-                  permissions={rolePermissions}
-                  permissionsLabel={u('register.permissions', 'permissions')}
-                  icon={role === 'company' ? Crown : role === 'warehouse' ? Warehouse : role === 'driver' ? Truck : PackageIcon}
-                  tone={role === 'company' || role === 'warehouse' ? 'bg-amber-500/15 text-amber-600 dark:text-amber-300' : role === 'driver' ? 'bg-orange-500/15 text-orange-600 dark:text-orange-300' : 'bg-sky-500/15 text-sky-600 dark:text-sky-300'}
-                  shell={role === 'company' || role === 'warehouse' ? 'border-amber-200/80 bg-gradient-to-br from-amber-50 to-white dark:border-amber-900/50 dark:from-amber-950/30 dark:to-slate-900' : role === 'driver' ? 'border-orange-200/80 bg-gradient-to-br from-orange-50 to-white dark:border-orange-900/50 dark:from-orange-950/30 dark:to-slate-900' : 'border-sky-200/80 bg-gradient-to-br from-sky-50 to-white dark:border-sky-900/50 dark:from-sky-950/30 dark:to-slate-900'}
-                />}
-              </aside>
-            </div>
+            </ReviewLayout>
           </div>
           <footer className="shrink-0 border-t border-slate-200 bg-white px-5 py-4 dark:border-slate-800 dark:bg-slate-900 sm:px-8">
             {socialError && <Notice tone="bad" className="mb-3">{socialError}</Notice>}

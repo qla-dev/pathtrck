@@ -94,7 +94,7 @@ export const PageHeader = ({
         'flex min-h-15 flex-wrap justify-between bg-gradient-to-r from-white via-primary/5 to-primary/10 dark:bg-slate-900 dark:from-slate-900 dark:via-primary/5 dark:to-primary/10',
         cover
           ? 'items-end gap-3 px-4 pb-4 sm:px-5'
-          : 'items-center gap-2 rounded-2xl border border-primary/15 px-3 py-2 dark:border-primary/20',
+          : 'items-center gap-3 rounded-2xl border border-primary/15 px-3 py-2 dark:border-primary/20',
       )}>
         <div className={cn('flex min-w-0 items-center gap-3', cover && 'flex-1 basis-64 sm:gap-4')}>
           {leading && <div className={cn('flex shrink-0 items-center gap-2', cover && 'relative -mt-10 self-start')}>{leading}</div>}
@@ -114,7 +114,7 @@ export const PageHeader = ({
           </div>
         </div>
         {actions && (
-          <div className={cn('flex min-w-0 max-w-full flex-wrap items-center gap-1.5', cover && 'ml-auto')}>
+          <div className={cn('flex min-w-0 max-w-full flex-wrap items-center gap-3', cover && 'ml-auto')}>
             {actions}
           </div>
         )}
@@ -122,11 +122,11 @@ export const PageHeader = ({
   );
 
   return (
-    <div className={cn('min-w-0 space-y-2', className)}>
+    <div data-page-header className={cn('min-w-0 space-y-3', className)}>
       {cover ? <Card className="shadow-none" contentClassName="p-0">{cover}{heading}</Card> : heading}
 
       {((filters && filters.length > 1) || filtersAside) && (
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 items-center gap-3">
           {filters && filters.length > 1 && (
             <HorizontalScrollMenu
               ariaLabel={typeof title === 'string' ? title : 'Sections'}
@@ -142,7 +142,7 @@ export const PageHeader = ({
                   title={filter.label}
                   onClick={() => onFilterChange?.(filter.id)}
                   className={cn(
-                    'max-w-[240px] shrink-0 cursor-pointer truncate rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors',
+                    'max-w-[240px] shrink-0 cursor-pointer truncate rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary',
                     filter.id === activeFilter
                       ? 'border-primary bg-primary text-white'
                       : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300',
@@ -158,7 +158,7 @@ export const PageHeader = ({
       )}
 
       {stats && stats.length > 0 && (
-        <section className={cn('grid gap-2', columns)}>
+        <section className={cn('grid gap-3', columns)}>
           {stats.map((metric) => (
             <HeaderStatCard key={metric.label} {...metric} />
           ))}

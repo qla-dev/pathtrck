@@ -13,6 +13,7 @@ import { showError } from '../../lib/swal';
 import { checklistOwner } from '../../lib/shipmentChecklist';
 import { TableActionButton } from '../ui/TableActionButton';
 import { Button } from '../ui/Button';
+import { Card } from '../ui/Card';
 import { Notice } from '../ui/Notice';
 import { ShipmentChecklistTable } from './ShipmentChecklistTable';
 import { ChecklistAgentModal } from './ChecklistAgentModal';
@@ -582,11 +583,11 @@ const ShipmentOperationsEditor = ({ workspace, lang, role, onOpenDocuments, read
 
 /** Tracking is a read-only notification feed. Operations and CI/PL receipt live in Transport orders. */
 export function ShipmentOperationsTab(props:Props){return props.summaryOnly?<ShipmentOpsToday {...props}/>:<ShipmentOperationsEditor {...props}/>;}
-function ShipmentOpsToday({workspace,lang,onOpenDocuments,timeline}:Props){
+function ShipmentOpsToday({workspace,lang,timeline}:Props){
  const [fetchedTimeline,setFetchedTimeline]=useState<Record<string,any>|null>(null),[error,setError]=useState('');const bs=['bs','hr','sr'].includes(lang);
  const workspaceId=Number(workspace.id);
  const data=timeline ?? fetchedTimeline;
- const copy:Record<string,string>={'Customs cleared':'Carinski pušteno','Order confirmed':'Nalog potvrđen','Booking confirmed':'Booking potvrđen','Documents received and reviewed':'Dokumentacija zaprimljena i provjerena','Pickup confirmed':'Preuzimanje potvrđeno','In transit':'U transportu','Received at warehouse':'Roba zaprimljena u skladište','Dispatched from warehouse':'Roba otpremljena iz skladišta','Delivered':'Isporučeno','Proof of delivery available':'Dostupna potvrda isporuke','Action required':'Potrebna radnja','All operational milestones completed':'Sve operativne faze su završene','Required documents must be supplied, received and reviewed.':'Potrebno je dostaviti, zaprimiti i provjeriti dokumentaciju.','Customer confirmation of cargo data and price is required.':'Čeka se kupčeva potvrda podataka robe i cijene.'};
+ const copy:Record<string,string>={'Customs cleared':'Carinski pušteno','Order confirmed':'Nalog potvrđen','Booking confirmed':'Booking potvrđen','Documents received and reviewed':'Dokumentacija zaprimljena i provjerena','Pickup confirmed':'Preuzimanje potvrđeno','In transit':'U transportu','Received at warehouse':'Roba zaprimljena u skladište','Dispatched from warehouse':'Roba otpremljena iz skladišta','Delivered':'Isporučeno','Proof of delivery available':'Dostupna potvrda isporuke','Action required':'Potrebna radnja','All operational milestones completed':'Sve operativne faze su završene'};
  const t=(x:string)=>bs?copy[x]||x:x;
  useEffect(()=>{
    setFetchedTimeline(null);
@@ -602,7 +603,37 @@ function ShipmentOpsToday({workspace,lang,onOpenDocuments,timeline}:Props){
    const timer=window.setInterval(load,30000);
    return ()=>{active=false;window.clearInterval(timer);};
  },[workspaceId,timeline]);
- return <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900"><div><h3 className="font-bold">{bs?'Status pošiljke':lang==='de'?'Sendungsstatus':'Shipment status'}</h3><p className="text-xs text-slate-500">{bs?'Status iz izvršenih operacija — završeno, naredna radnja i blokade.':'Updates from completed operations — what is done, what is next, and holds.'}</p></div>{error&&<Notice tone="bad">{error}</Notice>}
- {data&&<><div className="grid gap-3 sm:grid-cols-2"><div className="rounded-xl bg-sky-50 p-3 dark:bg-sky-950"><small>{bs?'Trenutno':'Current'}</small><p className="font-semibold">{t(data.current)}</p></div><div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800"><small>{bs?'Sljedeće':'Next'}</small><p className="font-semibold">{t(data.next)}</p></div></div>{data.hold&&<Notice tone="warn">{t(data.hold)}</Notice>}<ol className="space-y-3">{data.stages.map((stage:Record<string,any>,index:number)=><li key={stage.key} className="flex items-start gap-3 rounded-xl border border-slate-100 p-3 dark:border-slate-800"><span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${stage.complete?'bg-emerald-100 text-emerald-700':'bg-slate-100 text-slate-500'}`}>{stage.complete?'✓':index+1}</span><div><p className="text-sm font-semibold">{t(stage.label)}</p><small className="text-slate-500">{stage.complete?(bs?'Potvrđeno':'Confirmed'):(bs?'Slijedi / čeka radnju':'Upcoming / awaiting action')}{stage.at?` · ${formatDate(stage.at,lang)}`:''}</small></div></li>)}</ol></>}
- {onOpenDocuments && <Button size="sm" onClick={onOpenDocuments}>{ui(lang, 'shipmentDetails.documents', 'Documents')}</Button>}</section>;
+ return (
+   <Card className="shadow-none" title={bs ? 'Status pošiljke' : lang === 'de' ? 'Sendungsstatus' : 'Shipment status'} contentClassName="space-y-3">
+     {error && <Notice tone="bad">{error}</Notice>}
+     {data && <>
+       <div className="grid gap-3 sm:grid-cols-2">
+         <div className="rounded-xl bg-sky-50 p-3 dark:bg-sky-950">
+           <small>{bs ? 'Trenutno' : 'Current'}</small>
+           <p className="font-semibold">{t(data.current)}</p>
+         </div>
+         <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800">
+           <small>{bs ? 'Sljedeće' : 'Next'}</small>
+           <p className="font-semibold">{t(data.next)}</p>
+         </div>
+       </div>
+       <ol className="space-y-3">
+         {data.stages.map((stage: Record<string, any>, index: number) => (
+           <li key={stage.key} className="flex items-start gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+             <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${stage.complete ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
+               {stage.complete ? '✓' : index + 1}
+             </span>
+             <div>
+               <p className="text-sm font-semibold">{t(stage.label)}</p>
+               <small className="text-slate-500">
+                 {stage.complete ? (bs ? 'Potvrđeno' : 'Confirmed') : (bs ? 'Slijedi / čeka radnju' : 'Upcoming / awaiting action')}
+                 {stage.at && ` · ${formatDate(stage.at, lang)}`}
+               </small>
+             </div>
+           </li>
+         ))}
+       </ol>
+     </>}
+   </Card>
+ );
 }

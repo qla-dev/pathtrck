@@ -6,7 +6,6 @@ import { Card } from '../ui/Card';
 import { IconSelect } from '../ui/IconSelect';
 import { InlineLoading } from '../ui/InlineDataState';
 import { Notice } from '../ui/Notice';
-import { filterPillClass } from '../ui/filterPill';
 import { documentCopy, useOpsCopy } from './opsCopy';
 import { ProfileFooter } from './profile/ProfileForm';
 import { useOperationalSettings } from './profile/useOperationalSettings';
@@ -33,10 +32,9 @@ export function OperationalSettings({ company, canSetup }: { company: number; ca
       subtitle={t('Predlošci zadataka i potrebnih dokumenata po vrsti transporta. Država, poslovni kapaciteti i verifikacija uređuju se u profilu firme.')}
       headerClassName="flex-nowrap"
       headerAction={canSetup && !!items.length && (
-        <button type="button" disabled={busy} onClick={() => { newTaskIndex.current = items.length; add(); }}
-          className={filterPillClass(false) + ' disabled:cursor-default disabled:opacity-60'}>
+        <Button type="button" variant="outline" disabled={busy} onClick={() => { newTaskIndex.current = items.length; add(); }}>
           <Plus className="size-3.5 shrink-0" />{t('Dodaj zadatak')}
-        </button>
+        </Button>
       )}>
       <form className="flex min-w-0 flex-1 flex-col" onSubmit={event => { event.preventDefault(); void publish(); }}>
         <div className="flex-1 p-4 sm:p-5">

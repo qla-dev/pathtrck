@@ -29,7 +29,7 @@ function renderIcon(icon: CardProps["icon"]): React.ReactNode {
 export function CardHeader({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <div className={cn(
-      "flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2.5 dark:border-slate-800",
+      "flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-3 py-2.5 dark:border-slate-800",
       className,
     )}>
       {children}

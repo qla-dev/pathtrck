@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { CalendarDays, Clock3 } from 'lucide-react';
+import { CalendarDays } from 'lucide-react';
 import flatpickr from 'flatpickr';
 import monthSelect from 'flatpickr/dist/plugins/monthSelect';
 import type { Instance } from 'flatpickr/dist/types/instance';
@@ -14,7 +14,7 @@ export function WorkforceDateField({ label, value, onChange, lang, mode = 'date'
   value: string;
   onChange: (value: string) => void;
   lang: Language;
-  mode?: 'date' | 'datetime' | 'time' | 'month';
+  mode?: 'date' | 'datetime' | 'month';
   min?: string;
   max?: string;
   required?: boolean;
@@ -28,7 +28,6 @@ export function WorkforceDateField({ label, value, onChange, lang, mode = 'date'
   const [valueFormat, displayFormat] = {
     date: ['Y-m-d', display],
     datetime: ['Y-m-d\\TH:i', `${display} H:i`],
-    time: ['H:i', 'H:i'],
     month: ['Y-m', 'F Y'],
   }[mode];
 
@@ -62,8 +61,7 @@ export function WorkforceDateField({ label, value, onChange, lang, mode = 'date'
       defaultDate: field.current.value ? flatpickr.parseDate(field.current.value, valueFormat) : undefined,
       minDate: min ? flatpickr.parseDate(min, valueFormat) : undefined,
       maxDate: max ? flatpickr.parseDate(max, valueFormat) : undefined,
-      enableTime: mode === 'time' || mode === 'datetime',
-      noCalendar: mode === 'time', time_24hr: true, minuteIncrement: 1,
+      enableTime: mode === 'datetime', time_24hr: true, minuteIncrement: 1,
       disableMobile: true, locale: flatpickrI18n(lang),
       ...(dialog && { appendTo: dialog, position }),
       plugins: mode === 'month' ? [monthSelect({ dateFormat: displayFormat })] : [],
@@ -104,7 +102,7 @@ export function WorkforceDateField({ label, value, onChange, lang, mode = 'date'
   return (
     <div className="min-w-0">
       <Label required={required}>{label}</Label>
-      <TextField ref={inputRef} icon={mode === 'time' ? Clock3 : CalendarDays}
+      <TextField ref={inputRef} icon={CalendarDays}
         aria-label={label} aria-required={required} disabled={disabled} className="cursor-pointer" />
     </div>
   );

@@ -8,6 +8,7 @@ import { cn } from '../../lib/cn';
 import { Language } from '../../types';
 import { api, type CustomsDocument } from '../../services/api';
 import { Card } from '../ui/Card';
+import { Button } from '../ui/Button';
 import { DocumentTableActions } from './DocumentTableActions';
 import { DataTable } from '../ui/DataTable';
 import { DOCUMENT_TYPES, documentTypeLabel, documentTypeTone } from './documentTypes';
@@ -153,15 +154,15 @@ export const DocumentUploadCard = ({
                 <>
                   <p className="text-[13px] font-bold text-slate-700 dark:text-slate-200">{u('documents.dragDrop', 'Drag & drop a file here')}</p>
                   <div className="mt-1.5 flex flex-wrap items-center justify-center gap-1.5">
-                    <button type="button" onClick={() => fileInputRef.current?.click()} className="cursor-pointer rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-primary hover:bg-primary/5 dark:border-slate-700">
+                    <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="text-primary hover:bg-primary/5">
                       {u('documents.browse', 'Browse files')}
-                    </button>
+                    </Button>
                     {/* capture="environment" opens the rear camera on a phone, which is how a driver
                         photographs a CMR at the ramp instead of finding a scanner. */}
-                    <button type="button" onClick={() => cameraInputRef.current?.click()} className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-primary hover:bg-primary/5 dark:border-slate-700">
+                    <Button type="button" variant="outline" onClick={() => cameraInputRef.current?.click()} className="text-primary hover:bg-primary/5">
                       <Camera className="h-3 w-3" />
                       {u('documents.scan', 'Scan / photo')}
-                    </button>
+                    </Button>
                   </div>
                   <p className="mt-1 text-[10px] text-slate-400">{u('documents.accepted', 'PDF, DOC, DOCX, XLS, XLSX, JPG, PNG (max. 25 MB)')}</p>
                 </>
@@ -201,15 +202,15 @@ export const DocumentUploadCard = ({
 
             {uploadError && <p className="text-[11px] font-semibold text-rose-600">{uploadError}</p>}
 
-            <button
+            <Button
               type="button"
               disabled={!pending || uploading || attachTo === 'all'}
               onClick={() => void upload()}
-              className="mt-auto inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-primary text-[13px] font-bold text-white transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:bg-primary/40"
+              className="mt-auto w-full disabled:cursor-not-allowed"
             >
               <Upload className="h-3.5 w-3.5" />
               {uploading ? u('documents.uploading', 'Uploading…') : u('documents.upload', 'Upload')}
-            </button>
+            </Button>
           </div>
         </div>
 

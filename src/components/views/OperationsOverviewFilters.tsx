@@ -95,8 +95,8 @@ export function OperationsOverviewFilters({ filters, onChange, options, count, o
   );
 
   return (
-    <div className="min-w-0 space-y-2">
-      <form role="search" className="grid grid-cols-2 items-end gap-2 lg:flex"
+    <div className="min-w-0 space-y-3">
+      <form role="search" className="grid grid-cols-2 items-end gap-3 lg:flex"
         onSubmit={event => { event.preventDefault(); onSearch(); }}>
         {field('search', copy('Pretraga operative', 'Search operations', 'Vorgangssuche'),
           copy('Pretraga naloga…', 'Search orders…', 'Aufträge suchen…'), Hash)}
@@ -112,9 +112,8 @@ export function OperationsOverviewFilters({ filters, onChange, options, count, o
           <RotateCcw className="size-4" />{ui(lang, 'legacy.sidebarFilter.resetFilters', 'Reset filters')}
         </Button>
       </form>
-      <div className="flex items-center gap-2">
-        {/* Keep the pill edges aligned with the section spacing despite the scroll row's py-1. */}
-        <div className="-my-1 min-w-0 flex-1"><FilterDropdownRow lang={lang} pills={pills} onClear={reset} /></div>
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1"><FilterDropdownRow lang={lang} pills={pills} onClear={reset} /></div>
         <span role="status" className="shrink-0 text-xs tabular-nums text-slate-500 dark:text-slate-400">
           {count} {unit}
         </span>

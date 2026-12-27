@@ -89,7 +89,7 @@ function OffboardingScreen({ lang, employees = [], companyId, preview = false }:
           note={text => data.addNote(selected.id, text)} lang={lang} t={t} />
       ) : (
         <Card className="shadow-none" contentClassName="p-0" title={`${t('cases', 'Exit cases')} (${visible.length})`}
-          headerAction={<div className="flex flex-wrap gap-2">
+          headerAction={<div className="flex flex-wrap gap-3">
             <SegmentedControl<ExitStatus | 'all'> wrap value={status} onChange={setStatus} label={t('common.status', 'Status')}
               options={(Object.keys(statuses) as (ExitStatus | 'all')[]).map(value => ({ value, label: statuses[value] }))} />
             <SearchField value={search} onChange={setSearch} t={t} />

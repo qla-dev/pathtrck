@@ -20,18 +20,37 @@ export const transportModeIcons: Record<string, LucideIcon> = {
   road: Truck, sea: Ship, air: Plane, rail: Train, warehouse: Warehouse, multimodal: Route, customs: ClipboardList,
 };
 const payments: Record<string, string> = { uninvoiced:'Nefakturisano', unposted:'Čeka izdavanje / knjiženje', unpaid:'Neplaćeno', partial:'Djelimično plaćeno', paid:'Plaćeno' };
-const problems: Record<string, string> = {inquiry_not_confirmed:'Confirm the inquiry before starting operations.',billing_amendment_review:'Accounting must reconcile invoicing with the accepted revised price.',cargo_review:'Customer acceptance of the urgent cargo and price amendment is required.', checklist:'Završite primjenjive operativne provjere.', inspections:'Provjerite inspekcijske odluke i dokaze.', missing_pod:'Nedostaje potvrda POD.', delivery_not_confirmed:'Potvrdite cijelu isporuku i sve dionice.', payment_uninvoiced:'Računovodstvo još nije potvrdilo fakturisanje ove usluge.', payment_unposted:'Čeka se potvrda iz Računovodstva.', payment_unpaid:'Usluga još nije naplaćena.', payment_partial:'Preostala je djelimična naplata.', incomplete_billing:'Fakturisani iznos još ne pokriva ugovorenu uslugu.', invoice_currency_review:'Valuta fakture i naloga traži računovodstveni pregled.' };
+const settlementTones: Record<string, StatusTone> = {
+  in_progress: 'info', delivered: 'ok', unposted: 'warn', unpaid: 'warn', partial: 'warn', paid: 'ok',
+  review_required: 'warn', awaiting_finance: 'warn', finished: 'ok', cancelled: 'bad',
+};
+const transportStatuses: Record<string, string> = { delivered: 'Isporučen', in_progress: 'U toku' };
+const orderStatuses: Record<string, string> = {
+  review_required: 'Potreban ponovni pregled', finished: 'Završen', cancelled: 'Otkazan', awaiting_finance: 'Otvoren · čeka finansije',
+};
 const flowPhase=(key:string):string=>({booking:'Booking',goods_documents:'Roba i dokumentacija',pickup:'Preuzimanje',customs_export:'Izvozna carina',transport:'Transport',transit:'Tranzit / NCTS',customs_import:'Uvozna carina',delivery:'Finalna dostava / POD'} as Record<string,string>)[key]||key;
 const field = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900';
 
 export function SettlementSummary({ state }: { state: Row }) {
-  const {t}=useOpsCopy();
-  return <section className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-900" aria-label={t("Isporuka i naplata")}>
-    <div className="grid gap-3 sm:grid-cols-3">{[['Transport', state.transport === 'delivered' ? t("Isporučen") : state.transport === 'in_progress' ? t("U toku") : t("Planiran")], [t("Naplata"), payments[state.payment] || state.payment], [t("Transportni nalog"), state.order === 'review_required' ? t("Potreban ponovni pregled") : state.order === 'finished' ? t("Završen") : state.order === 'cancelled' ? t("Otkazan") : state.order === 'awaiting_finance' ? t("Otvoren · čeka finansije") : t("Otvoren")]].map(([label, value]) => <div key={t(label)}><p className="text-xs font-bold uppercase tracking-wider text-slate-500">{t(label)}</p><p className="mt-1 font-bold">{t(value)}</p></div>)}</div>
-    <p className="text-xs text-slate-500">{t("Naplata je status samo za čitanje iz Računovodstva. Završetak traži isporuku, naplatu i završene operativne kontrole.")}</p>
-    {state.problems?.length > 0 && <ul className="space-y-1 text-sm text-amber-700 dark:text-amber-300">{state.problems.map((p: string) => <li key={p}>{t(problems[p] || p)}</li>)}</ul>}
+  const { t } = useOpsCopy();
+  const statuses = [
+    { label: 'Transport', key: state.transport, value: transportStatuses[state.transport] || 'Planiran' },
+    { label: 'Naplata', key: state.payment, value: payments[state.payment] || state.payment || '—' },
+    { label: 'Transportni nalog', key: state.order, value: orderStatuses[state.order] || 'Otvoren' },
+  ];
 
-  </section>;
+  return (
+    <Card role="region" aria-label={t('Isporuka i naplata')} className="shadow-none">
+      <dl className="grid gap-3 sm:grid-cols-3">
+        {statuses.map(({ label, key, value }) => (
+          <div key={label} className="grid justify-items-start gap-1">
+            <dt className="text-xs font-semibold text-slate-500 dark:text-slate-400">{t(label)}</dt>
+            <dd><StatusBadge tone={settlementTones[key] ?? 'muted'}>{t(value)}</StatusBadge></dd>
+          </div>
+        ))}
+      </dl>
+    </Card>
+  );
 }
 
 export function TransportFlowPanel({ company, order, flow, settlement, members, readOnly, canUpdateTransit = false, onChange }: { company:number; order:number; flow:Row; settlement:Row; members:Row[]; readOnly:boolean; canUpdateTransit?:boolean; onChange:()=>void }) {

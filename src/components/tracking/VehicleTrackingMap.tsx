@@ -155,7 +155,7 @@ export const VehicleTrackingMap = ({
         ref={(marker) => { if (marker) markerRefs.current.set(id, marker); else markerRefs.current.delete(id); }}
         eventHandlers={{ mouseover: (event) => event.target.openPopup(), popupopen: () => setSelected(id), popupclose: () => setSelected((current) => current === id ? null : current) }}><Popup maxWidth={320} minWidth={280} autoPanPaddingTopLeft={[20, 160]} autoPanPaddingBottomRight={[20, 30]}>{card(vehicle)}</Popup></Marker>; })}
     </MapContainer>
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-[1000] space-y-1 p-3 sm:p-4">
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-[1000] space-y-3 p-3">
       <FilterPillRow
         mapSwitch={mapSwitch}
         items={[
@@ -163,7 +163,7 @@ export const VehicleTrackingMap = ({
           ...vehiclePills,
         ]}
       />
-      <div className="pointer-events-auto flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-white/60 bg-white/90 px-3 py-2 shadow-md backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/90">
+      <div className="pointer-events-auto flex min-w-0 flex-wrap items-center gap-3 rounded-2xl border border-white/60 bg-white/90 p-3 shadow-md backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/90">
         <div className="flex h-9 min-w-0 flex-[1_1_20rem] items-center gap-2">
           <Search className="size-4 shrink-0 text-sky-500" />
           <input

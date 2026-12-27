@@ -43,7 +43,8 @@ function ShiftPlannerScreen({ lang, employees = [], companyId, preview = false }
           <HeaderButton variant="outline" disabled={!ready} onClick={() => setTypeDialog(null)}>
             <Plus />{t('newType', 'New shift type')}
           </HeaderButton>
-          <HeaderButton disabled={!ready || !data.types.length || !employees.length} onClick={() => setAssignment({ employee: '', day: data.week, type: data.types[0]?.id ?? '' })}>
+          <HeaderButton disabled={!ready || !data.types.length || !employees.length}
+            onClick={() => setAssignment({ employee: '', day: data.week, type: data.types[0]?.id ?? '' })}>
             <Plus />{t('assign', 'Assign shift')}
           </HeaderButton>
         </>}
@@ -57,13 +58,13 @@ function ShiftPlannerScreen({ lang, employees = [], companyId, preview = false }
       {!ready ? <WorkforceDataState companyId={companyId} loading={data.loading} error={data.error} retry={data.refresh} t={t} />
         : tab === 'roster' ? (
         <Card className="shadow-none" contentClassName="p-0" title={`${roster} (${visible.length})`} icon={CalendarDays}
-          headerAction={<div className="flex flex-wrap gap-2">
+          headerAction={<div className="flex flex-wrap items-center gap-3">
             <PeriodControls t={t} label={`${formatDay(lang, data.week)} – ${formatDay(lang, data.days[6])}`}
               previous={() => data.setWeek(addDays(data.week, -7))} next={() => data.setWeek(addDays(data.week, 7))} />
             <SearchField value={search} onChange={setSearch} t={t} />
           </div>}>
-          <RecordTable rows={visible} minWidth="min-w-[900px]" empty={t('noEmployees', 'No employees match this roster filter.')} columns={[
-            { key: 'name', header: t('common.employee', 'Employee') },
+          <RecordTable rows={visible} fixedLayout minWidth="min-w-[980px]" empty={t('noEmployees', 'No employees match this roster filter.')} columns={[
+            { key: 'name', header: t('common.employee', 'Employee'), className: 'w-40' },
             ...data.days.map(day => ({
               key: day, header: `${formatWeekday(lang, day)} ${parseDay(day).getDate()}`,
               render: (employee: typeof visible[number]) => {
@@ -72,8 +73,12 @@ function ShiftPlannerScreen({ lang, employees = [], companyId, preview = false }
                 const label = `${shift ? t('editShift', 'Edit shift') : t('assign', 'Assign shift')} · ${employee.name} · ${formatDay(lang, day)}`;
                 return (
                   <Button size="sm" variant={shift ? 'secondary' : 'ghost'} disabled={!data.types.length} aria-label={label}
+                    className="max-w-full" title={shift ? nameOf(shift) : undefined}
                     onClick={() => setAssignment(row ?? { employee: String(employee.id), day, type: data.types[0]?.id ?? '' })}>
-                    {shift ? <span className="text-left">{nameOf(shift)}<span className="block text-slate-500">{shift.start}–{shift.end}</span></span>
+                    {shift ? <span className="min-w-0 text-left">
+                        <span className="block truncate">{nameOf(shift)}</span>
+                        <span className="block tabular-nums text-slate-500">{shift.start}–{shift.end}</span>
+                      </span>
                       : <Plus size={14} />}
                   </Button>
                 );
@@ -82,7 +87,7 @@ function ShiftPlannerScreen({ lang, employees = [], companyId, preview = false }
           ]} />
         </Card>
       ) : (
-        <Card className="shadow-none" contentClassName="p-0" title={types} icon={Clock3}>
+        <Card className="shadow-none" contentClassName="p-0" headerClassName="min-h-[calc(3.5rem+1px)]" title={types} icon={Clock3}>
           <RecordTable rows={data.types} empty={t('noTypes', 'No shift types configured.')} columns={[
             { key: 'name', header: t('common.name', 'Name'), render: nameOf },
             { key: 'start', header: t('startTime', 'Start time') },

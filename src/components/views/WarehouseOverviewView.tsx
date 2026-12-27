@@ -266,9 +266,9 @@ export const WarehouseOverviewView = ({
       {unassigned}
       {loadFailed ? <Notice tone="bad" static>
         {u('warehouseView.loadFailed', 'The warehouse overview could not be loaded.')}{' '}
-        <button type="button" className="font-semibold underline" onClick={() => setReloadKey(value => value + 1)}>
+        <Button type="button" variant="outline" onClick={() => setReloadKey(value => value + 1)}>
           {u('warehouseView.retry', 'Try again')}
-        </button>
+        </Button>
       </Notice> : <Card className="flex flex-1 flex-col shadow-none" contentClassName="flex flex-1 flex-col items-center justify-center p-8 text-center">
         <WarehouseIcon className="mx-auto h-10 w-10 text-slate-400" />
         <p className="mt-3 font-black text-slate-900 dark:text-white">{networkView ? u('warehouses.empty', 'No warehouses found.') : u('warehouseView.emptyTitle', 'No warehouse set up yet')}</p>
@@ -458,13 +458,14 @@ export const WarehouseOverviewView = ({
           <div className="flex items-center justify-between gap-3">
             {panelTitle(ArrowDownToLine, u('warehouseView.latestDockMovements', 'Latest dock movements'))}
             {onOpenDocks && (
-              <button
+              <Button
                 type="button"
+                variant="ghost"
                 onClick={onOpenDocks}
-                className="shrink-0 cursor-pointer text-xs font-bold text-primary transition-colors hover:text-primary-dark"
+                className="shrink-0 text-primary hover:text-primary-dark"
               >
                 {u('common.viewAll', 'See all')}
-              </button>
+              </Button>
             )}
           </div>
           <div className="mt-2 overflow-x-auto">

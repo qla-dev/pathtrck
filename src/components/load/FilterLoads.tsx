@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import Flatpickr from 'react-flatpickr';
+import { HeaderButton } from '../ui/HeaderButton';
 import {
   AlertTriangle,
   Banknote,
@@ -805,8 +806,8 @@ export const FilterLoads = (props: FilterLoadsProps) => {
     // One wrapper, not a fragment: as siblings the search row and the pill row each picked up the
     // parent's space-y gap, which stacked with the row's own margin and made the pills sit further
     // from the search fields than from the results.
-    <div className="w-full min-w-0 space-y-2">
-      <div className="grid grid-cols-2 items-end gap-2 lg:flex [&_input]:placeholder:text-xs">
+    <div className="w-full min-w-0 space-y-3">
+      <div className="grid grid-cols-2 items-end gap-3 lg:flex [&_input]:placeholder:text-xs">
         <label className="col-span-2 block min-w-0 flex-1">
           <div className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 transition-colors focus-within:border-primary dark:border-slate-700 dark:bg-slate-950">
             <Hash className="h-4 w-4 shrink-0 text-slate-400" />
@@ -889,7 +890,7 @@ export const FilterLoads = (props: FilterLoadsProps) => {
         </label>}
 
         {variant === 'storage' && (
-          <div className="col-span-2 grid min-w-0 flex-[1.2] grid-cols-2 gap-2">
+          <div className="col-span-2 grid min-w-0 flex-[1.2] grid-cols-2 gap-3">
             <label>
               <span className="sr-only">{u('feed.storage.availableFrom', 'Available from')}</span>
               <StorageDatePicker placeholder={u('feed.storage.availableFrom', 'Available from')} value={storageStartFrom} onChange={onStorageStartFromChange} lang={lang} maxDate={storageStartTo || undefined} />
@@ -901,22 +902,22 @@ export const FilterLoads = (props: FilterLoadsProps) => {
           </div>
         )}
 
-        <button
+        <HeaderButton
           type="button"
           onClick={(event) => event.currentTarget.blur()}
-          className="h-9 shrink-0 cursor-pointer rounded-lg bg-primary px-4 text-xs font-bold text-white transition-all hover:scale-[1.02]"
         >
           {u('feed.filterBar.search', 'Search')}
-        </button>
+        </HeaderButton>
 
-        <button
+        <HeaderButton
           type="button"
+          variant="outline"
           onClick={onClear}
-          className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-600 transition-all hover:border-primary/40 hover:text-primary dark:border-slate-700 dark:text-slate-200"
+          className="hover:text-primary"
         >
           <RotateCcw className="h-4 w-4" />
           {u('legacy.sidebarFilter.resetFilters', 'Reset filters')}
-        </button>
+        </HeaderButton>
       </div>
 
       {pills.length > 0 && <FilterDropdownRow lang={lang} pills={pills} onClear={onClear} />}

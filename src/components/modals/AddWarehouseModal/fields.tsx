@@ -52,7 +52,7 @@ export const Label = ({ children, required }: { children: ReactNode; required?: 
 );
 
 const controlBase =
-  'h-9 w-full rounded-lg border border-slate-200 bg-white text-[13px] text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white';
+  'h-9 w-full rounded-xl border border-slate-200 bg-white text-[13px] text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white';
 
 /** A search field can keep removable selections inside the same focus border as the input. */
 export const TextField = ({

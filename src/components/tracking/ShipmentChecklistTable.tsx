@@ -1,4 +1,5 @@
 import { IconTile } from '../ui/IconTile';
+import { Card } from '../ui/Card';
 import { DataTable } from '../ui/DataTable';
 import { nextInput } from '../../lib/enterNavigation';
 import { useState, type ReactNode } from 'react';
@@ -32,6 +33,8 @@ type Props = {
   /** Blocks the action of a task the load has not reached yet - set where the actions do the work. */
   disableUnavailableActions?: boolean;
   role?: Role;
+  className?: string;
+  endDivider?: boolean;
 };
 
 // The status a task stays closed until. The server only marks the proof of delivery, so the two
@@ -52,7 +55,7 @@ const statusRank = (value: unknown) =>
 
 const titleCase = (value: unknown) => String(value || '—').replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
 
-export const ShipmentChecklistTable = ({ checklist, lang, dueDate = '—', toolbar, renderAction, renderDueDate, renderCategory, showInstruction, onRetryAircraft, freightLoad = {}, loadStatus, disableUnavailableActions = false, role = 'user' }: Props) => {
+export const ShipmentChecklistTable = ({ checklist, lang, dueDate = '—', toolbar, renderAction, renderDueDate, renderCategory, showInstruction, onRetryAircraft, freightLoad = {}, loadStatus, disableUnavailableActions = false, role = 'user', className, endDivider = false }: Props) => {
   const u = (key: string, fallback: string) => ui(lang, key, fallback);
   const [trackedDetails, setTrackedDetails] = useState<{ kind: 'aircraft' | 'vessel' | 'vehicle'; id: string } | null>(null);
   const [driverProfile, setDriverProfile] = useState<Record<string, unknown> | null>(null);
@@ -61,24 +64,24 @@ export const ShipmentChecklistTable = ({ checklist, lang, dueDate = '—', toolb
   const driverRecord = (driver.driver || {}) as Record<string, unknown>;
 
   return (
-    <section onKeyDown={(event) => {
+    <Card className={cn('flex flex-col shadow-none', className)} contentClassName="flex min-h-0 flex-1 flex-col p-0" onKeyDown={(event) => {
       if (event.defaultPrevented || event.key !== 'Enter' || event.nativeEvent.isComposing || event.shiftKey) return;
       if (!(event.target instanceof HTMLInputElement) && !(event.target instanceof HTMLSelectElement)) return;
       if (['button', 'submit', 'checkbox', 'radio', 'file'].includes((event.target as HTMLInputElement).type)) return;
       event.preventDefault();
       const advance = nextInput(event.target);
       event.target.blur(); advance();
-    }} className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-      <div className="border-b border-slate-100 px-3 py-2.5 dark:border-slate-800">
+    }}>
+      <div className="shrink-0 border-b border-slate-100 px-3 py-2.5 dark:border-slate-800">
         <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
           <IconTile><ClipboardCheck className="h-5 w-5" /></IconTile>
           {u('shipmentOperations.title', 'Transport responsibilities and operations')}
         </h2>
       </div>
-      {toolbar && <div className="border-b border-slate-100 px-3 py-2.5 dark:border-slate-800">{toolbar}</div>}
+      {toolbar && <div className="shrink-0 border-b border-slate-100 px-3 py-2.5 dark:border-slate-800">{toolbar}</div>}
       {checklist.length ? (
-        <div className="overflow-x-auto">
-          <DataTable dense className="min-w-[540px]">
+        <div className="min-h-0 overflow-auto">
+          <DataTable dense className={cn('min-w-[540px]', endDivider && 'border-b')}>
             <thead className="bg-slate-50 text-[10px] font-black uppercase tracking-wider text-slate-400 dark:bg-slate-950">
               <tr>
                 <th>{u('shipmentDetails.task', 'Task')}</th>
@@ -201,6 +204,6 @@ export const ShipmentChecklistTable = ({ checklist, lang, dueDate = '—', toolb
       {driverProfile && createPortal(<div className="fixed inset-0 z-[1000]">
         <ProfileModal open kind="driver" record={driverProfile} role={role} lang={lang} onClose={() => setDriverProfile(null)} />
       </div>, document.body)}
-    </section>
+    </Card>
   );
 };

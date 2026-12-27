@@ -123,6 +123,7 @@ export function ProfileView(props: ProfileProps) {
           open
           lang={lang}
           company={Number(company.id)}
+          companyDetails={company}
           warehouseFirst={company.warehouse_first}
           role={props.role}
           userId={Number(user.id)}

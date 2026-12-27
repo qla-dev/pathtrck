@@ -2,7 +2,7 @@ import React from 'react';
 import { cn } from '../../lib/cn';
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'outline';
-type ButtonSize = 'sm' | 'md' | 'lg';
+type ButtonSize = 'sm' | 'md' | 'lg' | 'icon';
 
 export const Button = React.forwardRef<
   HTMLButtonElement,
@@ -19,11 +19,13 @@ export const Button = React.forwardRef<
     sm: 'px-3 py-1.5 text-xs',
     md: 'px-4 py-2 text-sm',
     lg: 'px-6 py-3 text-base',
+    icon: 'size-9 shrink-0 p-0',
   };
 
   return (
     <button
       ref={ref}
+      data-action-button={size === 'sm' || size === 'md' ? variant : undefined}
       className={cn(
         'inline-flex items-center justify-center rounded-xl font-medium transition-all active:scale-95 disabled:opacity-50',
         variants[variant],

@@ -83,7 +83,7 @@ function AbsencesScreen({ lang, employees = [], companyId, preview = false }: Pe
       {error && <Notice tone="bad">{error}</Notice>}
       {ready && section === 'requests' && (
         <Card className="shadow-none" contentClassName={rows.length ? 'p-0' : undefined} title={`${labels.requests} (${rows.length})`}
-          headerAction={<div className="flex flex-wrap gap-2">
+          headerAction={<div className="flex flex-wrap gap-3">
             <SegmentedControl<RequestStatus | 'all'> value={status} onChange={setStatus} label={t('common.status', 'Status')} wrap
               options={(Object.keys(statuses) as (RequestStatus | 'all')[]).map(value => ({ value, label: statuses[value] }))} />
             <SearchField value={search} onChange={setSearch} t={t} />

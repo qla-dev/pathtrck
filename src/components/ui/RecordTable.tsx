@@ -29,6 +29,8 @@ type Props<T> = {
   stickyHeader?: boolean;
   /** Tailwind min-width class for wide list tables, e.g. 'min-w-[850px]'. */
   minWidth?: string;
+  /** Size columns from the headers so cell content cannot change their widths. */
+  fixedLayout?: boolean;
   footer?: ReactNode;
 };
 
@@ -64,7 +66,7 @@ function pinHeader(header: HTMLTableSectionElement | null) {
  * Column-driven table on top of DataTable: list tables and the small inner tables of detail views.
  * Loading, error and empty states come from InlineDataState, so screens never hand-roll them.
  */
-export function RecordTable<T extends Record<string, any>>({ columns, rows, empty, rowKey, onRowClick, selectedKey, loading = false, error, onRetry, dense = false, stickyHeader = false, minWidth, footer }: Props<T>) {
+export function RecordTable<T extends Record<string, any>>({ columns, rows, empty, rowKey, onRowClick, selectedKey, loading = false, error, onRetry, dense = false, stickyHeader = false, minWidth, fixedLayout = false, footer }: Props<T>) {
   if (loading || error || !rows.length) return <InlineDataState loading={loading} error={error} empty={empty} onRetry={onRetry} />;
   const keyOf = (row: T, index: number) => rowKey ? rowKey(row, index) : (row.id ?? index);
   // Keep the Actions column visible while a wide table scrolls sideways.
@@ -72,7 +74,7 @@ export function RecordTable<T extends Record<string, any>>({ columns, rows, empt
 
   return (
     <div className="overflow-x-auto">
-      <DataTable dense={dense} stickyActions={stickyActions} className={minWidth}>
+      <DataTable dense={dense} stickyActions={stickyActions} className={cn(minWidth, fixedLayout && 'table-fixed')}>
         <thead ref={stickyHeader ? pinHeader : undefined}
           className={stickyHeader ? 'relative z-10 bg-white data-[stuck]:shadow-sm dark:bg-slate-900' : undefined}>
           <tr className="text-[10px] font-black uppercase tracking-wider text-slate-400">

@@ -91,7 +91,7 @@ const Contact = ({ label, party, icon: Icon, lines }: { label: string; party: Re
 );
 
 const Panel = ({ title, icon: Icon, children }: { title: string; icon?: LucideIcon; children: ReactNode }) => (
-  <Card className="shadow-none" icon={Icon} title={<h2 className="font-bold">{title}</h2>}>
+  <Card className="shrink-0 shadow-none" icon={Icon} title={<h2 className="font-bold">{title}</h2>}>
     {children}
   </Card>
 );
@@ -177,7 +177,9 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
   const visibleTabs = subTabs.filter(tab => !tab.hidden);
 
   const documentsList = (
-    <div className="space-y-3">
+    <div className={documents.length || customsDocuments.length
+      ? 'space-y-3 border-b border-slate-200 dark:border-slate-800'
+      : undefined}>
       {documents.length || customsDocuments.length ? (
         <>
           {documents.map((document) => (
@@ -204,8 +206,8 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
   );
 
   return (
-    <div className="@container/shipment mx-auto w-full max-w-[1600px] space-y-3">
-      <Card className="shadow-none" contentClassName="p-3">
+    <div className="@container/shipment mx-auto flex min-h-0 w-full max-w-[1600px] flex-1 flex-col gap-3">
+      <Card className="shrink-0 shadow-none" contentClassName="p-3">
         <p className="mb-1 text-pretty text-xs font-bold text-slate-500 [overflow-wrap:anywhere]">
           {u('shipmentDetails.shipments', 'Shipments')}
           <span className="mx-2 text-slate-300 dark:text-slate-600" aria-hidden="true">/</span>
@@ -240,7 +242,7 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
             </p>
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            {canEdit && <button type="button" onClick={() => (onEditLoad ? onEditLoad() : onEdit())} className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 hover:border-primary hover:text-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"><Pencil className="h-4 w-4" />{u('shipmentDetails.editLoad', 'Edit load')}</button>}
+            {canEdit && <Button type="button" variant="outline" onClick={() => (onEditLoad ? onEditLoad() : onEdit())} className="bg-white text-slate-700 hover:text-primary dark:bg-slate-900 dark:text-slate-200"><Pencil className="h-4 w-4" />{u('shipmentDetails.editLoad', 'Edit load')}</Button>}
             {offerStatusSlot}
             {nextTask && (
               <Card
@@ -280,6 +282,7 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
 
       <Tabs<SubTab>
         variant="pills"
+        className="shrink-0"
         label={u('shipmentDetails.title', 'Shipment details')}
         value={subTab}
         onChange={setSubTab}
@@ -287,8 +290,8 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
       />
 
       {subTab === 'overview' && (
-        <div className="grid items-stretch gap-3 @6xl/shipment:grid-cols-[minmax(0,1fr)_minmax(15rem,18%)_minmax(15rem,18%)]">
-          <main className="min-w-0 space-y-3">
+        <div className="grid min-h-0 flex-1 auto-rows-max items-stretch gap-3 overflow-y-auto @6xl/shipment:grid-cols-[minmax(0,1fr)_minmax(15rem,18%)_minmax(15rem,18%)] @6xl/shipment:grid-rows-[minmax(0,1fr)] @6xl/shipment:overflow-hidden">
+          <main className="flex min-w-0 flex-col gap-3 @6xl/shipment:min-h-0">
             <Panel title={u('tracking.shipmentDetails', 'Shipment details')}>
               <div className="grid grid-cols-2 gap-3 @2xl/shipment:grid-cols-4">
                 <Detail icon={MapPin} label={u('shipmentDetails.pickup', 'Pickup')} value={shipment.origin || '—'} />
@@ -303,6 +306,8 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
             </Panel>
 
             <ShipmentChecklistTable
+              className="min-h-0 flex-1"
+              endDivider
               freightLoad={freightLoad}
               role={role}
               checklist={viewerIsCustomer?checklist.filter(item=>checklistOwner(item.key)==='customer'||['booking_confirmation','final_bill_of_lading','arrival_and_release_documents','proof_of_delivery'].includes(String(item.key))):checklist}
@@ -318,67 +323,72 @@ export const ShipmentDetailsOverview = ({ shipment, workspace, lang, role, userI
           </main>
 
           <aside className="flex min-h-0 min-w-0 flex-col gap-3">
-            {/* Documents absorb the leftover height and scroll inside, so the box below keeps its
-                natural height and the column ends level with the main column. */}
-            <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
-              <div className="mb-2 flex shrink-0 items-center justify-between gap-3">
+            <Card className="flex min-h-0 flex-1 flex-col shadow-none" contentClassName="flex min-h-0 flex-1 flex-col gap-3">
+              <div className="flex shrink-0 items-center justify-between gap-3">
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">{u('shipmentDetails.documents', 'Documents')}</h2>
                 <button type="button" onClick={() => setSubTab('documents')} className="cursor-pointer text-xs font-bold text-primary hover:underline">{u('shipmentDetails.view', 'View')}</button>
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto pr-1 [scrollbar-width:thin] [scrollbar-color:rgb(148_163_184/0.72)_transparent]">
                 {documentsList}
               </div>
-            </section>
+            </Card>
           </aside>
 
-          {/* Contacts follow the page down: they are what you reach for while reading anything else. */}
-          <aside className="flex min-h-0 min-w-0 flex-col @6xl/shipment:sticky @6xl/shipment:top-0 @6xl/shipment:max-h-[calc(100dvh-5rem)] @6xl/shipment:self-start">
-            <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
-              <h2 className="mb-2 shrink-0 text-sm font-bold text-slate-900 dark:text-white">{u('shipmentDetails.partiesContacts', 'Parties & contacts')}</h2>
-              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1 [scrollbar-width:thin] [scrollbar-color:rgb(148_163_184/0.72)_transparent]">
-                <Contact label={u('shipmentDetails.customer', 'Customer')} party={customer} icon={Building2} />
-                <Contact label={transportType === 'warehouse' ? u('tracking.warehouseOperator', 'Warehouse operator') : u('shipmentDetails.provider', 'Provider')} party={{ ...provider, email: providerContact.email || provider.email, phone: providerContact.phone || provider.phone }} icon={transportType === 'warehouse' ? Warehouse : Building2} />
-                {transportType !== 'warehouse' && <div className="space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">
-                  <Contact
-                    label={u('shipmentDetails.assignedDriver', 'Assigned driver')}
-                    party={{ name: shipment.assignedDriverName || driver.name }}
-                    icon={UserRound}
-                    lines={[String(driver.phone || driver.email || '')]}
-                  />
-                  <Contact
-                    label={u('shipmentDetails.assignedVehicle', 'Assigned vehicle')}
-                    party={{ name: shipment.vehicleName || vehicle.registration_number }}
-                    icon={Truck}
-                    lines={[[vehicle.make, vehicle.model].filter(Boolean).join(' ') || String(vehicle.vehicle_type || '')]}
-                  />
-                </div>}
+          <aside className="flex min-h-0 min-w-0 flex-col">
+            <Card className="flex min-h-0 flex-1 flex-col shadow-none" contentClassName="flex min-h-0 flex-1 flex-col p-0">
+              <div className="flex min-h-0 flex-1 flex-col gap-3 p-3">
+                <h2 className="shrink-0 text-sm font-bold text-slate-900 dark:text-white">{u('shipmentDetails.partiesContacts', 'Parties & contacts')}</h2>
+                <div className="min-h-0 overflow-y-auto pr-1 [scrollbar-width:thin] [scrollbar-color:rgb(148_163_184/0.72)_transparent]">
+                  <div className="space-y-3 border-b border-slate-200 pb-3 dark:border-slate-800">
+                    <Contact label={u('shipmentDetails.customer', 'Customer')} party={customer} icon={Building2} />
+                    <Contact label={transportType === 'warehouse' ? u('tracking.warehouseOperator', 'Warehouse operator') : u('shipmentDetails.provider', 'Provider')} party={{ ...provider, email: providerContact.email || provider.email, phone: providerContact.phone || provider.phone }} icon={transportType === 'warehouse' ? Warehouse : Building2} />
+                    {transportType !== 'warehouse' && <div className="space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+                      <Contact
+                        label={u('shipmentDetails.assignedDriver', 'Assigned driver')}
+                        party={{ name: shipment.assignedDriverName || driver.name }}
+                        icon={UserRound}
+                        lines={[String(driver.phone || driver.email || '')]}
+                      />
+                      <Contact
+                        label={u('shipmentDetails.assignedVehicle', 'Assigned vehicle')}
+                        party={{ name: shipment.vehicleName || vehicle.registration_number }}
+                        icon={Truck}
+                        lines={[[vehicle.make, vehicle.model].filter(Boolean).join(' ') || String(vehicle.vehicle_type || '')]}
+                      />
+                    </div>}
+                  </div>
+                </div>
               </div>
-            </section>
+            </Card>
           </aside>
         </div>
       )}
 
-      {subTab === 'documents' ? (
-        <div className="grid min-w-0 items-start gap-3 @4xl/shipment:grid-cols-[minmax(0,2fr)_minmax(17rem,1fr)]">
-          <div className="min-w-0 space-y-3">
-            {renderOrder?.(subTab, setSubTab, documents) ?? <OrderDocumentsCard lang={lang} files={documents} />}
-          </div>
-          <ShipmentCustomsRequirements documents={customsDocuments} lang={lang} />
+      {subTab !== 'overview' && (
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {subTab === 'documents' ? (
+            <div className="grid min-w-0 items-start gap-3 @4xl/shipment:grid-cols-[minmax(0,2fr)_minmax(17rem,1fr)]">
+              <div className="min-w-0 space-y-3">
+                {renderOrder?.(subTab, setSubTab, documents) ?? <OrderDocumentsCard lang={lang} files={documents} />}
+              </div>
+              <ShipmentCustomsRequirements documents={customsDocuments} lang={lang} />
+            </div>
+          ) : renderOrder?.(subTab, setSubTab)}
+
+          {subTab === 'notes' && notesSlot}
+
+          {subTab === 'charges' && <Panel title={u('shipmentDetails.additionalCharges', 'Additional charges')} icon={CircleDollarSign}>
+            <div className="space-y-3">
+              {charges.map((charge) => <div key={String(charge.id)} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/70 bg-slate-50/45 p-4 shadow-sm shadow-slate-200/20 dark:border-slate-700/70 dark:bg-slate-900/40 dark:shadow-none"><div><p className="font-bold text-slate-900 dark:text-white">{String(charge.type || 'Additional charge')}</p><p className="text-xs text-slate-500">{String(charge.condition || '')}</p></div><div className="flex items-center gap-3"><span className={charge.approved ? 'font-black text-emerald-600' : 'font-black text-amber-600'}>{String(charge.rate || 0)} {String(charge.unit || '')}</span>{charge.approved ? <CheckCircle2 className="h-5 w-5 text-emerald-500" /> : viewerIsCustomer || role === 'superadmin' ? <button type="button" disabled={chargesSaving} onClick={() => { setChargesSaving(true); void api.shipmentWorkspaces.update(String(workspace?.id), { approve_additional_charge_id: charge.id }).finally(() => setChargesSaving(false)); }} className="rounded-xl bg-primary px-3 py-2 text-xs font-bold text-white shadow-sm shadow-primary/20">{u('shipmentDetails.approve', 'Approve')}</button> : <span className="text-xs font-bold text-amber-600">{u('shipmentDetails.customerApprovalRequired', 'Customer approval required')}</span>}</div></div>)}
+              {!charges.length && <p className="text-sm text-slate-500">{u('shipmentDetails.noAdditionalCharges', 'No additional charges.')}</p>}
+              {(viewerIsProvider || role === 'superadmin') && <div className="grid gap-2 border-t border-slate-200/60 pt-4 md:grid-cols-4 dark:border-slate-800"><input value={chargeDraft.type} onChange={(event) => setChargeDraft({ ...chargeDraft, type: event.target.value })} placeholder="Charge" className="h-11 rounded-2xl border border-slate-200/75 bg-slate-50/80 px-3.5 text-sm outline-none placeholder:text-slate-400 focus:border-primary/40 focus:bg-white focus:ring-4 focus:ring-primary/5 dark:border-slate-700/70 dark:bg-slate-900" /><input value={chargeDraft.condition} onChange={(event) => setChargeDraft({ ...chargeDraft, condition: event.target.value })} placeholder="Reason / condition" className="h-11 rounded-2xl border border-slate-200/75 bg-slate-50/80 px-3.5 text-sm outline-none placeholder:text-slate-400 focus:border-primary/40 focus:bg-white focus:ring-4 focus:ring-primary/5 dark:border-slate-700/70 dark:bg-slate-900" /><input value={chargeDraft.rate} onChange={(event) => setChargeDraft({ ...chargeDraft, rate: event.target.value })} placeholder="Amount" type="number" className="h-11 rounded-2xl border border-slate-200/75 bg-slate-50/80 px-3.5 text-sm outline-none placeholder:text-slate-400 focus:border-primary/40 focus:bg-white focus:ring-4 focus:ring-primary/5 dark:border-slate-700/70 dark:bg-slate-900" /><button type="button" disabled={!chargeDraft.type || !chargeDraft.rate || chargesSaving} onClick={() => { setChargesSaving(true); void api.shipmentWorkspaces.update(String(workspace?.id), { additional_charges: [{ ...chargeDraft, rate: Number(chargeDraft.rate) }] }).then(() => setChargeDraft({ type: '', condition: '', rate: '', unit: '' })).finally(() => setChargesSaving(false)); }} className="rounded-2xl bg-primary px-4 text-sm font-bold text-white shadow-sm shadow-primary/20">Add charge</button></div>}
+            </div>
+          </Panel>}
+
+          {subTab === 'activity' && (
+            <Panel title={u('shipmentDetails.recentActivity', 'Recent activity')} icon={ActivityIcon}>{activityList}</Panel>
+          )}
         </div>
-      ) : renderOrder?.(subTab, setSubTab)}
-
-      {subTab === 'notes' && notesSlot}
-
-      {subTab === 'charges' && <Panel title={u('shipmentDetails.additionalCharges', 'Additional charges')} icon={CircleDollarSign}>
-        <div className="space-y-3">
-          {charges.map((charge) => <div key={String(charge.id)} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/70 bg-slate-50/45 p-4 shadow-sm shadow-slate-200/20 dark:border-slate-700/70 dark:bg-slate-900/40 dark:shadow-none"><div><p className="font-bold text-slate-900 dark:text-white">{String(charge.type || 'Additional charge')}</p><p className="text-xs text-slate-500">{String(charge.condition || '')}</p></div><div className="flex items-center gap-3"><span className={charge.approved ? 'font-black text-emerald-600' : 'font-black text-amber-600'}>{String(charge.rate || 0)} {String(charge.unit || '')}</span>{charge.approved ? <CheckCircle2 className="h-5 w-5 text-emerald-500" /> : viewerIsCustomer || role === 'superadmin' ? <button type="button" disabled={chargesSaving} onClick={() => { setChargesSaving(true); void api.shipmentWorkspaces.update(String(workspace?.id), { approve_additional_charge_id: charge.id }).finally(() => setChargesSaving(false)); }} className="rounded-xl bg-primary px-3 py-2 text-xs font-bold text-white shadow-sm shadow-primary/20">{u('shipmentDetails.approve', 'Approve')}</button> : <span className="text-xs font-bold text-amber-600">{u('shipmentDetails.customerApprovalRequired', 'Customer approval required')}</span>}</div></div>)}
-          {!charges.length && <p className="text-sm text-slate-500">{u('shipmentDetails.noAdditionalCharges', 'No additional charges.')}</p>}
-          {(viewerIsProvider || role === 'superadmin') && <div className="grid gap-2 border-t border-slate-200/60 pt-4 md:grid-cols-4 dark:border-slate-800"><input value={chargeDraft.type} onChange={(event) => setChargeDraft({ ...chargeDraft, type: event.target.value })} placeholder="Charge" className="h-11 rounded-2xl border border-slate-200/75 bg-slate-50/80 px-3.5 text-sm outline-none placeholder:text-slate-400 focus:border-primary/40 focus:bg-white focus:ring-4 focus:ring-primary/5 dark:border-slate-700/70 dark:bg-slate-900" /><input value={chargeDraft.condition} onChange={(event) => setChargeDraft({ ...chargeDraft, condition: event.target.value })} placeholder="Reason / condition" className="h-11 rounded-2xl border border-slate-200/75 bg-slate-50/80 px-3.5 text-sm outline-none placeholder:text-slate-400 focus:border-primary/40 focus:bg-white focus:ring-4 focus:ring-primary/5 dark:border-slate-700/70 dark:bg-slate-900" /><input value={chargeDraft.rate} onChange={(event) => setChargeDraft({ ...chargeDraft, rate: event.target.value })} placeholder="Amount" type="number" className="h-11 rounded-2xl border border-slate-200/75 bg-slate-50/80 px-3.5 text-sm outline-none placeholder:text-slate-400 focus:border-primary/40 focus:bg-white focus:ring-4 focus:ring-primary/5 dark:border-slate-700/70 dark:bg-slate-900" /><button type="button" disabled={!chargeDraft.type || !chargeDraft.rate || chargesSaving} onClick={() => { setChargesSaving(true); void api.shipmentWorkspaces.update(String(workspace?.id), { additional_charges: [{ ...chargeDraft, rate: Number(chargeDraft.rate) }] }).then(() => setChargeDraft({ type: '', condition: '', rate: '', unit: '' })).finally(() => setChargesSaving(false)); }} className="rounded-2xl bg-primary px-4 text-sm font-bold text-white shadow-sm shadow-primary/20">Add charge</button></div>}
-        </div>
-      </Panel>}
-
-      {subTab === 'activity' && (
-        <Panel title={u('shipmentDetails.recentActivity', 'Recent activity')} icon={ActivityIcon}>{activityList}</Panel>
       )}
     </div>
   );

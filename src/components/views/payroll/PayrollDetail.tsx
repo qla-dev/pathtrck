@@ -103,7 +103,7 @@ export function PayrollDetail({ run, employees, preview, busy, lang, t, close, a
           )}
         </Card>
         <Card className="shadow-none xl:col-span-4" title={t('summary', 'Run summary')} icon={UsersRound}>
-          <div className="grid gap-2">
+          <div className="grid gap-3">
             <div><StatusBadge tone={statusTone[run.status]}>{status[run.status]}</StatusBadge></div>
             <HeaderStatCard label={t('gross', 'Gross pay')} value={money(lang, amounts.gross)} icon={Euro} />
             <HeaderStatCard label={t('deductions', 'Deductions')} value={money(lang, amounts.deductions)} icon={Euro} />

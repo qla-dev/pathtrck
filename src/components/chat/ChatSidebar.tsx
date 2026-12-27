@@ -1,4 +1,5 @@
 import { IconTile } from '../ui/IconTile';
+import { HeaderButton } from '../ui/HeaderButton';
 import { Plus, Circle, Loader2, Search, Sparkles, Trash2, X, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -149,15 +150,15 @@ export const ChatSidebar = ({
         {emptyStateTitle && <p className="text-sm font-bold text-slate-900 dark:text-white">{emptyStateTitle}</p>}
         {emptyStateDescription && <p className="max-w-[220px] text-xs text-slate-400 dark:text-slate-500">{emptyStateDescription}</p>}
         {emptyStateActionLabel && onEmptyStateAction && (
-          <button
+          <HeaderButton
             type="button"
             onClick={onEmptyStateAction}
             disabled={emptyStateActionDisabled}
-            className="mt-1 flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-primary px-4 text-xs font-black text-white transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-1"
           >
             <Plus className="h-4 w-4" />
             {emptyStateActionLabel}
-          </button>
+          </HeaderButton>
         )}
       </div>
     ) : (

@@ -435,23 +435,23 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
       >
       {vehicles.length > 0 && (
         <Card className="shadow-none" contentClassName="p-3">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-3">
             <label className="relative min-w-48 flex-1 sm:max-w-sm">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input value={vehicleQuery} onChange={e => setVehicleQuery(e.target.value)} placeholder={u('fleet.searchVehicle', 'Pretraži vozilo…')} className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-[13px] outline-none focus:border-primary dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
+              <input value={vehicleQuery} onChange={e => setVehicleQuery(e.target.value)} placeholder={u('fleet.searchVehicle', 'Pretraži vozilo…')} className="h-9 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-[13px] outline-none focus:border-primary dark:border-slate-800 dark:bg-slate-950 dark:text-white" />
             </label>
-            <button type="button" onClick={resetFleetFilters} className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-600 hover:text-primary dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300">
+            <Button type="button" variant="outline" onClick={resetFleetFilters} className="shrink-0 text-slate-600 hover:text-primary dark:text-slate-300">
               <RotateCcw className="h-3.5 w-3.5" />{u('legacy.sidebarFilter.resetFilters', 'Reset filters')}
-            </button>
-            <div className="ml-auto flex flex-wrap items-center gap-2">
-              {(!isCompanyOperationsRole(role) || companyIds.length > 0) && (!fleetContext || can('create')) && !isWorkshop && (
-                <HeaderButton onClick={openAddVehicle}><Plus />{u('fleet.addVehicle', 'Add Vehicle')}</HeaderButton>
-              )}
+            </Button>
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
               {can('depots') && (
                 <HeaderButton variant="outline" onClick={() => { changeSection('depots'); setPendingAction('depot'); }}><Building2 />{t('Dodaj depo')}</HeaderButton>
               )}
               {operatingCompany && !isWorkshop && (
                 <HeaderButton variant="outline" onClick={() => { changeSection('handovers'); setPendingAction('handover'); }}><Handshake />{t('Primopredaja vozila')}</HeaderButton>
+              )}
+              {(!isCompanyOperationsRole(role) || companyIds.length > 0) && (!fleetContext || can('create')) && !isWorkshop && (
+                <HeaderButton onClick={openAddVehicle}><Plus />{u('fleet.addVehicle', 'Add Vehicle')}</HeaderButton>
               )}
             </div>
           </div>

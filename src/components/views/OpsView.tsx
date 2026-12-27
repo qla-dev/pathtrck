@@ -114,7 +114,7 @@ function OpsContent({lang,onOpenShipment,onOpenCrm}:OpsViewProps) {
  const queue={rows:[...tasks.values()],loading:overview.loading||(tab==='today'&&(!daily||daily.loading)),error:overview.error||daily?.error||''};
  const refreshDetail=async()=>{if(!detail)return;await open(detail.order.id);await load();};
  const portalVisible=(!loading&&!allowed)||tab==='portal';
- return <div className="space-y-2">
+ return <div className="space-y-3">
    <PageHeader
      icon={ClipboardList}
      title={t('Transportne operacije')}
@@ -192,7 +192,7 @@ function CustomerTransportOrders({visible,onOpenShipment}:{visible:boolean;onOpe
  ];
  const shown=rows.filter(scopes.find(scope=>scope.id===portalScope)!.match)
    .filter(row=>[row.reference,row.title,row.provider].join(' ').toLowerCase().includes(portalSearch.trim().toLowerCase()));
- return <section className="space-y-2">
+ return <section className="space-y-3">
    {error&&<Notice tone="bad">{error}</Notice>}
  {selected && <Card title={`${selected.reference} \u00b7 ${selected.title}`} headerAction={<Button size="sm" variant="outline" onClick={() => { ++portalRequest.current; setSelected(null); setDetail(null); }}>{t('Zatvori')}</Button>} contentClassName="space-y-4">{detail ? <>
  {detail.supplier?<>{detail.timeline&&<ShipmentOperationsTab workspace={{id:0}} timeline={detail.timeline} summaryOnly lang={lang} onUpdated={()=>{}}/>}<SupplyChainAccess order={Number(selected.id)}/></>:<>

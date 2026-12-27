@@ -40,7 +40,6 @@ export function SmartPosReports({ acc }: { acc: Accounting }) {
   const printSummary = () => summary && void runReport('text', { lines: [t(`pos_${summaryKind}`).toUpperCase(), `OD ${bsDate(range.from)} DO ${bsDate(range.to)}`,
     ...summaryRows.map(r => summaryKind === 'by_item' ? `${String(r.description).slice(0, 24)} ${r.quantity} ${r.total}` : `${t(`pay_${r.payment_method}`)} ${r.total}`)] });
   const online = status?.online === true;
-  const tile = 'flex h-20 cursor-pointer flex-col items-start justify-between rounded-2xl border border-slate-200 bg-white p-3 text-left text-sm font-bold transition hover:border-primary hover:bg-primary/5 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900';
 
   return <div className="space-y-3">
     <Card className="shadow-none" contentClassName="flex flex-wrap items-end justify-between gap-3 p-4">
@@ -51,15 +50,30 @@ export function SmartPosReports({ acc }: { acc: Accounting }) {
       </div>
     </Card>
 
-    <Card className="shadow-none" title={t('pos_fiscalReports')} contentClassName="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5">
-      {FISCAL_ACTIONS.map(({ id, icon: Icon }) => <button key={id} type="button" className={tile} disabled={!!pending} onClick={() => id === 'duplicate' ? openDuplicate() : void runReport(id, id === 'periodic' ? range : {})}>{pending === id ? <LoaderCircle className="h-5 w-5 animate-spin text-primary" /> : <Icon className="h-5 w-5 text-primary" />}{t(`pos_${id}`)}</button>)}
-      <button type="button" className={cn(tile, 'border-emerald-300 dark:border-emerald-900')} disabled={!!pending} onClick={() => void runReport('text', { lines: ['NEFISKALNI TEST', 'SMART POS', `OD ${bsDate(range.from)} DO ${bsDate(range.to)}`] })}>{pending === 'text' ? <LoaderCircle className="h-5 w-5 animate-spin text-emerald-600" /> : <Play className="h-5 w-5 text-emerald-600" />}{t('pos_test')}</button>
+    <Card className="shadow-none" title={t('pos_fiscalReports')} contentClassName="flex flex-wrap gap-2 p-4">
+      {FISCAL_ACTIONS.map(({ id, icon: Icon }) => (
+        <Button key={id} type="button" variant="outline" disabled={!!pending}
+          onClick={() => id === 'duplicate' ? openDuplicate() : void runReport(id, id === 'periodic' ? range : {})}>
+          {pending === id ? <LoaderCircle className="size-4 animate-spin text-primary" /> : <Icon className="size-4 text-primary" />}
+          {t(`pos_${id}`)}
+        </Button>
+      ))}
+      <Button type="button" variant="outline" disabled={!!pending}
+        onClick={() => void runReport('text', { lines: ['NEFISKALNI TEST', 'SMART POS', `OD ${bsDate(range.from)} DO ${bsDate(range.to)}`] })}>
+        {pending === 'text' ? <LoaderCircle className="size-4 animate-spin text-emerald-600" /> : <Play className="size-4 text-emerald-600" />}
+        {t('pos_test')}
+      </Button>
     </Card>
 
     <section className="grid min-w-0 gap-3 xl:grid-cols-12">
       <Card className="shadow-none xl:col-span-4" title={t('pos_nonFiscal')} contentClassName="space-y-2 p-4">
-        {['by_item', 'by_payment'].map(k => <button key={k} type="button" onClick={() => loadSummary(k)} className={cn(tile, 'h-14 w-full flex-row items-center justify-start gap-2', summaryKind === k && 'border-primary bg-primary/5 text-primary')}><FileBarChart2 className="h-5 w-5" />{t(`pos_${k}`)}</button>)}
-        <Button variant="outline" className="h-12 w-full gap-2" disabled={!summary || !!pending} onClick={printSummary}><Printer className="h-4 w-4" />{t('pos_printText')}</Button>
+        {['by_item', 'by_payment'].map(k => (
+          <Button key={k} type="button" variant="outline" aria-pressed={summaryKind === k}
+            onClick={() => loadSummary(k)} className={cn('w-full justify-start', summaryKind === k && 'bg-primary/5 text-primary')}>
+            <FileBarChart2 className="size-4" />{t(`pos_${k}`)}
+          </Button>
+        ))}
+        <Button variant="outline" className="w-full justify-start" disabled={!summary || !!pending} onClick={printSummary}><Printer className="size-4" />{t('pos_printText')}</Button>
       </Card>
       <Card className="min-w-0 shadow-none xl:col-span-8" title={summary ? `${t(`pos_${summaryKind}`)} · ${summary.receipts} ${t('pos_receipts')}` : t('summary')} contentClassName="p-0">
         <RecordTable dense empty={t('empty')} rows={summaryRows} columns={summaryKind === 'by_item'

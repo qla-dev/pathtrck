@@ -877,15 +877,12 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
       open={Boolean(selectedPackage.id) && detailsOpen}
       onClose={() => { setLenaOpen(false); setDetailsOpen(false); }}
       onExitComplete={onClose}
-      bodyClassName={
-        rightTab === 'tracker'
-          ? 'relative overflow-hidden p-0 md:p-0'
-          : rightTab === 'messages'
-            ? 'overflow-hidden p-3'
-          : rightTab === 'returnRoutes' && !returnRoutesUnlocked
-            ? 'overflow-hidden'
-            : undefined
-      }
+      bodyClassName={cn(
+        rightTab === 'tracker' && 'relative overflow-hidden p-0 md:p-0',
+        rightTab === 'details' && 'flex flex-col overflow-hidden',
+        rightTab === 'messages' && 'overflow-hidden p-3',
+        rightTab === 'returnRoutes' && !returnRoutesUnlocked && 'overflow-hidden',
+      )}
       headerAction={(
         <>
           <button

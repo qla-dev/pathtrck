@@ -17,6 +17,15 @@ export type CompanyVerificationProps = {
   role: Role;
   userId: number;
   warehouseFirst?: boolean;
+  companyDetails?: {
+    address?: string | null;
+    city?: string | null;
+    country_code?: string | null;
+    email?: string | null;
+    registration_number?: string | null;
+    tax_number?: string | null;
+    vat_number?: string | null;
+  };
   onChanged?: () => void;
 };
 type Scope = { country_code: string; capability: Capability; activity: Activity };
@@ -27,7 +36,7 @@ type Submission = Scope & {
   documents: { id: number; type: string; name: string; reference?: string; size_bytes: number }[];
 };
 type Profile = {
-  company: { name: string };
+  company: { name: string; country_code?: string | null };
   can_manage: boolean;
   profile?: { country_code: string };
   default_country_code?: string;

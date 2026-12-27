@@ -780,7 +780,7 @@ export const AiStatsView = ({ lang, role }: { lang: Language; role?: Role }) => 
           subtitle="Every OpenRouter call across LenaAI chat, voice generation, and document scanning - including free, failed, or generic-answer calls. Nothing is hidden by default."
         />
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <HeaderStatCard label="Conversations" value={conversationRows.length} icon={MessageSquare}
             onClick={() => setViewMode("conversations")} selected={viewMode === "conversations"} />
           <HeaderStatCard label="Calls" value={stats.total} icon={Gauge}

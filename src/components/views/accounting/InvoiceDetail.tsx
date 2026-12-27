@@ -71,7 +71,7 @@ export function InvoiceDetail({ acc, invoice, onBack, onEdit, openForm }: { acc:
           { value: 'payments', label: t('tab_payments'), icon: WalletCards },
           { value: 'history', label: t('tab_history'), icon: History },
         ]} />
-        <div className="space-y-4 p-4">
+        <div className="space-y-3 p-4">
           {tab === 'items' && <>
             <RecordTable dense empty={t('empty')} rows={invoice.items} columns={[
               { key: 'description', header: t('description') },
@@ -124,7 +124,7 @@ export function InvoiceDetail({ acc, invoice, onBack, onEdit, openForm }: { acc:
         </div>
       </Card>
 
-      <Card className="shadow-none xl:col-span-4" contentClassName="space-y-4 p-4"
+      <Card className="shadow-none xl:col-span-4" contentClassName="space-y-3 p-4"
         icon={FileText} title={<h3 className="font-black">{t('summary')}</h3>}>
         <div className="flex flex-wrap gap-1">{statuses.map((s, i) => <StatusBadge key={i} tone={statusTone(s)}>{t(s)}</StatusBadge>)}</div>
         <dl className="space-y-2 text-xs">

@@ -91,7 +91,7 @@ export function VerificationDocument({
           <span className="text-[10px] text-slate-400">{u('accepted', 'PDF or image, up to 25 MB')}</span>
         </label>
       )}
-      {invalid && <Notice tone="bad">{verificationCopy(lang)('invalid')}</Notice>}
+      {invalid && <Notice static tone="bad">{verificationCopy(lang)('invalid')}</Notice>}
       {files.map(file => (
         <div key={file.id} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-950">
           <FileText className="size-4 shrink-0 text-primary" />

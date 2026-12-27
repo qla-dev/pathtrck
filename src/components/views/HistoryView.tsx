@@ -167,8 +167,8 @@ export const HistoryView = ({ lang }: { lang: Language }) => {
   };
 
   return (
-    <div className="grid lg:grid-cols-12 gap-6">
-      <div className="lg:col-span-4 space-y-4">
+    <div className="grid gap-3 lg:grid-cols-12">
+      <div className="space-y-3 lg:col-span-4">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
           <input
@@ -295,7 +295,7 @@ export const HistoryView = ({ lang }: { lang: Language }) => {
         </div>
       </div>
 
-      <div className="lg:col-span-8 space-y-6">
+      <div className="space-y-3 lg:col-span-8">
         <SegmentedControl<RightTab>
           wrap
           label={u('nav.history', 'History')}
@@ -310,7 +310,7 @@ export const HistoryView = ({ lang }: { lang: Language }) => {
         />
 
         {rightTab === 'overview' && (
-          <div className="space-y-6">
+          <div className="space-y-3">
             <div className="grid md:grid-cols-12 gap-4">
               <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 md:col-span-3">
                 <p className="text-xs uppercase tracking-wider text-slate-500">{u('history.stats.routesInFocus', 'Routes in focus')}</p>
@@ -394,7 +394,7 @@ export const HistoryView = ({ lang }: { lang: Language }) => {
 
         {rightTab === 'timeline' && (
           <Card title={u('history.routeTimeline', 'Route Timeline')}>
-            <div className="space-y-6">
+            <div className="space-y-3">
               {(activeRoute?.events || []).map((event, index) => (
                 <div key={`${event.time}-${index}`} className="flex gap-4">
                   <div className="relative">
@@ -413,7 +413,7 @@ export const HistoryView = ({ lang }: { lang: Language }) => {
         )}
 
         {rightTab === 'magic' && (
-          <div className="space-y-6">
+          <div className="space-y-3">
             <Card title={u('history.magicTwin', 'Magic Route Twin')}>
               <div className="grid md:grid-cols-2 gap-4">
                 <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 bg-slate-50 dark:bg-slate-950">

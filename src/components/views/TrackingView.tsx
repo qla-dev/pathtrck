@@ -291,7 +291,7 @@ export const TrackingView = ({ lang, role, userId, companyIds = [], navigation, 
       ]}
     />
   );
-  const layoutControls = <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 max-sm:w-full max-sm:justify-between">
+  const layoutControls = <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3 max-sm:w-full">
     <HeaderButton className="max-sm:w-9 max-sm:px-0" aria-label={mapLabel} title={mapLabel}
       variant="outline" aria-pressed={layout === 'map'} onClick={() => setLayout('map')}>
       <MapIcon /><span className="hidden sm:inline">{mapLabel}</span>
@@ -399,7 +399,7 @@ export const TrackingView = ({ lang, role, userId, companyIds = [], navigation, 
               layoutControls={layoutControls}
             />
           ) : (
-          <div className={isMap ? 'pointer-events-none absolute inset-x-0 top-0 z-10 space-y-1 p-3 sm:p-4' : 'space-y-3'}>
+          <div className={cn('space-y-3', isMap && 'pointer-events-none absolute inset-x-0 top-0 z-10 p-3')}>
             <FilterPillRow
               mapSwitch={mapSwitch}
               items={(['all', ...trackingStatusFilters] as const).map(status => ({

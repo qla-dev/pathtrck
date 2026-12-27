@@ -26,7 +26,7 @@ export function Tabs<T extends string>({ value, onChange, items, label, classNam
       aria-selected={value === item}
       onClick={() => onChange(item)}
       className={pills ? filterPillClass(value === item) : cn(
-        'inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 py-2 text-[13px] font-semibold transition-colors',
+        'inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 py-2 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary',
         value === item ? 'border-primary text-primary' : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200',
       )}
     >
@@ -47,7 +47,7 @@ export function Tabs<T extends string>({ value, onChange, items, label, classNam
   }
 
   return (
-    <div role="tablist" aria-label={label} className={cn('flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200 dark:border-slate-800', className)}>
+    <div role="tablist" aria-label={label} className={cn('flex gap-3 overflow-x-auto overflow-y-hidden border-b border-slate-200 dark:border-slate-800', className)}>
       {tabs}
     </div>
   );

@@ -83,11 +83,11 @@ export function FilterDropdownRow({ lang, pills, onClear }: Props) {
   };
 
   return (
-    <div className="pointer-events-auto relative h-10 w-full min-w-0" ref={rootRef}>
+    <div className="pointer-events-auto relative w-full min-w-0" ref={rootRef}>
       <div
         ref={rowRef}
         onScroll={measure}
-        className="relative flex h-10 w-full min-w-0 items-center gap-2 overflow-x-auto overflow-y-hidden py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="relative flex h-7 w-full min-w-0 items-center gap-3 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {pills.map(pill => (
           <button
@@ -119,7 +119,7 @@ export function FilterDropdownRow({ lang, pills, onClear }: Props) {
             type="button"
             onClick={() => scrollPillsBy(-240)}
             aria-label="Scroll filters left"
-            className="pointer-events-auto flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition-all hover:text-primary dark:border-slate-700 dark:bg-slate-900"
+            className="pointer-events-auto flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition-all hover:text-primary dark:border-slate-700 dark:bg-slate-900"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -132,7 +132,7 @@ export function FilterDropdownRow({ lang, pills, onClear }: Props) {
             type="button"
             onClick={() => scrollPillsBy(240)}
             aria-label="Scroll filters right"
-            className="pointer-events-auto flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition-all hover:text-primary dark:border-slate-700 dark:bg-slate-900"
+            className="pointer-events-auto flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition-all hover:text-primary dark:border-slate-700 dark:bg-slate-900"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
@@ -143,7 +143,7 @@ export function FilterDropdownRow({ lang, pills, onClear }: Props) {
           id={panelId}
           role="group"
           aria-label={activePill.title}
-          className="absolute top-full z-50 mt-2 w-72 max-w-full rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+          className="absolute top-full z-50 mt-3 w-72 max-w-full rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl dark:border-slate-800 dark:bg-slate-900"
           style={{ left: anchorLeft }}
         >
           <div className="flex items-center justify-between gap-2 px-1.5 pb-2 pt-1">

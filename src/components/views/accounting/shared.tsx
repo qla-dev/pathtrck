@@ -4,6 +4,7 @@ import { Hash, ListFilter } from 'lucide-react';
 
 import type { Language } from '../../../types';
 import { api, ApiError } from '../../../services/api';
+import { notifyAccountingSettingsSaved } from '../../../hooks/useAccountingNavigation';
 import { IconSelect } from '../../ui/IconSelect';
 import { type StatusTone } from '../../ui/StatusBadge';
 import { Label, TextField } from '../../modals/AddWarehouseModal/fields';
@@ -85,7 +86,11 @@ export function useAccounting(lang: Language) {
   }, [company, refresh, fail]);
   /** Runs one mutation at a time, then reloads the overview. Returns false when it failed. */
   const run = async (fn: () => Promise<unknown>) => { if (busy) return false; setBusy(true); setError(''); try { await fn(); await refresh(); return true; } catch (e) { fail(e); return false; } finally { setBusy(false); } };
-  const send = (path: string, payload: unknown, method = 'POST') => api.accounting.send<Row>(company, path, payload, method);
+  const send = async (path: string, payload: unknown, method = 'POST') => {
+    const response = await api.accounting.send<Row>(company, path, payload, method);
+    if (path === 'settings') notifyAccountingSettingsSaved(company);
+    return response;
+  };
 
   return { t, lang, company, displayName, context, data, error, setError, busy, loading, can, fail, refresh, run, send };
 }

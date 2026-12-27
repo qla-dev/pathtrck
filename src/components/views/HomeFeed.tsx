@@ -115,9 +115,9 @@ const SortDropdown = ({
 const FilterSkeleton = () => (
   <div
     aria-label="Loading filters"
-    className="animate-pulse space-y-2"
+    className="animate-pulse space-y-3"
   >
-    <div className="grid grid-cols-2 gap-2 lg:flex">
+    <div className="grid grid-cols-2 gap-3 lg:flex">
       {[0, 1, 2].map(index => (
         <div key={index} className="col-span-2 h-9 flex-1 rounded-lg bg-slate-200 sm:col-span-1 sm:first:col-span-2 dark:bg-slate-800" />
       ))}
@@ -125,7 +125,7 @@ const FilterSkeleton = () => (
       <div className="h-9 rounded-lg bg-slate-200 lg:w-32 dark:bg-slate-800" />
     </div>
 
-    <div className="flex gap-2 overflow-hidden py-1">
+    <div className="flex gap-3 overflow-hidden">
       {[72, 96, 84, 108, 76].map((width, index) => (
         <div
           key={index}
@@ -387,9 +387,8 @@ export const HomeFeed = ({
   ] satisfies Array<{ value: FeedLayoutMode; icon: typeof List; label: string }>;
 
   return (
-    <div className="w-full min-w-0">
+    <div className="w-full min-w-0 space-y-3">
       <PageHeader
-        className={filterBar && isFilterBarOpen ? 'mb-2' : 'mb-3'}
         icon={Truck}
         title={loadsTitle}
         subtitle={`${sortedLoads.length} ${u('feed.filterBar.loadsLabel', 'loads')}`}
@@ -428,7 +427,7 @@ export const HomeFeed = ({
       />
 
       {filterBar && isFilterBarOpen && (
-        <div className="relative mb-3">
+        <div className="relative">
           <div
             aria-hidden={filterBarLoading || undefined}
             className={cn(

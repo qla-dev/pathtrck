@@ -4,6 +4,12 @@ import { toSerbianCyrillic } from '../../lib/serbianCyrillic';
 // Bosnian, English, German and regional wording where it differs.
 const labels = {
   company: ['Verifikacija firme', 'Company verification', 'Unternehmensprüfung', 'Verifikacija tvrtke'],
+  companyHint: ['Pripremite dokumente za provjeru firme.', 'Prepare your company documents for review.', 'Bereiten Sie Ihre Unternehmensunterlagen für die Prüfung vor.', 'Pripremite dokumente za provjeru tvrtke.', 'Pripremite dokumente za proveru firme.'],
+  scope: ['Podaci za provjeru', 'Verification details', 'Angaben zur Prüfung', 'Podaci za provjeru', 'Podaci za proveru'],
+  headquarters: ['Sjedište', 'Headquarters', 'Firmensitz', 'Sjedište', 'Sedište'],
+  registrationNumber: ['Matični broj firme', 'Company registration number', 'Handelsregisternummer', 'Matični broj tvrtke'],
+  taxNumber: ['Porezni broj', 'Tax number', 'Steuernummer', 'Porezni broj', 'Poreski broj'],
+  vatNumber: ['PDV broj', 'VAT number', 'Umsatzsteuer-ID'],
   role: ['Uloga firme', 'Business role', 'Geschäftsrolle', 'Uloga tvrtke'],
   country: ['Država', 'Country', 'Land'],
   activity: ['Aktivnost', 'Activity', 'Tätigkeit'],

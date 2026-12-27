@@ -82,11 +82,11 @@ export function TeamMemberDetail({ team, member, onClose }: { team: CompanyTeam;
   return <Dialog title={t('memberDetails')} subtitle={member.name} icon={RoleIcon} size="lg"
     fullscreen={false} onClose={onClose} closeLabel={t('close')}>
     <div className="space-y-3">
-      <StatusBadge tone={statusTone[member.status]}>{t(member.status)}</StatusBadge>
+      {member.status !== 'active' && <StatusBadge tone={statusTone[member.status]}>{t(member.status)}</StatusBadge>}
 
       <Tabs<Section> value={activeSection} onChange={setSection} label={t('memberDetails')} items={tabs} variant="pills" />
       {activeSection === 'profile' && (
-        <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+        <dl className="grid gap-3 sm:grid-cols-2">
           {facts.map(fact => <div key={fact.label} className="min-w-0">
             <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{fact.label}</dt>
             <dd className="mt-0.5 truncate text-sm font-medium text-slate-700 dark:text-slate-200">{fact.value}</dd>
@@ -95,16 +95,16 @@ export function TeamMemberDetail({ team, member, onClose }: { team: CompanyTeam;
       )}
 
       {activeSection === 'access' && <>
-      <section className="space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-sm font-semibold">{t('modules')}</h3>
-          <div className="flex flex-wrap gap-2 text-xs font-semibold">
+          <div className="flex flex-wrap gap-3 text-xs font-semibold">
             <StatusBadge tone="ok">{legend.full}</StatusBadge>
             <StatusBadge tone="warn">{legend.view}</StatusBadge>
             <StatusBadge tone="muted">{legend.none}</StatusBadge>
           </div>
         </div>
-        <div className="grid gap-1 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2">
           {modules.map(module => {
             const Icon = LEVEL_ICON[module.level];
             return <div key={module.key} className="flex min-w-0 items-center justify-between gap-2 rounded-lg bg-slate-50 px-2.5 py-2 dark:bg-slate-950/50">
@@ -115,9 +115,9 @@ export function TeamMemberDetail({ team, member, onClose }: { team: CompanyTeam;
         </div>
       </section>
 
-      {responsibilities.length > 0 && <section className="space-y-2">
+      {responsibilities.length > 0 && <section className="grid gap-3">
         <h3 className="text-sm font-semibold">{t('responsibilities')}</h3>
-        <ul className="grid gap-1.5">
+        <ul className="grid gap-3">
           {responsibilities.map(item => <li key={item} className="flex items-start gap-2 text-xs font-medium text-slate-600 dark:text-slate-300"><CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-emerald-500" />{item}</li>)}
         </ul>
       </section>}

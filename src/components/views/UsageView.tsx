@@ -270,7 +270,7 @@ export const UsageView = ({
 
           <div>
             <h2 className="text-lg font-black dark:text-white mb-4">{u('usage.allTime', 'All-Time Totals')}</h2>
-            <div className={cn('grid gap-2 sm:grid-cols-2', isUnlimited ? 'xl:grid-cols-4' : 'md:grid-cols-3')}>
+            <div className={cn('grid gap-3 sm:grid-cols-2', isUnlimited ? 'xl:grid-cols-4' : 'md:grid-cols-3')}>
               {isUnlimited && (
                 <HeaderStatCard label={u('usage.tokensUsed', 'Tokens Used')}
                   value={(usage?.totals.tokens_all_time || 0).toLocaleString()} icon={Zap} description={totalsCopy.tokens} />

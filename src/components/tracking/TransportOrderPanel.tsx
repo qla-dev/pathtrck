@@ -11,7 +11,6 @@ import { Tabs } from '../ui/Tabs';
 import { CargoReviewPanel } from '../views/CargoReviewPanel';
 import { IntakeShipmentSummary } from '../views/IntakeShipmentSummary';
 import { OperationalCompliancePanel } from '../views/OperationalCompliancePanel';
-import { OpsStatus } from '../views/OpsLanding';
 import { SettlementSummary, TransportFlowPanel, transportModes } from '../views/TransportFlowPanel';
 import { useOpsCopy } from '../views/opsCopy';
 import { CustomerOrderAccess, SupplyChainAccess } from './TransportOrderAccess';
@@ -107,7 +106,7 @@ export function TransportOrderPanel({ company, detail, files, members, busy, err
         </Card>
       )}
 
-      {section === 'operations' && (order.crm_document_id || detail.source_links?.accepted_offer_id) && (
+      {section === 'documents' && (order.crm_document_id && onOpenCrm || detail.source_links?.accepted_offer_id) && (
         <div className="flex flex-wrap items-center gap-2">
           {order.crm_document_id && onOpenCrm && (
             <Button size="sm" variant="outline" onClick={() => onOpenCrm(company, Number(order.crm_document_id))}>
@@ -147,7 +146,7 @@ export function TransportOrderPanel({ company, detail, files, members, busy, err
         />
       )}
 
-      {section === 'operations' && (statusContent || <Notice tone="info"><OpsStatus status={order.status} /></Notice>)}
+      {section === 'operations' && statusContent}
       {section === 'participants' && <SupplyChainAccess order={order.id} />}
       {section === 'flow' && !inquiry && (
         <TransportFlowPanel company={company} order={order.id} flow={detail.flow} settlement={detail.settlement}

@@ -9,7 +9,7 @@ const SIZES = { sm: 'max-w-md', md: 'max-w-xl', lg: 'max-w-3xl', xl: 'max-w-5xl'
 
 /** Titled dialog on SmallModal: header with icon, title and close, a body, and an optional sticky footer for actions. */
 export const Dialog = ({ title, subtitle, icon: Icon, onClose, closeDisabled = false, closeLabel,
-  size = 'md', footer, children, fullscreen = true,
+  size = 'md', footer, children, fullscreen = true, scrollBody = false,
   closeOnBackdrop = false }: {
   title: ReactNode;
   subtitle?: ReactNode;
@@ -21,6 +21,7 @@ export const Dialog = ({ title, subtitle, icon: Icon, onClose, closeDisabled = f
   footer?: ReactNode;
   children: ReactNode;
   fullscreen?: boolean;
+  scrollBody?: boolean;
   closeOnBackdrop?: boolean;
 }) => {
   const titleId = useId();
@@ -28,7 +29,7 @@ export const Dialog = ({ title, subtitle, icon: Icon, onClose, closeDisabled = f
   return (
     <SmallModal labelledBy={titleId} onClose={onClose} closeDisabled={closeDisabled}
       fullscreen={fullscreen} closeOnBackdrop={closeOnBackdrop}
-      className={cn('flex-col p-0 open:flex', SIZES[size])}>
+      className={cn('flex-col p-0 open:flex', SIZES[size], scrollBody && 'overflow-hidden')}>
       <header className="sticky top-0 z-10 flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex min-w-0 items-center gap-3">
           {Icon && <IconTile className="size-9 rounded-xl"><Icon className="h-4 w-4" /></IconTile>}
@@ -43,8 +44,8 @@ export const Dialog = ({ title, subtitle, icon: Icon, onClose, closeDisabled = f
           </button>
         </div>
       </header>
-      <div className="grow shrink-0 p-3">{children}</div>
-      {footer && <footer className="sticky bottom-0 flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">{footer}</footer>}
+      <div className={scrollBody ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain' : 'grow shrink-0 p-3'}>{children}</div>
+      {footer && <footer className="sticky bottom-0 flex shrink-0 flex-wrap items-center justify-end gap-3 border-t border-slate-200 bg-white px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">{footer}</footer>}
     </SmallModal>
   );
 };

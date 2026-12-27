@@ -216,7 +216,7 @@ export const ServerDataTable = <T extends Record<string, unknown>>({
     <div>
       <div
         className={cn(
-          "flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800",
+          "flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800",
           edgeToEdge ? "px-3 py-2.5" : "pb-2.5",
         )}
       >
@@ -238,7 +238,7 @@ export const ServerDataTable = <T extends Record<string, unknown>>({
             </button>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={exportCsv}
@@ -284,7 +284,7 @@ export const ServerDataTable = <T extends Record<string, unknown>>({
               <span className="max-sm:sr-only">Columns</span>
             </button>
             {showColumns && (
-              <div className="absolute right-0 z-20 mt-2 min-w-48 rounded-xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+              <div className="absolute right-0 z-20 mt-3 min-w-48 rounded-xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-700 dark:bg-slate-900">
                 {columns.map((column) => (
                   <label
                     key={column.key}
@@ -327,11 +327,11 @@ export const ServerDataTable = <T extends Record<string, unknown>>({
       </div>
 
       {error && (
-        <div className={cn("mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-600 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-400", edgeToEdge && "mx-3")}>
+        <div className={cn("my-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-600 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-400", edgeToEdge && "mx-3")}>
           {error}
         </div>
       )}
-      <div className={cn("relative overflow-x-auto", !edgeToEdge && "mt-2")}>
+      <div className={cn("relative overflow-x-auto", !edgeToEdge && "mt-3")}>
         {loading && (
           <div className="absolute inset-0 z-10 flex min-h-40 items-center justify-center bg-white/75 text-sm font-bold text-slate-500 backdrop-blur-sm dark:bg-slate-900/75">
             Loading...
@@ -378,14 +378,14 @@ export const ServerDataTable = <T extends Record<string, unknown>>({
 
       <div
         className={cn(
-          "flex flex-col gap-2 border-t border-slate-200 text-xs text-slate-500 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between",
-          edgeToEdge ? "px-3 py-2" : "mt-2 pt-2",
+          "flex flex-col gap-3 border-t border-slate-200 text-xs text-slate-500 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between",
+          edgeToEdge ? "px-3 py-2" : "mt-3 pt-3",
         )}
       >
         <p>
           Showing {start}–{end} of {total}
         </p>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <button
             type="button"
             disabled={page <= 1}

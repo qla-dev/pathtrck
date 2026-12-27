@@ -27,7 +27,7 @@ export function RolePermissionsCard({
       </div>
     </div>
 
-    <ul className="mt-4 grid content-start gap-2">
+    <ul className="mt-3 grid content-start gap-3">
       {permissions.map((permission) => (
         <li key={permission} className="flex items-start gap-2 rounded-xl bg-white/70 px-3 py-2 text-xs font-medium text-slate-600 dark:bg-slate-950/50 dark:text-slate-300">
           <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />

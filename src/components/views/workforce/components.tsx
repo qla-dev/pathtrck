@@ -44,12 +44,12 @@ export function PeriodControls({ label, previous, next, t }: {
   t: Copy;
 }) {
   return (
-    <div className="flex items-center gap-1">
-      <Button type="button" variant="outline" size="sm" onClick={previous} aria-label={t('common.previous', 'Previous')}>
+    <div className="flex items-center gap-3">
+      <Button type="button" variant="outline" size="icon" onClick={previous} aria-label={t('common.previous', 'Previous')}>
         <ChevronLeft size={15} />
       </Button>
-      <span className="px-1 text-center text-xs font-semibold">{label}</span>
-      <Button type="button" variant="outline" size="sm" onClick={next} aria-label={t('common.next', 'Next')}>
+      <span className="text-center text-xs font-semibold">{label}</span>
+      <Button type="button" variant="outline" size="icon" onClick={next} aria-label={t('common.next', 'Next')}>
         <ChevronRight size={15} />
       </Button>
     </div>
@@ -98,7 +98,7 @@ export function DetailActions({ title, icon, actions }: {
 }) {
   return (
     <Card className="shadow-none" title={title} icon={icon} contentClassName="p-0"
-      headerAction={<div className="flex flex-wrap items-center gap-2">{actions}</div>}>
+      headerAction={<div className="flex flex-wrap items-center gap-3">{actions}</div>}>
       {null}
     </Card>
   );

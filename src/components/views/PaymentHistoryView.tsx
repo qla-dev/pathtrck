@@ -3,6 +3,7 @@ import { FileText, Loader2, Sparkles, Zap } from 'lucide-react';
 import { Language, SubscriptionPackage } from '../../types';
 import { ui, flatpickrI18n } from '../../i18n';
 import { Card } from '../ui/Card';
+import { Button } from '../ui/Button';
 import { PageHeader } from '../ui/PageHeader';
 import { InlineDataState } from '../ui/InlineDataState';
 import { DataTable } from '../ui/DataTable';
@@ -115,15 +116,16 @@ export const PaymentHistoryView = ({ lang }: { lang: Language }) => {
                     </td>
                     <td className="text-sm text-primary font-bold">+{payment.tokens.toLocaleString()}</td>
                     <td className="text-right">
-                      <button
+                      <Button
                         type="button"
+                        variant="outline"
                         onClick={() => void generateInvoice(payment.id)}
                         disabled={invoiceLoading !== null}
-                        className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-primary/40 hover:text-primary disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:text-slate-300"
+                        className="text-slate-700 hover:text-primary disabled:cursor-not-allowed dark:text-slate-300"
                       >
                         {invoiceLoading === payment.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileText className="h-3.5 w-3.5" />}
                         {u('payments.history.generateInvoice', 'Generate invoice')}
-                      </button>
+                      </Button>
                     </td>
                   </tr>
                 ))}

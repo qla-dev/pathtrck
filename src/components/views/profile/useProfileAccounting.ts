@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useAccountingHidden } from "../../../hooks/useAccountingNavigation";
 import type { Language } from "../../../types";
 import { useAccounting, type Row } from "../accounting/shared";
 
@@ -8,20 +9,14 @@ const keys = Object.keys(defaults);
 export function useProfileAccounting(lang: Language, companyId?: number) {
   const acc = useAccounting(lang);
   const { context, data, company, loading, can, run, send } = acc;
-  const preference = `profile.accounting.hidden.${context?.user_id}.${company}`;
-  const [hidden, setHidden] = useState(false);
+  const [hidden, setHidden] = useAccountingHidden(context?.user_id, company);
   const [selection, setSelection] = useState<boolean>();
   const [draft, setDraft] = useState<Row | null>(null);
 
   useEffect(() => {
     setDraft(null);
     setSelection(undefined);
-    try {
-      setHidden(localStorage.getItem(preference) === "1");
-    } catch {
-      setHidden(false);
-    }
-  }, [preference]);
+  }, [context?.user_id, company]);
 
   const available = !!companyId && company === companyId && !loading && can("setup")
     && (!context?.configured || !!data.settings);
@@ -61,14 +56,7 @@ export function useProfileAccounting(lang: Language, companyId?: number) {
       }
       if (!await run(() => send("settings", payload))) return false;
     }
-    // Hiding the fields is a display preference. Keep the company's books intact.
-    if (visible !== initiallyVisible) {
-      setHidden(!visible);
-      try {
-        if (visible) localStorage.removeItem(preference);
-        else localStorage.setItem(preference, "1");
-      } catch { /* The preference still applies for this session. */ }
-    }
+    if (visible !== initiallyVisible) setHidden(!visible);
     cancel();
     return true;
   };

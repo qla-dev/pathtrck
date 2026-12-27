@@ -189,7 +189,7 @@ function CrmDetail({ lang,t, company, detail, members, busy, onClose,onRefresh, 
 
   const linesEditable = !pantheon && ['lead', 'offer', 'order'].includes(d.stage);
   return <Dialog size="xl" title={`${d.number || t('crm_source_smartfreight')} · ${d.customer_name}`} subtitle={`${t(pantheon ? 'crm_source_pantheon' : 'crm_source_smartfreight')} · ${shortDate(d.issued_on)}`} icon={Handshake} onClose={onClose} closeLabel={t('close')} closeDisabled={busy}>
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2"><StatusBadge tone={stageTone(d.stage)}>{t(`stage_${d.stage}`)}</StatusBadge>{d.pantheon_status && <StatusBadge tone="muted">PANTHEON: {d.pantheon_status}</StatusBadge>}{(d.partner_id || d.customer_id) && <StatusBadge tone="ok" icon={Link2}>{t('crm_linked_client')}</StatusBadge>}
         {d.source === 'smartfreight' && ['offer', 'order', 'lost', 'closed'].includes(d.stage) && (d.pantheon_key
           ? <StatusBadge tone={Number(d.pantheon_revision ?? 0) >= Number(d.revision ?? 1) ? 'ok' : 'warn'}>PANTHEON {d.pantheon_key}</StatusBadge>
