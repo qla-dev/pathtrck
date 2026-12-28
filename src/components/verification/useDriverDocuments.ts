@@ -44,7 +44,7 @@ export const SLOTS: Slot[] = [
   {
     type: 'PASSPORT_ID',
     labelKey: 'driverVerification.passportId',
-    label: 'Passport / ID number',
+    label: 'Passport or ID card',
     hintKey: 'driverVerification.passportIdHint',
     hint: 'Passport or national ID used at border crossings.',
     required: true,

@@ -47,23 +47,20 @@ function DriverVerificationPanel({ lang, userId, onChanged, onClose }: Props) {
         <div className="space-y-3">
           {docs.error && <Notice static tone="bad">{docs.error}</Notice>}
           {step === 0 ? (
-            <VerificationConditions
-              title={u('appliesToMe', 'What applies to me')}
-              hint={u('appliesToMeHint', 'Select the relevant certificates.')}
+            <VerificationConditions title={u('appliesToMe', 'What applies to me')}
+              hint={u('appliesToMeHint', 'Attach the corresponding document for each option you enable.')}
               disabled={docs.busy}
               items={[
                 { icon: FileText, title: u('attestation', 'Driver Attestation'), checked: docs.attestation,
-                  description: u('attestationToggle', 'I am a non-EU driver for an EU operator'),
-                  toggle: () => docs.setAttestation(!docs.attestation) },
+                  description: u('attestationToggle', 'I am a non-EU driver for an EU operator'), toggle: docs.setAttestation },
                 { icon: AlertTriangle, title: u('adr', 'ADR certificate'), checked: docs.adr,
-                  description: u('adrToggle', 'I carry dangerous goods'), toggle: () => docs.setAdr(!docs.adr) },
-              ]}
-            />
+                  description: u('adrToggle', 'I carry dangerous goods'), toggle: docs.setAdr },
+              ]} />
           ) : (
             <>
               <VerificationProgress count={docs.count} total={docs.total} hint={hint}
                 title={u('progress', 'Verification progress')} caption={u('required', 'required')} />
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {SLOTS.filter(slot => !review || docs.required(slot) || docs.documents(slot.type).length).map(slot => (
                   <VerificationDocument key={slot.type} lang={lang} label={ui(lang, slot.labelKey, slot.label)}
                     hint={ui(lang, slot.hintKey, slot.hint)} required={docs.required(slot)} readOnly={review}

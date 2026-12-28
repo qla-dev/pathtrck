@@ -1,7 +1,7 @@
 import { formSubtitle } from '../../../lib/formSubtitles';
-import { CalendarDays, FilePlus2, ListChecks, Paperclip, Plus, Trash2, Upload, UserRound } from 'lucide-react';
+import { CalendarDays, FilePlus2, ListChecks, Paperclip, Plus, Trash2, UserRound } from 'lucide-react';
 
-import { api } from '../../../services/api';
+import { InvoiceAttachments } from './InvoiceAttachments';
 import { TableActionButton } from '../../ui/TableActionButton';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
@@ -12,7 +12,7 @@ import { type Accounting, FieldGrid, KeyField, money, newLine, type Row } from '
 
 /** Draft editor for an incoming or outgoing invoice: partner, dates, line items with cost allocation, documents. */
 export function InvoiceEditor({ acc, draft, setDraft, onSave, onClose }: { acc: Accounting; draft: Row; setDraft: (next: Row | ((current: Row) => Row)) => void; onSave: () => void; onClose: () => void }) {
-  const { t, data, busy, run, error } = acc;
+  const { t, data, busy, error } = acc;
   const incoming = draft.direction === 'incoming';
   const setLine = (index: number, next: Row) => setDraft({ ...draft, items: draft.items.map((l: Row, n: number) => n === index ? next : l) });
   const lineNet = (l: Row) => Number(l.quantity || 0) * Number(l.unit_price || 0);
@@ -117,10 +117,8 @@ export function InvoiceEditor({ acc, draft, setDraft, onSave, onClose }: { acc: 
           title={t('documents')}
           subtitle={formSubtitle(acc.lang, 'invoiceFiles')}
         >
-          <label className="flex h-field cursor-pointer items-center justify-center gap-2 rounded-field border-2 border-dashed border-slate-200 px-3 text-sm font-semibold text-slate-500 hover:border-primary hover:text-primary dark:border-slate-700">
-            <Upload className="h-4 w-4" />{t('upload')} · {draft.document_ids.length} {t('document')}
-            <input className="sr-only" type="file" accept=".pdf,.png,.jpg,.jpeg" disabled={busy} onChange={e => { const file = e.target.files?.[0]; if (file) void run(async () => { const doc = await api.documents.upload({ file, type: 'INVOICE' }); setDraft(current => ({ ...current, document_ids: [...current.document_ids, doc.id] })); }); }} />
-          </label>
+          <InvoiceAttachments acc={acc} documents={draft.documents ?? []} selected={draft.document_ids}
+            onChange={document_ids => setDraft(current => ({ ...current, document_ids }))} />
         </SectionCard>
       </div>
     </Dialog>

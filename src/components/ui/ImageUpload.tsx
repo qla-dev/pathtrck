@@ -1,8 +1,8 @@
-import { ImagePlus, Loader2, X } from 'lucide-react';
-import { useRef, useState, type DragEvent } from 'react';
+import { ImagePlus, X } from 'lucide-react';
+import { useState } from 'react';
 
 import { api } from '../../services/api';
-import { cn } from '../../lib/cn';
+import { UploadField } from './UploadField';
 
 type Props = {
   value: string;
@@ -28,10 +28,8 @@ export function ImageUpload({
   uploadingLabel = 'Uploading…', errorLabel = 'Upload failed, try again',
   disabled, className,
 }: Props) {
-  const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  const [dragging, setDragging] = useState(false);
 
   const upload = async (file: File | undefined) => {
     if (!file || disabled || busy) return;
@@ -46,60 +44,21 @@ export function ImageUpload({
     }
   };
 
-  const onDrop = (event: DragEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    setDragging(false);
-    if (!disabled) void upload(event.dataTransfer.files?.[0]);
-  };
-
-  const open = () => { if (!disabled && !busy) inputRef.current?.click(); };
-
   return (
-    <div
-      id={id}
-      role="button"
-      tabIndex={disabled ? -1 : 0}
-      aria-busy={busy}
-      onClick={open}
-      onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); } }}
-      onDragOver={(event) => { event.preventDefault(); if (!disabled) setDragging(true); }}
-      onDragLeave={() => setDragging(false)}
-      onDrop={onDrop}
-      className={cn(
-        'flex h-field w-full cursor-pointer items-center gap-2.5 rounded-field border px-2 text-[13px] outline-none transition-colors focus-visible:border-primary',
-        dragging ? 'border-primary bg-primary/5' : 'border-slate-200 bg-white hover:border-primary/50 dark:border-slate-700 dark:bg-slate-950',
-        disabled && 'cursor-not-allowed opacity-60',
-        className,
-      )}
-    >
-      <span className={cn(
-        'flex size-7 shrink-0 items-center justify-center overflow-hidden bg-slate-100 text-slate-400 dark:bg-slate-800',
-        shape === 'circle' ? 'rounded-full' : 'rounded-md',
-      )}>
-        {value ? <img src={value} alt="" className="h-full w-full object-cover" /> : <ImagePlus className="h-3.5 w-3.5" />}
-      </span>
-      <span className="min-w-0 flex-1 truncate text-slate-500 dark:text-slate-400">
-        {busy ? uploadingLabel : error ? <span className="text-rose-500">{errorLabel}</span>
-          : value ? value.replace(/^.*\//, '') : placeholder}
-      </span>
-      {busy && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-primary" />}
-      {value && !busy && (
-        <button
-          type="button"
-          aria-label="Remove image"
-          onClick={(event) => { event.stopPropagation(); onChange(''); setError(false); }}
-          className="shrink-0 rounded p-0.5 text-slate-400 transition-colors hover:text-rose-500"
-        >
-          <X className="h-3.5 w-3.5" />
+    <UploadField
+      id={id} label={placeholder} accept="image/*" shape={shape} disabled={disabled} busy={busy}
+      className={className} onFiles={files => void upload(files[0])}
+      icon={value ? <img src={value} alt="" className="h-full w-full object-cover" /> : <ImagePlus className="size-3.5" />}
+      action={value && !busy && (
+        <button type="button" aria-label="Remove image" disabled={disabled}
+          onClick={() => { onChange(''); setError(false); }}
+          className="shrink-0 rounded p-0.5 text-slate-400 transition-colors hover:text-rose-500">
+          <X className="size-3.5" />
         </button>
       )}
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(event) => { void upload(event.target.files?.[0]); event.target.value = ''; }}
-      />
-    </div>
+    >
+      {busy ? uploadingLabel : error ? <span className="text-rose-500">{errorLabel}</span>
+        : value ? value.replace(/^.*\//, '') : placeholder}
+    </UploadField>
   );
 }

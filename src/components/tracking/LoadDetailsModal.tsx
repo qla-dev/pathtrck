@@ -1,5 +1,6 @@
 import { formSubtitle } from '../../lib/formSubtitles';
 import { IconTile } from '../ui/IconTile';
+import { DocumentUploadField } from '../ui/DocumentUploadField';
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { podCopy, podFailureReason } from './ChecklistPodModal';
@@ -1511,21 +1512,12 @@ export const LoadDetailsModal = ({ loadId, lang, role, userId, companyIds = [], 
                   </p>
                 </div>
               </div>
-              <label className="mt-4 inline-flex h-field cursor-pointer items-center gap-2 rounded-field border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 text-sm font-semibold text-slate-700 dark:text-slate-200 transition-colors hover:border-primary/40 hover:bg-slate-50 dark:hover:bg-slate-800">
-                <Upload className="h-4 w-4" />
+              <DocumentUploadField lang={lang} className="mt-4" label={u('tracking.chooseDddFile', 'Choose .DDD file')}
+                accept=".ddd,.DDD" onFiles={([file]) => setTachographFile(file)}
+                files={tachographFile ? [{ id: 'ddd', name: tachographFile.name, size: tachographFile.size,
+                  remove: () => setTachographFile(null) }] : []}>
                 {u('tracking.chooseDddFile', 'Choose .DDD file')}
-                <input
-                  type="file"
-                  accept=".ddd,.DDD"
-                  className="sr-only"
-                  onChange={(event) => setTachographFile(event.target.files?.[0] ?? null)}
-                />
-              </label>
-              <p className="mt-3 text-xs text-slate-500">
-                {tachographFile
-                  ? `${u('tracking.selectedFile', 'Selected file')}: ${tachographFile.name}`
-                  : u('tracking.noTachographFile', 'No tachograph file uploaded yet.')}
-              </p>
+              </DocumentUploadField>
             </div>
 
             <div className="rounded-2xl border border-slate-200 dark:border-slate-700 p-3">

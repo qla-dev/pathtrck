@@ -1,5 +1,6 @@
 import { formSubtitle } from '../../lib/formSubtitles';
 import { useState } from 'react';
+import { formatDate } from '../../lib/dates';
 import { Download, History, ShieldCheck } from 'lucide-react';
 import { Label, SectionCard, SelectField, TextField } from '../modals/AddWarehouseModal/fields';
 import { Button } from '../ui/Button';
@@ -60,7 +61,7 @@ export function VerificationHistory({ model, close }: { model: CompanyVerificati
         {error && <Notice tone="bad">{error}</Notice>}
         {history.map(row => (
           <SectionCard key={row.id} icon={ShieldCheck} title={t(row.capability) + ' · ' + row.country_code}
-            subtitle={'#' + row.id + ' · ' + t(row.activity) + (row.expires_at ? ' · ' + t('expires') + ' ' + row.expires_at : '')}
+            subtitle={'#' + row.id + ' · ' + t(row.activity) + (row.expires_at ? ' · ' + t('expires') + ' ' + formatDate(row.expires_at, model.lang) : '')}
             action={<StatusBadge tone="info">{t(row.effective_status)}</StatusBadge>}>
             {row.reason && <p className="mb-2 break-words text-sm">{row.reason}</p>}
             {publicLink(row.registry_reference) && (

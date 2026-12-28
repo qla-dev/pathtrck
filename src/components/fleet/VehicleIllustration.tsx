@@ -24,10 +24,11 @@ export function vehicleShape(vehicle: VehicleModelData): VehicleShape {
   return 'unknown';
 }
 
-export function VehicleIllustration({ vehicle, label, compact = false, simplified=false, cargoView='solid', distribution }: {
+export function VehicleIllustration({ vehicle, label, compact = false, coupled = false, simplified=false, cargoView='solid', distribution }: {
   vehicle: VehicleModelData;
   label: string;
   compact?: boolean;
+  coupled?: boolean;
   simplified?: boolean;
   cargoView?: CargoView;
   distribution?: LoadDistribution;
@@ -41,9 +42,19 @@ export function VehicleIllustration({ vehicle, label, compact = false, simplifie
   const flatbed = body==='flatbed'||body==='carrier';
   const bodyEnd=trailer?386:293,bodyWidth=bodyEnd-42;
   const reveal = !!distribution && cargoView !== 'solid';
-  if (distribution && tractor) {
+  if (distribution && tractor && !coupled) {
     const unit = cargoUnit(vehicle, spec);
-    if (unit?.trailer) return <VehicleIllustration vehicle={unit.source} label={label} cargoView={cargoView} distribution={distribution} />;
+    // Keep the tractor in place while only its attached trailer animates.
+    if (unit?.trailer) return (
+      <svg viewBox="0 0 520 215" role="img" aria-label={label} className="max-h-full w-full">
+        <g aria-hidden="true">
+          <g transform="translate(140 0)"><VehicleIllustration coupled vehicle={vehicle} label={label} /></g>
+          <g transform="translate(-12 0)">
+            <VehicleIllustration coupled vehicle={unit.source} label={label} cargoView={cargoView} distribution={distribution} />
+          </g>
+        </g>
+      </svg>
+    );
   }
   const motion = 'motion-safe:transition-[opacity,transform] motion-safe:duration-500 motion-safe:ease-out';
   const lift = cargoView === 'open' ? 'translate(0 -160)' : 'translate(0 0)';
@@ -69,13 +80,15 @@ export function VehicleIllustration({ vehicle, label, compact = false, simplifie
     <circle cx={x} cy={y} r="11" fill="#94a9bd" stroke="#dbe7ee" strokeWidth="3" />
     <circle cx={x} cy={y} r="4" fill="#3e566e" />
   </g>;
-  return <svg viewBox="0 0 440 215" role="img" aria-label={label} data-body={body} data-cab-profile={p.id} className={compact ? 'h-9 w-18 shrink-0' : 'max-h-full w-full'}>
+  return <svg viewBox="0 0 440 215" role="img" aria-label={label} data-body={body} data-cab-profile={p.id}
+    width={coupled ? 440 : undefined} height={coupled ? 215 : undefined}
+    className={coupled ? undefined : compact ? 'h-9 w-18 shrink-0' : 'max-h-full w-full'}>
     <defs>
       <linearGradient id={`${id}-body`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#fff" /><stop offset="1" stopColor="#d7e8f0" /></linearGradient>
       <linearGradient id={`${id}-glass`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#24405e" /><stop offset="1" stopColor="#5b8ea9" /></linearGradient>
       <linearGradient id={`${id}-blue`} x1="0" x2="1"><stop stopColor="#00b9e8" /><stop offset="1" stopColor="#009bd1" /></linearGradient>
     </defs>
-    {!compact && <><ellipse cx="220" cy="186" rx="186" ry="9" fill="#7899b0" opacity=".12" /><path d="M20 190h400M50 199h340" stroke="#a4c9da" strokeWidth="1" opacity=".25" /></>}
+    {!compact && !coupled && <><ellipse cx="220" cy="186" rx="186" ry="9" fill="#7899b0" opacity=".12" /><path d="M20 190h400M50 199h340" stroke="#a4c9da" strokeWidth="1" opacity=".25" /></>}
     {shape === 'unknown' ? <g stroke="#8aa8ba" strokeWidth="2" strokeDasharray="6 5" fill={`url(#${id}-body)`}>
       <path d="M74 150v-41l34-30h70l35 30h142v41z" /><path d="M116 85h51l25 28h-89z" fill={`url(#${id}-glass)`} />
       {wheel(125, 151)}{wheel(316, 151)}
@@ -113,7 +126,7 @@ export function VehicleIllustration({ vehicle, label, compact = false, simplifie
         <path d={trailer ? 'M44 153h341' : 'M44 153h250'} stroke="#46647a" strokeWidth="7" />
       </>}
       {tractor && <><rect x="83" y="150" width="170" height="12" rx="3" fill="#46647a" /><rect x="150" y="141" width="60" height="7" rx="3" fill="#253f57" /></>}
-      {trailer ? <>{Array.from({length:spec.axles},(_,i)=>wheel(90+i*40))}<path d="M330 159v20h19" stroke="#708fa5" strokeWidth="4" fill="none" /></> : <>{Array.from({length:spec.axles-1},(_,i)=>wheel((tractor?115:85)+i*40))}{wheel(tractor ? 301 : 341)}</>}
+      {trailer ? <>{Array.from({length:spec.axles},(_,i)=>wheel(90+i*40))}{!coupled && <path d="M330 159v20h19" stroke="#708fa5" strokeWidth="4" fill="none" />}</> : <>{Array.from({length:spec.axles-1},(_,i)=>wheel((tractor?115:85)+i*40))}{wheel(tractor ? 301 : 341)}</>}
     </>}
   </svg>;
 }

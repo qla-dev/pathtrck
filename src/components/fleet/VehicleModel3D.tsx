@@ -127,7 +127,7 @@ export default function VehicleModel3D({
           if (stopped) return;
           try {
             // Match PlanningScene's time-based easing, but render only while moving.
-            const dt = lastFrame ? Math.min((now - lastFrame) / 1000, .08) : 1 / 60;
+            const dt = lastFrame ? THREE.MathUtils.clamp((now - lastFrame) / 1000, 0, .08) : 1 / 60;
             const instant = !hasRendered || reducedMotion.matches;
             if (destination) {
               const speed = instant ? 1 : 1 - Math.pow(.002, dt);
@@ -146,7 +146,7 @@ export default function VehicleModel3D({
             renderer.render(scene, camera);
             hasRendered = true;
             lastFrame = destination || moveWalls ? now : 0;
-            if (lastFrame) render();
+            if (destination || moveWalls) render();
           } catch {
             fail();
           }
@@ -180,7 +180,7 @@ export default function VehicleModel3D({
         destination = new THREE.Spherical().setFromVector3(initialView(view));
         // Take the shortest route even after a manual orbit across the rear of the vehicle.
         const delta = destination.theta - orbit.theta;
-        destination.theta = orbit.theta + Math.atan2(Math.sin(delta), Math.cos(delta));
+        orbit.theta = destination.theta - Math.atan2(Math.sin(delta), Math.cos(delta));
         render();
       };
       const resize = () => {

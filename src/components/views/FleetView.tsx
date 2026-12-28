@@ -7,7 +7,6 @@ import {
   Truck,
   Settings,
   Search,
-  RotateCcw,
   BarChart3,
   ShieldCheck,
   ChevronRight,
@@ -191,7 +190,6 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
     ? vehicles.filter(vehicle => `${vehicle.systemName} ${vehicle.plate} ${vehicle.model}`.toLowerCase().includes(vehicleSearch))
     : vehicles;
   const selectedVehicle = visibleVehicles.find(vehicle => vehicle.id === selectedVehicleId) ?? visibleVehicles[0];
-  const resetFleetFilters = () => { setVehicleQuery(''); setDepotFilter('all'); if (isPlatformAdmin) setCompanyFilter('all'); };
 
   const can = (ability: string) => Boolean(fleetContext?.abilities?.includes(ability));
   const isWorkshop = fleetContext?.role === 'workshop';
@@ -411,9 +409,6 @@ export const FleetView = ({ lang, role, userId, companyIds = [], initialOperatio
                 aria-label={searchLabel} placeholder={searchLabel} className="h-9"
               />
             </div>
-            <HeaderButton variant="outline" onClick={resetFleetFilters}>
-              <RotateCcw className="h-3.5 w-3.5" />{u('legacy.sidebarFilter.resetFilters', 'Reset filters')}
-            </HeaderButton>
             {fleetSection === 'overview' && selectedVehicle && !selectedVehicle.external && (
               <div className="ml-auto flex flex-wrap justify-end gap-2">
                 <div className="contents" ref={setOverviewActionsTarget} />

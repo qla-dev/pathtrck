@@ -7,6 +7,8 @@ import { api, ApiError } from '../../services/api';
 import { Dialog } from '../ui/Dialog';
 import { Button } from '../ui/Button';
 import { Notice } from '../ui/Notice';
+import { DocumentUploadField } from '../ui/DocumentUploadField';
+import { ui } from '../../i18n';
 import { WizardStepper } from '../ui/WizardStepper';
 import { fleetCopy } from '../fleet/fleetCopy';
 import { BODIES, RESOURCES, bodyOptions, categoryForMass, guidanceDocuments, numericFeatures, parseRegistryNumber, registryFeatures, registryLabel } from '../fleet/vehicleRegistry';
@@ -167,8 +169,31 @@ function VehicleRegistration({lang,onClose,onCreated,ownerUserId,assignedDriverU
         <Notice>{t('Vozilo možete evidentirati i dok dokumentacija čeka pregled. Upload nije potvrda usklađenosti niti dozvola za operaciju.')}</Notice>
         {road&&<Notice tone="warn">{t('Licence i ADR/ATP dokazi zavise od zemlje, mase i vrste operacije. Provjerite primjenjivost; kombi nije automatski izuzet.')}<p className="mt-2 font-semibold">{t('Dokumenti za pregled')}: {guidanceDocuments({...f,gross_weight_kg:Number(masses.gross_weight_kg.replace(',','.'))*1000,gross_combination_weight_kg:Number(masses.gross_combination_weight_kg.replace(',','.'))*1000}).map(code=>t(DOCS.find(row=>row[0]===code)?.[1]||code)).join(', ')}</p>{(!f.operation_country||!f.operation_scope||!f.operation_kind)&&<p className="mt-1">{t('Dopunite zemlju i vrstu operacije za precizniji pregled potrebnih dozvola.')}</p>}</Notice>}
         <div className="rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800"><b>{identity.registration_number}</b> · {road?registryLabel(lang,f.resource_type):identity.asset_type} {f.legal_category&&`· ${f.legal_category}`}{road&&!tractor&&` · ${registryLabel(lang,f.body_type_code)}`}</div>
-        <div className="grid gap-3 md:grid-cols-2">{DOCS.map(([type,label])=><label key={type} className="space-y-2 rounded-xl border border-slate-200 p-3 text-xs dark:border-slate-800"><Label>{t(label)}</Label><TextField type="file" multiple disabled={busy} accept=".pdf,.jpg,.jpeg,.png" onChange={e=>{const files=Array.from(e.target.files||[]);setPending(previous=>[...previous,...files.map(file=>({file,type}))]);e.target.value='';}}/><span className="block text-slate-400">{existing.filter(d=>d.type===type).length} {t('već dodano')} · {pending.filter(d=>d.type===type).map(d=>d.file.name).join(', ')||'—'}</span></label>)}</div>
-        {pending.map((item,index)=><div key={`${item.type}-${index}`} className="flex items-center justify-between gap-2 text-xs"><span>{item.file.name}</span><Button size="sm" variant="ghost" disabled={busy} onClick={()=>setPending(previous=>previous.filter((_,i)=>i!==index))}>{t('Ukloni iz odabira')}</Button></div>)}
+        <div className="grid gap-3 md:grid-cols-2">
+          {DOCS.map(([type,label]) => {
+            const queued = pending.filter(item => item.type === type);
+            const savedFiles = existing.filter(doc => doc.type === type);
+            return (
+              <div key={type} className="min-w-0">
+                <Label>{t(label)}</Label>
+                <DocumentUploadField lang={lang} label={t(label)} multiple disabled={busy} accept=".pdf,.jpg,.jpeg,.png"
+                  files={[
+                    ...queued.map((item, index) => ({
+                      id: 'pending-' + index, name: item.file.name, size: item.file.size,
+                      remove: () => setPending(previous => previous.filter(row => row !== item)),
+                    })),
+                    ...savedFiles.map(doc => ({
+                      id: doc.id, name: doc.name, size: doc.size_bytes,
+                      open: () => void api.documents.open(doc.id, doc.name, true),
+                    })),
+                  ]}
+                  onFiles={files => setPending(previous => [...previous, ...files.map(file => ({file, type}))])}>
+                  {ui(lang, 'driverVerification.dropHere', 'Drop a file or click to browse')}
+                </DocumentUploadField>
+              </div>
+            );
+          })}
+        </div>
       </div>}
     </div>
   </Dialog>;

@@ -1,4 +1,4 @@
-import { IconTile } from '../../ui/IconTile';
+import { EmptyState } from '../../ui/EmptyState';
 import { useState, type ReactNode } from 'react';
 import { Check, Download, ExternalLink, Lock, LockOpen, Plus } from 'lucide-react';
 
@@ -205,9 +205,12 @@ export function SettingsPanel({ acc, openForm }: PanelProps) {
 export { PermissionsPanel } from './CompanyPermissionsPanel';
 
 export const NotConfigured = ({ acc, openForm }: PanelProps) => (
-  <Card className="flex min-h-[calc(100dvh-13rem)] flex-col shadow-none" contentClassName="flex flex-1 flex-col items-center justify-center gap-3 py-12 text-center">
-    <IconTile className="size-12 rounded-2xl"><Scale className="size-6" /></IconTile>
-    <p className="font-semibold text-slate-800 dark:text-slate-100">{acc.t('settings')}</p>
-    {acc.can('setup') && <Button className="gap-2" onClick={() => openForm('settings', { jurisdiction: 'FBiH', base_currency: 'BAM', invoice_prefix: 'INV' })}><Plus className="size-4" />{acc.t('create')}</Button>}
+  <Card className="list-fill shadow-none" contentClassName="p-0">
+    <EmptyState icon={Scale} title={acc.t('settings')} className="gap-3 py-12"
+      action={acc.can('setup') && (
+        <Button className="gap-2" onClick={() => openForm('settings', { jurisdiction: 'FBiH', base_currency: 'BAM', invoice_prefix: 'INV' })}>
+          <Plus className="size-4" />{acc.t('create')}
+        </Button>
+      )} />
   </Card>
 );

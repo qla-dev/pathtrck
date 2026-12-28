@@ -1,6 +1,10 @@
 ﻿import { useId, useState } from 'react';
-import { BriefcaseBusiness, Globe2, History, Link2, Loader2, Route, ShieldCheck } from 'lucide-react';
+import {
+  BadgeCheck, BriefcaseBusiness, FileCheck2, FileSignature, FileText, Globe2, History, Landmark,
+  Link2, Loader2, ReceiptText, Route, ShieldCheck, Ship, Truck, Warehouse,
+} from 'lucide-react';
 import { ui } from '../../i18n';
+import { datePlaceholder, formatDate } from '../../lib/dates';
 import { Label, SelectField, TextField } from '../modals/AddWarehouseModal/fields';
 import { Button, CancelButton } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
@@ -12,6 +16,14 @@ import { VerificationDocument } from '../verification/VerificationDocument';
 import { VerificationHistory } from '../verification/VerificationHistory';
 import { VerificationProgress } from '../verification/VerificationProgress';
 import { useCompanyVerification, type CompanyVerificationProps } from '../verification/useCompanyVerification';
+import { WorkforceDateField } from './workforce/WorkforceDateField';
+
+const conditionIcons = {
+  mandate: FileSignature, vat: ReceiptText, customs_id: Landmark, carrier_licence: BadgeCheck,
+  vehicle_copy: Truck, liability: ShieldCheck, forwarding_order: FileText, warehouse_use: Warehouse,
+  customs_warehouse: Landmark, customs_permit: FileCheck2, customs_mandate: FileSignature,
+  agency: BriefcaseBusiness, maritime: Ship,
+};
 
 function CountryVerificationPanel({ onClose, ...props }: CompanyVerificationProps & { onClose: () => void }) {
   const model = useCompanyVerification(props);
@@ -32,6 +44,7 @@ function CountryVerificationPanel({ onClose, ...props }: CompanyVerificationProp
     return /^[A-Za-z]{2}$/.test(code) ? regionName.of(code.toUpperCase()) || name || code : name || code;
   };
   const editableScope = Boolean(profile?.can_manage && scope.country_code);
+  const expires = readOnly ? latest?.expires_at || '' : draft.expires;
   const viewDocuments = readOnly || step === 2;
   const subtitle = [steps[step], (step + 1) + ' / ' + steps.length].join(' · ');
 
@@ -55,7 +68,7 @@ function CountryVerificationPanel({ onClose, ...props }: CompanyVerificationProp
           <Button type="button" disabled={busy || !editableScope || (step === 1 && !readOnly && !canSubmit)}
             onClick={() => setStep(step + 1)}>{ui(props.lang, 'common.continue', 'Continue')}</Button>
         ) : readOnly ? (
-          <Button type="button" disabled={busy || !editableScope} onClick={() => { change({}); setStep(1); }}>{t('supplement')}</Button>
+          <Button type="button" disabled={busy || !editableScope} onClick={() => { change({}); setStep(0); }}>{t('supplement')}</Button>
         ) : (
           <Button type="submit" form={formId} disabled={!canSubmit}>
             {busy && <Loader2 className="size-4 animate-spin" />}{t('submit')}
@@ -99,14 +112,21 @@ function CountryVerificationPanel({ onClose, ...props }: CompanyVerificationProp
                     {profile.rules.activities.map(item => <option value={item} key={item}>{t(item)}</option>)}
                   </SelectField>
                 </div>
-                {editableScope && (!readOnly || latest?.expires_at) && (
-                  <label>
-                    <Label>{t('expires')}</Label>
-                    <TextField type="date" disabled={busy || readOnly} value={readOnly ? latest?.expires_at || '' : draft.expires}
-                      onChange={event => change({ expires: event.target.value })} />
-                  </label>
+                {editableScope && (!readOnly || expires) && (
+                  <WorkforceDateField label={t('expires')} lang={props.lang} placeholder={datePlaceholder(props.lang)}
+                    value={expires} disabled={busy || readOnly} clearLabel={t('clearDate')}
+                    onChange={expires => change({ expires })} />
                 )}
               </div>
+              {editableScope && !readOnly && (
+                <div className="border-t border-slate-200 pt-3 dark:border-slate-800">
+                  <VerificationConditions title={t('applies')} hint={t('appliesHint')} disabled={busy}
+                    items={kinds.filter(kind => kind !== 'registration').map(kind => ({
+                      icon: conditionIcons[kind] ?? FileText, title: t(titleKey(kind)),
+                      description: t(`${titleKey(kind)}Hint`), checked: required(kind), toggle: () => toggle(kind),
+                    }))} />
+                </div>
+              )}
               <CompanyVerificationSummary model={model} details={props.companyDetails} countryName={countryName} />
               {!profile.can_manage && <Notice static>{t('readOnly')}</Notice>}
               {profile.can_manage && !scope.country_code && <Notice static>{t('countryMissing')}</Notice>}
@@ -114,22 +134,15 @@ function CountryVerificationPanel({ onClose, ...props }: CompanyVerificationProp
           ) : (
             <>
               {step === 2 && <p className="text-sm font-semibold">
-                {[t(scope.capability), countryName(scope.country_code), t(scope.activity), readOnly ? latest?.expires_at : draft.expires].filter(Boolean).join(' · ')}
+                {[t(scope.capability), countryName(scope.country_code), t(scope.activity), expires && formatDate(expires, props.lang)].filter(Boolean).join(' · ')}
               </p>}
               <VerificationProgress title={t('progress')} count={count} total={total} caption={t('required')}
                 hint={readOnly && latest ? t(latest.effective_status) : t(count === total ? 'ready' : 'missing')} />
-              {!viewDocuments && (
-                <VerificationConditions title={t('applies')} hint={t('appliesHint')} disabled={busy}
-                  items={kinds.filter(kind => kind !== 'registration').map(kind => ({
-                    title: t(titleKey(kind)), checked: required(kind), toggle: () => toggle(kind),
-                  }))} />
-              )}
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {kinds.filter(kind => !viewDocuments || required(kind) || satisfied(kind)).map(kind => (
                   <VerificationDocument key={kind} lang={props.lang} label={t(titleKey(kind))} hint={t(`${titleKey(kind)}Hint`)}
                     required={required(kind)} satisfied={satisfied(kind)} files={documents(kind)}
                     disabled={busy} readOnly={viewDocuments} reference={draft.references[kind] || ''}
-                    showReference={!satisfied(kind) || Boolean(draft.files[kind]?.length)}
                     onReference={value => change({ references: { ...draft.references, [kind]: value } })}
                     onAdd={files => add(kind, files)}>
                     {kind === 'registration' && (viewDocuments ? registry && (

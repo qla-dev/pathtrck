@@ -80,6 +80,7 @@ const labels = {
   combined: ['Kombinovano', 'Combined', 'Kombiniert', 'Kombinirano'],
   register: ['Registar', 'Registry', 'Register'],
   expires: ['Važi do', 'Valid until', 'Gültig bis', 'Vrijedi do'],
+  clearDate: ['Ukloni datum', 'Clear date', 'Datum löschen'],
   countryMissing: ['Odaberite državu za koju tražite provjeru.', 'Choose the country for this review.', 'Wählen Sie das Land für die Prüfung.', undefined, 'Odaberite državu za koju tražite proveru.'],
   invalid: ['Odaberite PDF, JPG, PNG ili WebP do 25 MB.', 'Choose a PDF, JPG, PNG or WebP up to 25 MB.', 'PDF, JPG, PNG oder WebP bis 25 MB auswählen.'],
   limit: ['Najviše 20 priloga po zahtjevu.', 'Up to 20 files per submission.', 'Maximal 20 Dateien pro Antrag.', undefined, 'Najviše 20 priloga po zahtevu.'],

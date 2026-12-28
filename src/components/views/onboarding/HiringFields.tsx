@@ -3,6 +3,7 @@ import { ui } from '../../../i18n';
 import type { Language } from '../../../types';
 import { WorkforceDateField } from '../workforce/WorkforceDateField';
 import { CountrySelect } from '../../location/CountrySelect';
+import { DocumentUploadField } from '../../ui/DocumentUploadField';
 import { Label, SelectField, TextField } from '../../modals/AddWarehouseModal/fields';
 import type { Copy } from '../workforce/shared';
 import type { HireDraft, HireType, WizardStep } from './useOnboarding';
@@ -97,12 +98,14 @@ export function HiringFields({ fields, draft, set, lang, t }: {
           </div>
         );
         if (type === 'file') return (
-          <label key={key} className="min-w-0">
+          <div key={key} className="min-w-0">
             <Label>{label}</Label>
-            <TextField type="file" accept={key === 'profilePhoto' ? 'image/*' : '.pdf,image/*'}
-              onChange={event => set(key, event.target.files?.[0]?.name ?? '')} />
-            {draft[key] && <span className="block truncate text-xs text-slate-500">{draft[key]}</span>}
-          </label>
+            <DocumentUploadField lang={lang} label={label} accept={key === 'profilePhoto' ? 'image/*' : '.pdf,image/*'}
+              files={draft[key] ? [{ id: key, name: draft[key], remove: () => set(key, '') }] : []}
+              onFiles={([file]) => set(key, file.name)}>
+              {ui(lang, 'driverVerification.dropHere', 'Drop a file or click to browse')}
+            </DocumentUploadField>
+          </div>
         );
         return (
           <label key={key}><Label required={required}>{label}</Label>

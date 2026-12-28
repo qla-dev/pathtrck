@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays, X } from 'lucide-react';
 import flatpickr from 'flatpickr';
 import monthSelect from 'flatpickr/dist/plugins/monthSelect';
 import type { Instance } from 'flatpickr/dist/types/instance';
@@ -8,8 +8,9 @@ import 'flatpickr/dist/plugins/monthSelect/style.css';
 import { flatpickrI18n } from '../../../i18n';
 import type { Language } from '../../../types';
 import { Label, TextField } from '../../modals/AddWarehouseModal/fields';
+import { Button } from '../../ui/Button';
 
-export function WorkforceDateField({ label, value, onChange, lang, mode = 'date', min, max, required, disabled, placeholder }: {
+export function WorkforceDateField({ label, value, onChange, lang, mode = 'date', min, max, required, disabled, placeholder, clearLabel }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
@@ -20,6 +21,7 @@ export function WorkforceDateField({ label, value, onChange, lang, mode = 'date'
   required?: boolean;
   disabled?: boolean;
   placeholder?: string;
+  clearLabel?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const pickerRef = useRef<Instance | null>(null);
@@ -67,7 +69,10 @@ export function WorkforceDateField({ label, value, onChange, lang, mode = 'date'
       ...(dialog && { appendTo: dialog, position }),
       plugins: mode === 'month' ? [monthSelect({ dateFormat: displayFormat })] : [],
       onReady: (_, __, picker) => {
-        if (dialog) picker.calendarContainer.setAttribute('popover', 'manual');
+        if (!dialog) return;
+        picker.calendarContainer.setAttribute('popover', 'manual');
+        // The popover's default auto overflow adds scrollbars around the calendar arrows.
+        picker.calendarContainer.style.overflow = 'visible';
       },
       onOpen: (_, __, picker) => {
         if (!dialog) return;
@@ -100,11 +105,19 @@ export function WorkforceDateField({ label, value, onChange, lang, mode = 'date'
     }
   }, [lang, displayFormat, mode, valueFormat, min, max, value]);
 
+  const clearable = clearLabel && !required;
   return (
-    <div className="min-w-0">
+    <div className="relative min-w-0">
       <Label required={required}>{label}</Label>
       <TextField ref={inputRef} icon={CalendarDays}
-        aria-label={label} aria-required={required} disabled={disabled} placeholder={placeholder} className="cursor-pointer" />
+        aria-label={label} aria-required={required} disabled={disabled} placeholder={placeholder}
+        className={clearable ? 'cursor-pointer pr-10' : 'cursor-pointer'} />
+      {clearable && value && !disabled && (
+        <Button type="button" variant="ghost" size="icon" aria-label={clearLabel} title={clearLabel}
+          className="absolute bottom-0 right-1 h-field text-slate-500" onClick={() => onChange('')}>
+          <X className="size-4" />
+        </Button>
+      )}
     </div>
   );
 }

@@ -8,7 +8,7 @@ function bay(layout: Layout) {
   const { integral, w, front, cabLength, cargoFront, back, height, deck, radius } = layout;
   // Keep the cab, chassis and wheel arches opaque even on a one-piece panel van.
   const nose = integral ? front - cabLength * .90 : cargoFront;
-  const floor = integral ? radius * 2 + .04 : deck + .045;
+  const floor = integral ? radius * 2 + .04 : deck + (layout.spec.body === 'flatbed' ? .1 : .045);
   const rear = back + (integral ? .16 : .075);
   return { nose, floor, rear, length: nose - rear, width: w * (integral ? 1.72 : 1.89), height: height - floor - .09 };
 }
@@ -100,8 +100,10 @@ export function createCargoView(root: T.Group, vehicle: VehicleModelData, spec: 
   shell.name = 'cargo-shell';
   const finishes: ((paint: number, opacity: number) => void)[] = [];
   const tint = new T.Color('#34b9ee');
+  // Keep the clipping boundary just clear of the front face as it lifts.
+  const cutX = space.nose + .002;
   const planes = [
-    new T.Plane(new T.Vector3(1, 0, 0), -space.nose - body.position.x),
+    new T.Plane(new T.Vector3(1, 0, 0), -cutX - body.position.x),
     new T.Plane(new T.Vector3(0, -1, 0), space.floor),
   ];
   const inside = planes.map(plane => plane.clone().negate());
@@ -124,7 +126,8 @@ export function createCargoView(root: T.Group, vehicle: VehicleModelData, spec: 
     const glassAlpha = material.color.getHSL({ h: 0, s: 0, l: 0 }).l > .65 ? .14 : .35;
     finishes.push((paint, opacity) => {
       wall.color.copy(material.color).lerp(tint, .62 * (1 - paint));
-      wall.opacity = opacity * (wall.map ? paint ** 3 : T.MathUtils.lerp(glassAlpha, material.opacity, paint));
+      const alpha = wall.map ? T.MathUtils.smoothstep(paint, .78, 1) : T.MathUtils.lerp(glassAlpha, material.opacity, paint);
+      wall.opacity = opacity * alpha;
       wall.depthWrite = material.depthWrite && paint > .5;
       panel.visible = wall.opacity > .001;
     });
@@ -143,8 +146,10 @@ export function createCargoView(root: T.Group, vehicle: VehicleModelData, spec: 
     const frame = rails.build();
     for (const rail of [rails.materials.steel, rails.materials.satin]) {
       rail.transparent = true;
+      rail.depthWrite = false;
       finishes.push((paint, opacity) => { rail.opacity = opacity * (1 - paint); });
     }
+    frame.children.forEach(rail => { rail.castShadow = false; });
     shell.add(frame);
   }
   body.add(cut, shell);
@@ -169,7 +174,7 @@ export function createCargoView(root: T.Group, vehicle: VehicleModelData, spec: 
       shell.position.y = lift * layout.height * 1.3;
       shell.scale.setScalar(1 + lift * .08);
       // Clipping planes are in world space. Follow the moving body without lifting the cab.
-      inside[0].constant = body.position.x + space.nose * shell.scale.x;
+      inside[0].constant = body.position.x + cutX * shell.scale.x;
       inside[1].constant = -(space.floor * shell.scale.y + shell.position.y);
       const opacity = 1 - T.MathUtils.smoothstep(lift, .35, 1);
       for (const apply of finishes) apply(paint, opacity);

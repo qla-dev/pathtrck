@@ -280,7 +280,7 @@ const ShipmentOperationsEditor = ({ workspace, lang, role, onOpenDocuments, read
       title={String(checklist.find((item) => String(item.key) === taskKey)?.action_value || '')}
     >
       {busyKey === taskKey ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
-      <span className="truncate">{checklist.find((item) => String(item.key) === taskKey)?.action_value ? text.uploaded : text.upload}</span>
+      <span className="truncate">{String(checklist.find(item => String(item.key) === taskKey)?.action_value || text.upload)}</span>
       <input
         type="file"
         className="hidden"

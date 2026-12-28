@@ -188,13 +188,13 @@ export function useCompanyVerification(props: CompanyVerificationProps) {
     }, 'PATCH'), close);
   const download = (id: number) => run(() => api.accounting.verificationEvidence(company, id));
   const documents = (kind: Kind): EvidenceFile[] => [
-    ...retained(kind).map(file => ({
-      id: file.id, name: file.name, size: file.size_bytes, reference: file.reference,
-      open: () => void download(file.id), remove: () => change({ excluded: [...draft.excluded, file.id] }),
-    })),
     ...(draft.files[kind] ?? []).map(({ name, size }, i, files) => ({
       id: 'pending-' + i, name, size, reference: draft.references[kind],
       remove: () => change({ files: { ...draft.files, [kind]: files.filter((_, index) => i !== index) } }),
+    })),
+    ...retained(kind).map(file => ({
+      id: file.id, name: file.name, size: file.size_bytes, reference: file.reference, savedReference: true,
+      open: () => void download(file.id), remove: () => change({ excluded: [...draft.excluded, file.id] }),
     })),
   ];
   const titleKey = (kind: Kind) => country_code === 'HR' && kind === 'customs_id' ? 'eori'

@@ -92,6 +92,9 @@ export function AccountingView({ lang, mode = 'accounting' }: { lang: Language; 
   }, [data.invoices, pos, context?.personal, t]);
 
   const invoiceTab = ['incoming', 'outgoing'].includes(activeTab);
+  // These sections can be used independently of the accounting books.
+  const independentTab = ['finance', 'catalog', 'permissions', 'fiscalReports'].includes(activeTab);
+  const needsSetup = can('view') && !context?.configured && !independentTab;
   const canCreate = invoiceTab && can('prepare') && context?.configured;
   const actions = <>
     {pos && can('view') && <FinanceQuickActions lang={lang} />}
@@ -103,18 +106,18 @@ export function AccountingView({ lang, mode = 'accounting' }: { lang: Language; 
   return <div className="list-fill space-y-3">
     <PageHeader icon={pos ? ReceiptText : BookOpen} title={t(pos ? 'smartPos' : 'title')} subtitle={displayName ? `${displayName} · ${t(pos ? (context?.personal ? 'pos_personal_subtitle' : 'smartPosSubtitle') : 'subtitle')}` : t(pos ? 'smartPosSubtitle' : 'subtitle')}
       actions={posOn ? actions : undefined} filters={tabs.map(k => ({ id: k, label: t(k) }))} activeFilter={activeTab} onFilterChange={id => { setTab(String(id)); setSelectedId(null); }}
-      stats={can('view') && invoiceTab && !selected ? stats : undefined} />
+      stats={context?.configured && can('view') && invoiceTab && !selected ? stats : undefined} />
 
     {context?.personal && pos && <Notice static tone="info">{t('pos_device_unavailable')}</Notice>}
     {error && !formName && !draft && !terminal && <Notice tone="bad">{error}</Notice>}
     {loading ? <Card className="shadow-none" contentClassName="p-0"><InlineDataState loading empty="" /></Card>
       : !company ? null
       : !posOn ? <Notice static tone="warn">{t('posDisabled')}</Notice>
+      : needsSetup ? <NotConfigured {...panelProps} />
       : <>
         {context && !can('view') && !(pos && can('pos')) && <Notice tone="warn">
           {context.can_manage_permissions ? t('noAccess') : workspaceText(lang, 'requestAccess')}
         </Notice>}
-        {can('view') && !context?.configured && activeTab !== 'catalog' && activeTab !== 'finance' && <NotConfigured {...panelProps} />}
         {activeTab === 'finance' && pos && can('view') && <FinanceView lang={lang} embedded displayCurrency={data.settings?.pos_currency || data.settings?.base_currency} />}
         {activeTab === 'catalog' && can('view') &&
           <CatalogPanel lang={lang} key={company} company={company} t={t} canEdit={can('prepare') || can('setup')} personal={context?.personal} />}

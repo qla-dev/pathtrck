@@ -17,6 +17,7 @@ import { FilterLoads, FilterLoadsProps } from '../load/FilterLoads';
 import { LoadDetailsPrebook } from '../load/LoadDetailsPrebook';
 import { LoadItem } from '../load/LoadItem';
 import { LoadsTable } from '../load/LoadsTable';
+import { Card } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
 import { PageHeader } from '../ui/PageHeader';
 
@@ -454,12 +455,12 @@ export const HomeFeed = ({
       ) : sortedLoads.length === 0 ? (
         <Card className="list-fill shadow-none" contentClassName="p-0">
           <EmptyState
-            title={u('home.empty.title', 'No loads found')}
-            description={
-              loads.length === 0
-                ? u('home.empty.noLoads', 'There are no available loads in the freight exchange yet.')
-                : u('home.empty.noMatches', 'No loads match your current filters. Try adjusting your search criteria.')
-            }
+            title={ownerMode
+              ? u('home.empty.pendingOffers', 'No pending offers')
+              : u('home.empty.title', 'No loads found')}
+            description={ownerMode
+              ? u('home.empty.pendingOffersHint', 'Check your filters or post a new load.')
+              : u('home.empty.noLoads', 'There are no available loads in the freight exchange yet.')}
           />
         </Card>
       ) : layout === 'list' && (
