@@ -5,6 +5,7 @@ import { createAmbientCrew, type Footprint } from './ambientCrew';
 import { BRAND_FONT, brandLogo, logoMark, resetBrandLogo } from './brandLogo';
 import { createLenaOffice } from './lenaOffice';
 import { createGarage, type FleetVehicle, type GarageItem } from './garage';
+import { vehicleExterior } from './vehicleExterior';
 import { createConveyor } from './conveyor';
 import { createDocks, DOCK_EVERY } from './docks';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
@@ -13,7 +14,7 @@ import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js
 import { Cargo, COLORS, Equipment, fits, RACK_BAYS, RACK_SPAN, type RackItem, type RackPage } from './model';
 import { createHall, createRoom, HALL_X, ROOM, ROOMS } from './rooms';
 
-export type SceneView = 'overview' | 'exterior' | 'loading' | 'top' | 'side';
+export type SceneView = 'overview' | 'exterior' | 'loading' | 'top' | 'side' | 'garage';
 export type CameraSnapshot = { view: SceneView; position: { x: number; y: number; z: number }; target: { x: number; y: number; z: number }; fov: number };
 type MoveDirection = 'forward' | 'backward' | 'left' | 'right';
 type LoadDirection = 'up' | 'down' | 'left' | 'right' | 'rotate-left' | 'rotate-right';
@@ -55,8 +56,13 @@ function faceTexture(text: string, color: string) {
   const texture = new T.CanvasTexture(canvas); texture.colorSpace = T.SRGBColorSpace; return texture;
 }
 export function PlanningScene(props: Props) {
+  const selectedVehicle = props.equipment.truck && props.equipment.vehicleId
+    ? props.garageVehicles?.find(v => String(v.id) === props.equipment.vehicleId) : undefined;
+  const showExterior = (props.view === 'exterior' || (props.view === 'overview' && !props.cargo.length))
+    && props.walls !== false && !props.seeThrough && !(props.equipment.openTop && props.cargo.some(c => c.placed));
   const host = useRef<HTMLDivElement>(null);
-  const latest = useRef(props); latest.current = props;
+  const sceneProps = { ...props, selectedVehicle, showExterior };
+  const latest = useRef(sceneProps); latest.current = sceneProps;
   const [failed, setFailed] = useState(false);
   const [flashedMove, setFlashedMove] = useState<MoveDirection | null>(null);
   const [flashedLoad, setFlashedLoad] = useState<LoadDirection | null>(null);
@@ -99,6 +105,8 @@ export function PlanningScene(props: Props) {
     scene.add(new T.HemisphereLight(0xffffff,0x697984,2.6));
     const sun = new T.DirectionalLight(0xffffff,3.5); sun.position.set(-3,16,10); sun.castShadow = true; sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.left=-18;sun.shadow.camera.right=18;sun.shadow.camera.top=18;sun.shadow.camera.bottom=-18; scene.add(sun);
     let model = new T.Group(); scene.add(model);
+    let schematic = new T.Group(), exterior: ReturnType<typeof vehicleExterior> | undefined;
+    let exteriorLabel: T.Sprite | undefined;
     const crew = createAmbientCrew(scene);
     // LenaAI's office row at the far end of the aisle, a layer of its own like the crew.
     const office = createLenaOffice(scene);
@@ -128,9 +136,21 @@ export function PlanningScene(props: Props) {
     const rackDrawn:{warehouse?:number;tracking?:number}={},rackHome=new Map<string,T.Vector3>();
     // Toggles animate instead of popping: warehouse racks drop in from above, walls lift away and settle back.
     const applyToggles=()=>{
+      if (exterior) {
+        const { showExterior, dimensions } = latest.current;
+        exterior.group.visible = showExterior;
+        schematic.visible = !showExterior;
+        if (exteriorLabel) exteriorLabel.visible = dimensions !== false;
+        cargoMeshes.forEach(group => { group.visible = !showExterior || !group.userData.placed; });
+      }
       const ease=(p:number)=>1-Math.pow(1-p,3);
       racks.visible=rackShow>.01;racks.position.y=(1-ease(rackShow))*9;
       racksBack.visible=trackShow>.01;racksBack.position.y=(1-ease(trackShow))*9;
+      // A narrow viewport can put the exterior camera beyond the aisle.
+      if (exterior && latest.current.view === 'exterior') {
+        if (camera.position.z > 10.8) racks.visible = false;
+        if (camera.position.z < -10.8) racksBack.visible = false;
+      }
       // Walls fly well clear of the frame, growing slightly as they rise, before they are hidden.
       const lift=1-ease(shellShow);shell.visible=shellShow>.01;shell.position.y=lift*18;shell.scale.setScalar(1+lift*.2);
     };
@@ -215,9 +235,11 @@ export function PlanningScene(props: Props) {
         }
         model.add(racks);model.add(racksBack);
       }
-      box(model,L/2,-.1,W/2,L+.2,.2,W+.2,steel.base);
+      schematic = new T.Group();
+      model.add(schematic);
+      box(schematic,L/2,-.1,W/2,L+.2,.2,W+.2,steel.base);
       // One plain floor plate: no plank seams, so the snap grid is the only pattern on it.
-      box(model,L/2,.01,W/2,L,.03,W,'#a88660');
+      box(schematic,L/2,.01,W/2,L,.03,W,'#a88660');
       floorGrid=null;
       if(!mini){
         const points:number[]=[];
@@ -225,7 +247,7 @@ export function PlanningScene(props: Props) {
         for(let i=0;i<=Math.floor(W/CELL+EPS);i++)points.push(0,.035,i*CELL,L,.035,i*CELL);
         points.push(L,.035,0,L,.035,W,0,.035,W,L,.035,W);
         const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(points,3));
-        floorGrid=new T.LineSegments(geometry,new T.LineBasicMaterial({color:'#3b2a1a',transparent:true,opacity:.25,depthWrite:false}));model.add(floorGrid);
+        floorGrid=new T.LineSegments(geometry,new T.LineBasicMaterial({color:'#3b2a1a',transparent:true,opacity:.25,depthWrite:false}));schematic.add(floorGrid);
       }
       // Walls, posts, roof and doors live in one group, so switching walls off leaves only the loading floor.
       {const model=shell;
@@ -260,8 +282,9 @@ export function PlanningScene(props: Props) {
         model.add(door);doors.push(door);
       }
       }
-      model.add(shell);applyToggles();
+      schematic.add(shell);applyToggles();
       if(e.truck) {
+        const model = schematic;
         box(model,-1.15,.75,W/2,2.1,1.8,W+.05,'#008fca');box(model,-1.5,1.2,W/2,1,.8,W+.09,'#253f50');
         // Windscreen on the cab's front face; the block above only reaches the sides.
         box(model,-2.22,1.15,W/2,.04,.8,W*.86,'#253f50');
@@ -289,7 +312,7 @@ export function PlanningScene(props: Props) {
       stagedBoxes=cargo.filter(c=>!c.placed).map(c=>{const p=staged.get(c.id)!;return{x0:p.x,x1:p.x+c.length,z0:p.z,z1:p.z+c.width};});
       const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;let batch=0;
       cargo.forEach(c=>{
-        const group=new T.Group();group.userData.cargoId=c.id;model.add(group);
+        const group=new T.Group();group.userData.cargoId=c.id;group.userData.placed=c.placed;model.add(group);
         const target=c.placed?new T.Vector3(c.x,c.y+.04,c.z):staged.get(c.id)!;
         const prev=lastPos.get(c.id),flight=flights.get(c.id);
         if(flight&&flight.to.distanceTo(target)<.01)group.position.copy(prev??flight.from);
@@ -319,19 +342,35 @@ export function PlanningScene(props: Props) {
       });
       // Size labels follow their own toggle, so they stay readable from every perspective.
       if(latest.current.dimensions!==false&&!mini) {
-        for(const [text,pos] of [[`${L.toFixed(3)} m`,[L/2,.15,W+.65]],[`${W.toFixed(3)} m`,[L+.65,.15,W/2]],[`${H.toFixed(3)} m`,[-.3,H+.5,W/2]]] as [string,number[]][]){const tag=label(text);tag.position.set(pos[0],pos[1],pos[2]);model.add(tag);}
+        for(const [text,pos] of [[`${L.toFixed(3)} m`,[L/2,.15,W+.65]],[`${W.toFixed(3)} m`,[L+.65,.15,W/2]],[`${H.toFixed(3)} m`,[-.3,H+.5,W/2]]] as [string,number[]][]){const tag=label(text);tag.position.set(pos[0],pos[1],pos[2]);schematic.add(tag);}
       }
     };
     const target=new T.Vector3(); let transition=0;
     const changeView=()=>{
       const {view,equipment:e,mini}=latest.current;const L=e.length;
+      const vehicle = latest.current.selectedVehicle;
+      if (exterior?.vehicle !== vehicle || exterior?.equipment !== e) {
+        if (exterior) { scene.remove(exterior.group); dispose(exterior.group); }
+        exterior = vehicle ? vehicleExterior(vehicle, e, groundOf(e)) : undefined;
+        exteriorLabel = undefined;
+        if (exterior) {
+          const { group, centre, size } = exterior;
+          scene.add(group);
+          exteriorLabel = label(`${e.length} × ${e.width} × ${e.height} m`, Math.min(1, size.x * .105));
+          exteriorLabel.position.copy(group.worldToLocal(centre.clone())).y += size.y / 2 + .65;
+          group.add(exteriorLabel);
+        }
+      }
       roofTarget=view==='top'?e.height+2:0;
       sideTarget=(view==='top'||view==='side')?.12:1;
       // Open doors fold back against the side walls, as in the door-opening reference.
-      doorTarget=(view==='overview'||view==='exterior')?0:Math.PI*.9;
+      doorTarget=(view==='overview'||view==='exterior'||view==='garage')?0:Math.PI*.9;
       // Frame the whole unit for the viewport's aspect; the small offset keeps screen-up along -z so length reads left to right.
       const aspect=Math.max(element.clientWidth,1)/Math.max(element.clientHeight,1),tan=Math.tan(T.MathUtils.degToRad(camera.fov/2)),reach=L/2+(e.truck?2.6:1.6);
-      if(view==='top'){const d=Math.max(reach/(tan*aspect),(e.width/2+.8)/tan);target.set(0,e.height+d,d*.02);}
+      const vehicleView = view === 'garage' ? garage.view(aspect, tan)
+        : view === 'exterior' && latest.current.showExterior ? exterior?.view(aspect, tan) : null;
+      if(vehicleView) target.copy(vehicleView.position);
+      else if(view==='top'){const d=Math.max(reach/(tan*aspect),(e.width/2+.8)/tan);target.set(0,e.height+d,d*.02);}
       // Side view looks from the back long side (-z): waiting cargo stands on the front side and would block it.
       else if(view==='side') target.set(0,e.height/2,-(Math.max(reach/(tan*aspect),(e.height/2+.6)/tan)+e.width/2));
       else if(view==='loading')target.set(L/2+6,e.height*.8,.15);
@@ -349,7 +388,17 @@ export function PlanningScene(props: Props) {
       }
       // Bird's-eye stays square to the container: pan and zoom only, no orbiting into a diagonal. Leftover orbit
       // momentum is settled first (one undamped update), otherwise it keeps turning the camera after the switch.
-      else{controls.enableDamping=false;controls.update();controls.enableDamping=true;transition=1;controls.enableRotate=view!=='top';controls.mouseButtons.LEFT=view==='top'?T.MOUSE.PAN:T.MOUSE.ROTATE;if(view==='overview')controls.target.set(-.9773,-2.3667,.9352);else controls.target.set(0,view==='top'?0:e.height/2,0);}
+      else {
+        controls.enableDamping = false;
+        controls.update();
+        controls.enableDamping = true;
+        transition = 1;
+        controls.enableRotate = view !== 'top';
+        controls.mouseButtons.LEFT = view === 'top' ? T.MOUSE.PAN : T.MOUSE.ROTATE;
+        if (vehicleView) controls.target.copy(vehicleView.target);
+        else if (view === 'overview') controls.target.set(-.9773, -2.3667, .9352);
+        else controls.target.set(0, view === 'top' ? 0 : e.height / 2, 0);
+      }
       redraw();resize();
     };
     const resize=()=>{const w=element.clientWidth,h=element.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);resolution.set(w,h);ghostLine.resolution.set(w,h);cargoMeshes.forEach(group=>(group.userData.edges as LineSegments2|undefined)?.material.resolution.set(w,h));camera.aspect=w/h;camera.updateProjectionMatrix();const {equipment:e,view}=latest.current;const span=Math.max(e.length/2+(e.truck?2.6:.4),((view==='top'?e.width:e.height)/2+.35)*w/h);ortho.left=-span;ortho.right=span;ortho.top=span*h/w;ortho.bottom=-span*h/w;ortho.updateProjectionMatrix();};
@@ -451,7 +500,15 @@ export function PlanningScene(props: Props) {
       // OrbitControls. A touch must pass through instead: OrbitControls needs both pointerdown events in
       // order to enter its DOLLY_PAN state, and claiming the first one makes a two-finger gesture look like
       // a one-finger drag.
-      if (event.pointerType === 'touch') return;
+      if (event.pointerType === 'touch') {
+        garagePress = null;
+        if (event.isPrimary && !latest.current.mini && latest.current.view === 'garage') {
+          hit(event);
+          const parked = garage.pick(raycaster);
+          if (parked) garagePress = { x: event.clientX, y: event.clientY, item: parked };
+        }
+        return;
+      }
       // OrbitControls pans on any of Ctrl, Cmd or Shift. Only Ctrl/Cmd should, so the left-button mapping is
       // chosen per press: its modifier branch then yields pan for Ctrl and plain orbit for Shift alone.
       const panKey=event.ctrlKey||event.metaKey;
@@ -578,7 +635,7 @@ export function PlanningScene(props: Props) {
       const start=pressAt;pressAt=null;
       if(drag&&start&&event.button===0&&Math.hypot(event.clientX-start.x,event.clientY-start.y)<5)release(true);
     };
-    const cancel=()=>release(false);
+    const cancel=()=>{garagePress=null;release(false);};
     renderer.domElement.addEventListener('pointerdown',down,true);renderer.domElement.addEventListener('pointermove',move);renderer.domElement.addEventListener('wheel',trackpadPan,{capture:true,passive:false});window.addEventListener('keydown',key);renderer.domElement.addEventListener('pointerup',up);renderer.domElement.addEventListener('pointercancel',cancel);renderer.domElement.addEventListener('pointerleave',leave);
     controls.addEventListener('start',()=>{transition=0;});
     const observer=new ResizeObserver(resize);observer.observe(element);
@@ -662,10 +719,10 @@ export function PlanningScene(props: Props) {
       crew.update(dt,latest.current.equipment,latest.current.ambient!==false,[...stagedBoxes,...office.footprints(latest.current.equipment),...garage.footprints(latest.current.equipment),...docks.footprints(latest.current.equipment)],office.consultSpots(latest.current.equipment),garage.serviceSpots(latest.current.equipment));
       controls.update();renderer.render(scene,activeCamera);
     };animate();
-    return()=>{alive=false;logoMark?.removeEventListener('load',refreshLogo);cancelAnimationFrame(frame);observer.disconnect();theme.disconnect();dispose(ghost);controls.dispose();dispose(model);crew.dispose();office.dispose();garage.dispose();conveyor.dispose();docks.dispose();renderer.dispose();renderer.domElement.removeEventListener('pointerdown',down,true);renderer.domElement.removeEventListener('pointermove',move);renderer.domElement.removeEventListener('wheel',trackpadPan,true);window.removeEventListener('keydown',key);renderer.domElement.removeEventListener('pointerup',up);renderer.domElement.removeEventListener('pointercancel',cancel);renderer.domElement.removeEventListener('pointerleave',leave);renderer.domElement.remove();runtime.current=null;};
+    return()=>{alive=false;logoMark?.removeEventListener('load',refreshLogo);cancelAnimationFrame(frame);observer.disconnect();theme.disconnect();dispose(ghost);controls.dispose();dispose(model);if(exterior)dispose(exterior.group);crew.dispose();office.dispose();garage.dispose();conveyor.dispose();docks.dispose();renderer.dispose();renderer.domElement.removeEventListener('pointerdown',down,true);renderer.domElement.removeEventListener('pointermove',move);renderer.domElement.removeEventListener('wheel',trackpadPan,true);window.removeEventListener('keydown',key);renderer.domElement.removeEventListener('pointerup',up);renderer.domElement.removeEventListener('pointercancel',cancel);renderer.domElement.removeEventListener('pointerleave',leave);renderer.domElement.remove();runtime.current=null;};
   }, []);
   useEffect(()=>{runtime.current?.redraw();},[props.cargo,props.selected,props.dimensions,props.racks,props.loadMoreLabel]);
-  useEffect(()=>{runtime.current?.changeView();},[props.view,props.equipment,props.reset]);
+  useEffect(()=>{runtime.current?.changeView();},[props.view,props.equipment,props.reset,selectedVehicle]);
   useEffect(()=>{if(props.pickedRack)runtime.current?.focusRack();},[props.pickedRack]);
   const previousSnapshot=useRef(props.cameraSnapshot??0);
   useEffect(()=>{const next=props.cameraSnapshot??0;if(next!==previousSnapshot.current)props.onCameraSnapshot?.(runtime.current?.snapshot());previousSnapshot.current=next;},[props.cameraSnapshot,props.onCameraSnapshot]);
@@ -677,7 +734,7 @@ export function PlanningScene(props: Props) {
   const moveButton=(direction:MoveDirection,label:string)=><button type="button" aria-label={`Move ${label}`} onPointerDown={()=>flashMove(direction)} onClick={()=>{flashMove(direction);runtime.current?.move(direction);}} className={`flex size-9 cursor-pointer items-center justify-center rounded-full border text-xs font-black shadow-lg outline-none backdrop-blur transition hover:border-primary hover:bg-primary hover:text-white focus:outline-none active:scale-95 active:border-primary active:bg-primary active:text-white dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-100 ${flashedMove===direction?'border-primary bg-primary text-white':'border-slate-200 bg-white/95 text-slate-700'}`}>{label}</button>;
   const loadButton=(direction:LoadDirection,label:string)=><button type="button" aria-label={`Move selected load ${label}`} onPointerDown={()=>flashLoad(direction)} onClick={()=>{flashLoad(direction);runtime.current?.moveLoad(direction);}} className={`flex size-9 cursor-pointer items-center justify-center rounded-full border text-xs font-black shadow-lg outline-none backdrop-blur transition hover:border-primary hover:bg-primary hover:text-white focus:outline-none active:scale-95 active:border-primary active:bg-primary active:text-white dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-100 ${flashedLoad===direction?'border-primary bg-primary text-white':'border-slate-200 bg-white/95 text-slate-700'}`}>{label}</button>;
   return <div ref={host} className={`relative h-full w-full overflow-hidden ${props.mini ? '' : '[&_canvas]:!cursor-grab [&.is-grabbing_canvas]:!cursor-grabbing'}`} role="group" aria-label={`3D ${props.equipment.code} ${props.view}`}>
-    {failed&&<p className="p-6 text-slate-600">{props.unavailable}</p>}
+    {failed&&<p className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-slate-600 dark:text-slate-300">{props.unavailable}</p>}
     {!props.mini&&<div className="absolute bottom-14 left-3 z-10 grid grid-cols-3 gap-1" aria-label="Camera movement controls">
       <span />{moveButton('forward','W')}<span />
       {moveButton('left','A')}{moveButton('backward','S')}{moveButton('right','D')}

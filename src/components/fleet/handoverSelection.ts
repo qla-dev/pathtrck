@@ -2,12 +2,14 @@ import { isTrailer } from './vehicleRegistry';
 
 type Row = Record<string, any>;
 /** Handover is distinct from dispatch: workshop and blocked vehicles may still be returned. */
+export function isHandoverCandidate(vehicle: Row) {
+  const legacyTrailer = !vehicle.features?.resource_type && [vehicle.vehicle_type, vehicle.features?.vehicle_class]
+    .some(value => /^(semi[\s_-]?trailer|trailer|poluprikolica|prikolica)$/i.test(String(value || '').trim()));
+  return !isTrailer(vehicle) && !legacyTrailer && !['sold', 'returned', 'stolen'].includes(vehicle.status);
+}
+
 export function handoverCandidates(vehicles: Row[]) {
-  return vehicles.filter(v => {
-    const legacyTrailer = !v.features?.resource_type && [v.vehicle_type, v.features?.vehicle_class]
-      .some(value => /^(semi[\s_-]?trailer|trailer|poluprikolica|prikolica)$/i.test(String(value || '').trim()));
-    return !isTrailer(v) && !legacyTrailer && !['sold', 'returned', 'stolen'].includes(v.status);
-  });
+  return vehicles.filter(isHandoverCandidate);
 }
 export function filterHandoverVehicles(vehicles: Row[], search: string, depot: string, type: string, status: string) {
   const term = search.trim().toLocaleLowerCase();

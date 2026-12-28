@@ -23,6 +23,7 @@ import { reverseLocation, type LocationSearchResult } from '../../services/locat
 import { fleetCopy, fleetField } from '../fleet/fleetCopy';
 import { VehicleIllustration } from '../fleet/VehicleIllustration';
 import { HandoverContextPanel } from '../fleet/HandoverContextPanel';
+import { isHandoverCandidate } from '../fleet/handoverSelection';
 import { acceptableHandoverPhoto, handoverDestinationIssue, handoverDestinationLabel, validHandoverCondition } from '../fleet/handoverForm';
 
 const COPY = {
@@ -95,13 +96,14 @@ type VehicleReturnModalProps = {
   vehicleName?: string;
   initialVehicle?: Record<string, any>;
   fleetContext?: Record<string, any>;
+  directStart?: boolean;
   lang: Language;
   onClose: () => void;
   onChangeVehicle?: () => void;
   onCompleted: () => void | Promise<void>;
 };
 
-export const VehicleReturnModal = ({ open, loadId, companyId, drivers = [], depots = [], vehicleId, vehicleName, initialVehicle, fleetContext, lang, onClose, onChangeVehicle, onCompleted }: VehicleReturnModalProps) => {
+export const VehicleReturnModal = ({ open, loadId, companyId, drivers = [], depots = [], vehicleId, vehicleName, initialVehicle, fleetContext, directStart = false, lang, onClose, onChangeVehicle, onCompleted }: VehicleReturnModalProps) => {
   const t = fleetCopy(lang);
   const text = companyId ? { ...COPY[locale(lang)], title:t('Primopredaja vozila'), subtitle:t('Evidentirajte trenutno stanje vozila.'), photos:t('Fotografije vozila'), photoTitle:t('Fotografišite vozilo pri primopredaji'), photoHelp:t('Najmanje tri nove fotografije: prednja, zadnja i bočna strana. Do 10 fotografija, po 12 MB.'), ready:t('Provjerite i sačuvajte zapisnik'), readyText:t('Zapisnik se šalje na kontrolu. Primopredaja ne završava turu.'), noHistory:t('Nema prethodnih primopredaja.'), submit:t('Sačuvaj primopredaju'),close:t('Zatvori') } : COPY[locale(lang)];
   const dialogId = useId(), submittingRef = useRef(false), mileageTouched = useRef(false);
@@ -121,12 +123,14 @@ export const VehicleReturnModal = ({ open, loadId, companyId, drivers = [], depo
     Promise.all([api.fleetOperations.get(companyId,`vehicle-details/${vehicleId}`,{signal:controller.signal}),fleetContext?Promise.resolve({data:fleetContext}):api.fleetOperations.get(companyId,'context',{signal:controller.signal})]).then(([r,c])=>{
       if(controller.signal.aborted)return;
       if(!r.data.abilities?.includes('handover'))throw new Error(t('Nema pristupa floti.'));
-      const v=r.data.vehicle;setFleetDetail(r.data);setVehiclePreview(v);setDepotChoices(c.data.depot_records||[]);setDriverChoices(c.data.drivers||[]);
+      const v=r.data.vehicle;
+      if(!v || Number(v.id)!==Number(vehicleId) || (directStart && !isHandoverCandidate(v)))throw new Error(t('Vozilo više nije dostupno za primopredaju.'));
+      setFleetDetail(r.data);setVehiclePreview(v);setDepotChoices(c.data.depot_records||[]);setDriverChoices(c.data.drivers||[]);
       if(v.dispatch_blocked||!['active','available','idle','in_use','depot'].includes(v.status))setDestination(current=>current==='driver'?'depot':current);
       setDepot(current=>current|| (v.depot_id?String(v.depot_id):''));setRental(v.ownership_type==='rented');setAllowReturn(c.data.role!=='driver');setFleetMileage(Number(v.last_mileage)||0);
     }).catch(e=>{if(!controller.signal.aborted)setContextError(e.message);}).finally(()=>{if(!controller.signal.aborted)setContextLoading(false);});
     return()=>controller.abort();
-  },[open,companyId,vehicleId,contextRetry]);
+  },[open,companyId,vehicleId,contextRetry,directStart]);
   const [fleetMileage,setFleetMileage]=useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const photosRef = useRef<Array<{ file: File; url: string }>>([]);

@@ -27,7 +27,7 @@ export type FleetVehicle = {
   trailer: string;
   tailLift: string;
   nextService: string;
-  location: [number, number];
+  location: [number, number] | null;
   category: string;
   bodyType: string;
   capacity: string;
@@ -35,7 +35,6 @@ export type FleetVehicle = {
   configuration: string;
   capacityKg: number;
   volumeM3: number;
-  ownershipType: string;
   companyId?: string;
   companyName?: string;
   /** Someone else's truck, listed because it is carrying one of this company's loads right now. */
@@ -43,27 +42,40 @@ export type FleetVehicle = {
   source?: Record<string, unknown>;
 };
 
-type Props = {
+export type FleetVehicleListProps = {
   lang: Language;
   vehicles: FleetVehicle[];
   vehicleLoads: FleetLoadTotals | null;
   showCompany: boolean;
-  isWorkshop: boolean;
   companies: ReadonlyArray<{ id: number }>;
   openVehicle: (company: number, id: number) => void;
-  openVehicleLog: (section: 'handovers', company: number, id: number) => void;
+  canStartHandover: (vehicle: FleetVehicle) => boolean;
+  openHandover: (vehicle: FleetVehicle) => void;
   setMapVehicle: (vehicle: FleetVehicle) => void;
   openEditVehicle: (vehicle: FleetVehicle) => void;
 };
 
+export function canOpenFleetVehicle(vehicle: FleetVehicle, companies: FleetVehicleListProps['companies']) {
+  return !vehicle.external && companies.some(company => company.id === Number(vehicle.companyId));
+}
+
+export function FleetVehicleStatus({ vehicle, lang }: { vehicle: FleetVehicle; lang: Language }) {
+  const label = statusKey[String(vehicle.source?.status || '').toLowerCase()];
+  const tone = vehicle.status === 'Active' ? 'ok' : vehicle.status === 'Maintenance' ? 'warn' : 'muted';
+  return (
+    <StatusBadge tone={tone} className="text-[10px] uppercase">
+      {label ? fleetCopy(lang)(label) : trVehicleStatus(lang, vehicle.status)}
+    </StatusBadge>
+  );
+}
+
 export function FleetVehicleTable({
-  lang, vehicles, vehicleLoads, showCompany, isWorkshop, companies,
-  openVehicle, openVehicleLog, setMapVehicle, openEditVehicle,
-}: Props) {
+  lang, vehicles, vehicleLoads, showCompany, companies,
+  openVehicle, canStartHandover, openHandover, setMapVehicle, openEditVehicle,
+}: FleetVehicleListProps) {
   const t = fleetCopy(lang);
   const u = (key: string, fallback: string) => ui(lang, key, fallback);
-  const accessibleCompanies = new Set(companies.map(company => company.id));
-  const canOpenDetail = (v: FleetVehicle) => !v.external && accessibleCompanies.has(Number(v.companyId));
+  const canOpenDetail = (v: FleetVehicle) => canOpenFleetVehicle(v, companies);
 
   const columns: RecordColumn<FleetVehicle>[] = [
     {
@@ -128,17 +140,7 @@ export function FleetVehicleTable({
     {
       key: 'status',
       header: u('fleet.table.status', 'Status'),
-      render: v => {
-        const statusLabel = statusKey[String(v.source?.status || '').toLowerCase()];
-        return (
-          <StatusBadge
-            tone={v.status === 'Active' ? 'ok' : v.status === 'Maintenance' ? 'warn' : 'muted'}
-            className="text-[10px] uppercase"
-          >
-            {statusLabel ? t(statusLabel) : trVehicleStatus(lang, v.status)}
-          </StatusBadge>
-        );
-      },
+      render: v => <FleetVehicleStatus vehicle={v} lang={lang} />,
     },
     {
       key: 'capacity',
@@ -198,7 +200,6 @@ export function FleetVehicleTable({
       align: 'right',
       className: actionColumn,
       render: v => {
-        const company = Number(v.companyId);
         return (
           <div className="flex items-center justify-end gap-1 sm:gap-2">
             <TableActionButton
@@ -207,19 +208,18 @@ export function FleetVehicleTable({
               title={u('fleet.openVehicleMap', 'Open vehicle map')}
               onClick={() => setMapVehicle(v)}
             />
-            {canOpenDetail(v) && !isWorkshop && (
+            {canStartHandover(v) && (
               <TableActionButton
                 icon={Handshake}
-                label={t('Primopredaje')}
-                onClick={() => openVehicleLog('handovers', company, Number(v.id))}
+                label={t('Započni primopredaju')}
+                onClick={() => openHandover(v)}
               />
             )}
             {/* A partner's truck can be followed here, not edited. */}
             {!v.external && (
               <TableActionButton
                 icon={Pencil}
-                label={t('Uredi')}
-                title={u('fleet.editVehicleTitle', 'Edit vehicle')}
+                label={u('fleet.editVehicleTitle', 'Edit vehicle')}
                 onClick={() => openEditVehicle(v)}
               />
             )}
@@ -234,7 +234,7 @@ export function FleetVehicleTable({
       <RecordTable
         columns={columns}
         rows={vehicles}
-        empty={u('fleet.archive.noVehicles', 'No vehicles found.')}
+        empty={u('fleet.noVehicles', 'No vehicles found.')}
       />
     </Card>
   );

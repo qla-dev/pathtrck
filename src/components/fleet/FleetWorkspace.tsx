@@ -1,11 +1,13 @@
 import { formSubtitle } from '../../lib/formSubtitles';
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Building2, Pencil } from 'lucide-react';
 import type { Language } from '../../types';
 import { api } from '../../services/api';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { FleetVehiclePanel } from './FleetVehiclePanel';
 import { TableActionButton } from '../ui/TableActionButton';
 import { RecordTable } from '../ui/RecordTable';
 import { Dialog } from '../ui/Dialog';
@@ -17,7 +19,8 @@ import { FleetOperationsPanel, type useFleetScope, type FleetRow } from './Fleet
 import { fleetCopy, fleetField as field, statusKey } from './fleetCopy';
 import { FleetWorkflowAlerts } from './VehicleWorkflowPanel';
 import { HandoverVehiclePicker } from './HandoverVehiclePicker';
-import { VehicleDetailsDialog } from './VehicleDetailsDialog';
+import { VehicleDetailActions, VehicleDetailBody, VehicleDetailsDialog, VehicleDetailTabs } from './VehicleDetailsDialog';
+import { VehicleStateActions } from './VehicleCommandCenter';
 
 
 const states=['in_use','depot','maintenance','for_sale','sold','returned','stolen','active','available','idle'];
@@ -31,24 +34,33 @@ type FleetWorkspaceProps = {
   depot: string;
   initialVehicle?: number;
   initialDamage?: number;
-  initialAction?: 'depot' | 'handover';
+  initialAction?: 'depot';
   onActionConsumed?: () => void;
   detailTarget: { id: number; tab: string } | null;
-  onOpenVehicle: (id: number, tab: string) => void;
-  onCloseVehicle: () => void;
+  onOpenVehicle?: (id: number, tab: string) => void;
+  onCloseVehicle?: () => void;
   onOpenLog: (section: 'handovers' | 'damages', vehicle: number) => void;
   onChanged: () => void;
+  inlineVehicle?: {
+    record: FleetRow;
+    command: ReactNode;
+    header: Pick<ComponentProps<typeof Card>, 'title' | 'subtitle' | 'headerAction'>;
+    basics: ReactNode;
+    renderSidebar: (operations: ReactNode) => ReactNode;
+    actionsTarget: HTMLElement | null;
+  };
 };
 
 // Operations and vehicle detail live inside FleetView, which owns the page and vehicle list.
 export function FleetWorkspace({
   lang, scope, section, depot, initialVehicle, initialDamage, initialAction, onActionConsumed, detailTarget,
-  onOpenVehicle, onCloseVehicle, onOpenLog, onChanged,
+  onOpenVehicle, onCloseVehicle, onOpenLog, onChanged, inlineVehicle,
 }: FleetWorkspaceProps) {
   const t = fleetCopy(lang);
   const { company, context, setError } = scope;
   const [detail, setDetail] = useState<FleetRow | null>(null);
-  const [detailTab, setDetailTab] = useState('command');
+  const [detailTab, setDetailTab] = useState(detailTarget?.tab || 'command');
+  const detailTabBar = useRef<HTMLDivElement>(null);
   const [detailError, setDetailError] = useState('');
   const [busy, setBusy] = useState(false);
   const [editVehicle, setEditVehicle] = useState<FleetRow | null>(null);
@@ -80,16 +92,18 @@ export function FleetWorkspace({
   const requestedTab = detailTarget?.tab;
   const hasContext = Boolean(context);
   useEffect(() => {
+    setDetailTab(requestedTab || 'command');
+  }, [detailId, requestedTab]);
+  useEffect(() => {
     setDetail(null);
     setDetailError('');
     if (!company || !hasContext || !detailId) return;
     const controller = new AbortController();
-    setDetailTab(requestedTab || 'command');
     api.fleetOperations.get(company, `vehicle-details/${detailId}`, { signal: controller.signal })
       .then(response => { if (!controller.signal.aborted) setDetail(response.data); })
       .catch(error => { if (!controller.signal.aborted) setDetailError(error.message); });
     return () => controller.abort();
-  }, [company, hasContext, detailId, requestedTab]);
+  }, [company, hasContext, detailId]);
 
   const refreshDetail = async (id: number) => {
     await scope.refresh();
@@ -125,10 +139,21 @@ export function FleetWorkspace({
     !depot || (depot === 'unassigned' ? !row.depot_id : String(row.depot_id) === depot),
   );
   const controlledScope = { ...scope, context: context ? { ...context, vehicles: contextVehicles } : null };
+  const detailProps = vehicle && detail && {
+    lang, company, context, detail, tab: detailTab, onTabChange: setDetailTab, can,
+    onEdit: () => setEditVehicle(vehicle),
+    onHandover: () => setHandover(vehicle),
+    onStatus: () => setStatusDraft({ ...vehicle, reason: '' }),
+    onDepot: () => setDepotDraft({ ...vehicle, reason: '' }),
+    onService: () => setServiceDraft({ id: vehicle.id, next_service: vehicle.features?.next_service || '', reason: '' }),
+    onOpenLog: (next: 'handovers' | 'damages') => onOpenLog(next, vehicle.id),
+    onChanged: () => refreshDetail(vehicle.id),
+    onListChanged: onChanged,
+  };
 
   return (
-    <div className="space-y-3">
-      {scope.error && <Notice tone="bad">{scope.error}</Notice>}
+    <div className={inlineVehicle ? 'contents' : 'space-y-3'}>
+      {!inlineVehicle && scope.error && <Notice tone="bad">{scope.error}</Notice>}
       {section && !company && !scope.error && <Notice>{t('Nema pristupa floti.')}</Notice>}
       {section && company > 0 && !context && !scope.error && <InlineLoading label={t('Učitavanje…')} />}
       {section && context && !canAccessSection && <Notice>{t('Nema pristupa floti.')}</Notice>}
@@ -141,34 +166,49 @@ export function FleetWorkspace({
           suppliedDepot={depot}
           initialVehicle={initialVehicle}
           initialDamage={initialDamage}
-          autoHandover={section === 'handovers' && initialAction === 'handover'}
-          onAutoHandoverConsumed={onActionConsumed}
           onChanged={onChanged}
         />
       )}
       {section === 'obligations' && context && (
-        <FleetWorkflowAlerts key={depot} company={company} depot={depot} lang={lang} onOpen={id => onOpenVehicle(id, 'workflow')} />
+        <FleetWorkflowAlerts key={depot} company={company} depot={depot} lang={lang} onOpen={id => onOpenVehicle?.(id, 'workflow')} />
       )}
       {section === 'depots' && context && can('depots') && (
         <DepotSettings lang={lang} company={company} context={context} onChanged={scope.refresh}
           openCreate={initialAction === 'depot'} onOpenConsumed={onActionConsumed} />
       )}
-      {detailTarget && detailError && (
+      {inlineVehicle && (
+        <>
+          {inlineVehicle.actionsTarget && detailProps && createPortal(
+            <VehicleStateActions lang={lang} can={can} onStatus={detailProps.onStatus} onDepot={detailProps.onDepot} toolbar />,
+            inlineVehicle.actionsTarget,
+          )}
+          <FleetVehiclePanel lang={lang} header={inlineVehicle.header} command={inlineVehicle.command}
+            navigation={{
+              ref: detailTabBar, tab: detailTab,
+              tabs: <VehicleDetailTabs vehicle={vehicle ?? inlineVehicle.record} lang={lang} tab={detailTab}
+                onTabChange={setDetailTab} can={can} />,
+            }}>
+            {detailProps ? <VehicleDetailBody {...detailProps} basics={inlineVehicle.basics} /> : (
+              <div className="p-4">
+                {detailError || scope.error
+                  ? <Notice tone="bad">{detailError || scope.error}</Notice>
+                  : <InlineLoading label={t('Učitavanje…')} />}
+              </div>
+            )}
+          </FleetVehiclePanel>
+          {inlineVehicle.renderSidebar(detailProps && <VehicleDetailActions {...detailProps} compact onTabChange={tab => {
+            setDetailTab(tab);
+            detailTabBar.current?.scrollIntoView({ block: 'nearest' });
+          }} />)}
+        </>
+      )}
+      {!inlineVehicle && onCloseVehicle && detailTarget && detailError && (
         <Dialog subtitle={t('Vozila')} title={t('Pregled')} closeLabel={t('Zatvori')} onClose={onCloseVehicle}>
           <Notice tone="bad">{detailError}</Notice>
         </Dialog>
       )}
-      {vehicle && detail && (
-        <VehicleDetailsDialog
-          key={vehicle.id} lang={lang} company={company} context={context} detail={detail}
-          tab={detailTab} onTabChange={setDetailTab} onClose={onCloseVehicle} can={can}
-          onEdit={() => setEditVehicle(vehicle)} onHandover={() => setHandover(vehicle)}
-          onStatus={() => setStatusDraft({ ...vehicle, reason: '' })}
-          onDepot={() => setDepotDraft({ ...vehicle, reason: '' })}
-          onService={() => setServiceDraft({ id: vehicle.id, next_service: vehicle.features?.next_service || '', reason: '' })}
-          onOpenLog={next => onOpenLog(next, vehicle.id)}
-          onChanged={() => refreshDetail(vehicle.id)} onListChanged={onChanged}
-        />
+      {!inlineVehicle && onCloseVehicle && detailProps && (
+        <VehicleDetailsDialog key={detailProps.detail.vehicle.id} {...detailProps} onClose={onCloseVehicle} />
       )}
       {editVehicle && (
         <RegisterVehicleModal open lang={lang} companyId={company} initialVehicle={editVehicle}

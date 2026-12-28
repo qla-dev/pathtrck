@@ -7020,7 +7020,7 @@ function Workspace({ session, handleLogout }: { session: SessionState; handleLog
     />
   );
   const fullBleedView = view === "aircraft" || view === "vessels" || view === "load-planning" || isTrackingMapActive;
-  const fillsViewHeight = fullBleedView || view === "messages";
+  const fillsViewHeight = fullBleedView || view === "messages" || view === "fleet";
   const fillsWarehouseHeight = view === "warehouse-overview" || (view === "warehouses" && isElevatedAdmin);
 
   return (

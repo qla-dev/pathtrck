@@ -17,24 +17,25 @@ import { fleetCopy, fleetField as field, eventLabel, fleetEventText } from './fl
 import { HandoverVehiclePicker } from './HandoverVehiclePicker';
 
 export type FleetRow=Record<string,any>;
-export function useFleetScope(enabled = true) {
+export function useFleetScope(enabled = true, companyOverride?: number, availableCompanies?: { id: number; name: string }[]) {
   const { companyId } = useWorkspace();
-  const [companies, setCompanies] = useState<{ id: number; name: string }[]>([]);
+  const [loadedCompanies, setCompanies] = useState<{ id: number; name: string }[]>([]);
+  const companies = availableCompanies ?? loadedCompanies;
   // A vehicle detail can belong to an external fleet. The module itself follows the account.
   const [recordCompany, setRecordCompany] = useState<number>();
-  const company = enabled ? companies.find(row => row.id === (recordCompany ?? companyId))?.id ?? 0 : 0;
+  const company = enabled ? companies.find(row => row.id === (companyOverride ?? recordCompany ?? companyId))?.id ?? 0 : 0;
   const [companyContext, setCompanyContext] = useState<{ company: number; data: FleetRow } | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || availableCompanies) return;
     let active = true;
     api.fleetOperations.companies().then(({ data }) => {
       if (!active) return;
       setCompanies(data);
     }).catch(error => { if (active) setError(error.message); });
     return () => { active = false; };
-  }, [enabled]);
+  }, [enabled, availableCompanies]);
 
   const currentCompany = useRef(company);
   currentCompany.current = company;
@@ -70,7 +71,7 @@ function Photo({company,file,legacy=false}:{company:number;file:FleetRow;legacy?
  return <a href={url||undefined} target="_blank" rel="noreferrer" className="block"><img className="h-32 w-full rounded-xl object-cover" src={url||undefined} alt={file.name}/></a>;
 }
 export function FleetOperationsPanel({
-  lang, tab, scope, suppliedDepot, initialVehicle, initialDamage, autoHandover, onAutoHandoverConsumed, onChanged,
+  lang, tab, scope, suppliedDepot, initialVehicle, initialDamage, onChanged,
 }: {
   lang: Language;
   tab: 'handovers' | 'damages';
@@ -78,8 +79,6 @@ export function FleetOperationsPanel({
   suppliedDepot?: string;
   initialVehicle?: number;
   initialDamage?: number;
-  autoHandover?: boolean;
-  onAutoHandoverConsumed?: () => void;
   onChanged: () => void;
 }) {
  const t=fleetCopy(lang),{company,context}=scope;
@@ -91,7 +90,6 @@ export function FleetOperationsPanel({
  useEffect(()=>{setRows([]);setDetail(null);setDamage(null);setSelection(false);setHandoverVehicle(null);setPage(1);},[company]);
  useEffect(()=>{void load().catch(e=>scope.setError(e.message));return()=>{requestSequence.current++;};},[load]);
  useEffect(()=>{setVehicle(initialVehicle?String(initialVehicle):'');},[initialVehicle]);
- useEffect(()=>{if(autoHandover&&tab==='handovers'){setSelection(true);onAutoHandoverConsumed?.();}},[autoHandover,tab]);
  const preview=async(id:number)=>{const r=await api.fleetOperations.get(company,`handovers/${id}`);setDetail(r.data);setDescription(r.data.handover.notes||'');setLinkedCase('');setBlock(false);};
  const openDamage=async(id:number)=>{setDamage((await api.fleetOperations.get(company,`damages/${id}`)).data);};
  useEffect(()=>{if(company&&context?.abilities?.includes('damage')&&initialDamage)void openDamage(initialDamage).catch(e=>scope.setError(e.message));},[company,!!context,initialDamage]);

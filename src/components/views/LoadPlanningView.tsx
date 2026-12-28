@@ -6,7 +6,7 @@ import { useWorkspace } from '../workspace/useWorkspace';
 import { isCompanyOperationsRole } from '../../lib/roles';
 import { HeaderButton } from '../ui/HeaderButton';
 import {useFormRecovery,restoreFormValue} from '../../hooks/useFormRecovery';
-import { fleetCopy } from '../fleet/fleetCopy';
+import { Notice } from '../ui/Notice';
 import { DataTable } from '../ui/DataTable';
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -60,9 +60,13 @@ import { PinnedPanelLeft } from '../ui/PinnedPanelLeft';
 import { PinnedSidebar } from '../lena/PinnedSidebar';
 import { SmallModal } from '../ui/SmallModal';
 import { planningLabels } from '../planning/labels';
-import { autoPlan, Cargo, COLORS, Equipment, EQUIPMENT, fits, Plan, RACK_SLOTS_PER_PAGE, readPlan, revalidate, validEquipment, vehicleEquipment, volume, type RackItem, type RackPage } from '../planning/model';
+import { autoPlan, browserPlanKey, Cargo, COLORS, Equipment, EQUIPMENT, fits, Plan, RACK_SLOTS_PER_PAGE, readPlan, revalidate, validEquipment, vehicleEquipment, volume, type RackItem, type RackPage } from '../planning/model';
 import type { CameraSnapshot, SceneView } from '../planning/PlanningScene';
-import type { GarageItem } from '../planning/garage';
+import type { FleetVehicle, GarageItem } from '../planning/garage';
+import { planningRestriction } from '../planning/model';
+import { usePlanningFleet } from '../planning/usePlanningFleet';
+import { PlanningFleetNotice, PlanningVehiclePicker } from '../planning/PlanningVehiclePicker';
+import { VehicleMeasurementsDialog } from '../planning/VehicleMeasurementsDialog';
 
 // Three.js is heavy, so the page renders first and each scene streams in behind a skeleton.
 const PlanningScene = React.lazy(() => import('../planning/PlanningScene').then(module => ({ default: module.PlanningScene })));
@@ -150,6 +154,7 @@ const SCREENS: { value: SceneView; icon: LucideIcon }[] = [
   { value: 'loading', icon: DoorOpen },
   { value: 'top', icon: Eye },
   { value: 'side', icon: Layers },
+  { value: 'garage', icon: Truck },
 ];
 
 const CardHeading = ({ icon: Icon, tone, title, subtitle, id, children }: { icon: LucideIcon; tone: string; title: React.ReactNode; subtitle?: string; id?: string; children?: React.ReactNode }) => (
@@ -211,14 +216,14 @@ export default function LoadPlanningView({ lang, userId, role, onOpenCrm }: { la
   const [reset, setReset] = useState(0), [zoom, setZoom] = useState(0), [overview, setOverview] = useState(0);
   const [cameraSnapshot, setCameraSnapshot] = useState(0);
   const [adding, setAdding] = useState(false), [notice, setNotice] = useState('');
-  const [vehicles, setVehicles] = useState<Record<string, unknown>[]>([]);
-  const [fleetError, setFleetError] = useState(false);
+  const fleet = usePlanningFleet(companyId, userId);
+  const [pendingVehicle, setPendingVehicle] = useState<FleetVehicle | null>(null);
   const [position, setPosition] = useState({ x: 0, y: 0, z: 0 });
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT), [draftKey, setDraftKey] = useState(0);
   const [trackingQuery, setTrackingQuery] = useState(''), [trackingLoads, setTrackingLoads] = useState<Record<string, unknown>[]>([]), [trackingState, setTrackingState] = useState<'loading' | 'idle' | 'error'>('idle');
   useFormRecovery({module:'loads',formKey:'load-planning',recordKey:'workspace',companyId},{plan,draft,adding,view,settingsTab,equipmentTab},recovered=>{setPlan((previous:any)=>restoreFormValue(previous,recovered.plan));setDraft((previous:any)=>restoreFormValue(previous,recovered.draft));setAdding((previous:any)=>restoreFormValue(previous,recovered.adding));setView((previous:any)=>restoreFormValue(previous,recovered.view));setSettingsTab((previous:any)=>restoreFormValue(previous,recovered.settingsTab));setEquipmentTab((previous:any)=>restoreFormValue(previous,recovered.equipmentTab));},{active:true});
   const viewport = useRef<HTMLDivElement>(null), importInput = useRef<HTMLInputElement>(null);
-  const key = `freightbook-loading-plan-v1-${userId ?? 'guest'}${companyId ? '-' + companyId : ''}`;
+  const key = browserPlanKey(userId, companyId);
 
   useEffect(() => {
     if (!adding) return;
@@ -232,24 +237,9 @@ export default function LoadPlanningView({ lang, userId, role, onOpenCrm }: { la
     }, trackingQuery ? 300 : 0);
     return () => { active = false; clearTimeout(timer); };
   }, [adding, trackingQuery, trackingWorkspace]);
-  // Entering the virtual workspace is intentionally a fresh planning session. Saved plans remain
-  // available through Import, but should not replace the generic scene that opens from “Go virtual”.
   useEffect(() => {
-    let active = true;
-    const load = async () => {
-      try {
-        const rows: Record<string, unknown>[] = [];
-        for (let page = 1; page <= 100; page++) {
-          const response = await api.vehicles.list({ page, per_page: 100 });
-          rows.push(...response.data);
-          if (page >= Number(response.meta?.last_page ?? 1)) break;
-        }
-        if (active) setVehicles(rows.filter(v => (!v.transport_type || v.transport_type === 'road')
-          && (!companyId || Number(v.company_id) === companyId || (!v.company_id && Number(v.owner_user_id) === userId))));
-      } catch { if (active) setFleetError(true); }
-    };
-    void load();
-    return () => { active = false; };
+    setPendingVehicle(null);
+    setGaragePick(null);
   }, [companyId, userId]);
 
   const e = plan.equipment, cargo = plan.cargo;
@@ -272,7 +262,11 @@ export default function LoadPlanningView({ lang, userId, role, onOpenCrm }: { la
       ))}
     </>
   );
-  const changeEquipment = (next: Equipment) => { if (!validEquipment(next)) { setNotice(t.invalid); return; } setPlan(p => ({ ...p, equipment: next, cargo: revalidate(p.cargo, next) })); };
+  const changeEquipment = (next: Equipment) => {
+    if (!validEquipment(next)) { setNotice(t.invalid); return; }
+    setNotice('');
+    setPlan(p => ({ ...p, equipment: next, cargo: revalidate(p.cargo, next) }));
+  };
   const move = (id: string, x: number, y: number, z: number) => {
     const c = cargo.find(c => c.id === id); if (!c) return;
     const next = { ...c, x, y, z, placed: true }; if (!fits(next, cargo, e)) { setNotice(t.invalid); return; }
@@ -386,9 +380,24 @@ export default function LoadPlanningView({ lang, userId, role, onOpenCrm }: { la
   const save = () => { try { localStorage.setItem(key, JSON.stringify(plan)); setNotice(t.saved); } catch { setNotice(t.failed); } };
   const exportPlan = () => { const url = URL.createObjectURL(new Blob([JSON.stringify(plan, null, 2)], { type: 'application/json' })); const a = document.createElement('a'); a.href = url; a.download = 'freightbook-loading-plan.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); };
   const importPlan = async (file?: File) => { if (!file) return; try { if (file.size > 2_000_000) throw Error(); const next = readPlan(JSON.parse(await file.text())); if (!next) throw Error(); setPlan(next); setSelected(''); setNotice(''); } catch { setNotice(t.failed); } if (importInput.current) importInput.current.value = ''; };
-  const selectVehicle = (id: string) => {
-    const v = vehicles.find(v => String(v.id) === id); if (!v) { changeEquipment({ ...EQUIPMENT[0] }); return; }
-    const equipment=vehicleEquipment(v);if(!validEquipment(equipment)){setNotice(fleetCopy(lang)('Za planiranje potvrdite unutrašnje dimenzije i nosivost vozila.'));return;}changeEquipment(equipment);
+  const applyVehicle = (equipment: Equipment) => {
+    changeEquipment(equipment);
+    if (garagePick || view === 'garage' || (equipment.vehicleId && view === 'overview')) {
+      setView('exterior');
+      setActiveView('exterior');
+    }
+    setPendingVehicle(null);
+    setGaragePick(null);
+    setEquipmentTab('vehicle');
+    setSettingsTab('equipment');
+  };
+  const selectVehicle = (vehicle: FleetVehicle) => {
+    const equipment = vehicleEquipment(vehicle);
+    if (!validEquipment(equipment)) {
+      setPendingVehicle(vehicle);
+      return;
+    }
+    applyVehicle(equipment);
   };
 
   return (
@@ -400,14 +409,14 @@ export default function LoadPlanningView({ lang, userId, role, onOpenCrm }: { la
         <React.Suspense fallback={<SceneSkeleton label={t.loading3d} />}>
           <PlanningScene equipment={e} cargo={cargo} view={view} selected={selected} onSelect={setSelected} onMove={move} onRotate={rotate} onFreeRoam={() => setActiveView(null)} onCarry={setCarrying} onUnplace={unplace} tracking={tracking} racks={racks} pickedRack={rackPick?.key} loadMoreLabel={t.loadMore} cameraSnapshot={cameraSnapshot} onCameraSnapshot={copyCamera}
             onRackMore={side => void loadRack(side, (racks[side]?.page ?? 1) + 1)} onRackPick={item => { setLenaChat(null); setGaragePick(null); setRackPick(item); }} onLenaOffice={() => { setRackPick(null); setGaragePick(null); setLenaChat(Date.now()); }}
-            garageVehicles={vehicles} pickedGarage={garagePick?.key} onGaragePick={item => { setRackPick(null); setLenaChat(null); setGaragePick(item); }} warehouse={warehouse} walls={walls} dimensions={dimensionsOn} seeThrough={seeThrough} ambient={ambient} lenaOffice={lenaOffice} reset={reset} zoom={zoom} overview={overview} unavailable={t.unavailable} />
+            garageVehicles={fleet.vehicles} pickedGarage={garagePick?.key} onGaragePick={item => { setRackPick(null); setLenaChat(null); setGaragePick(item); }} warehouse={warehouse} walls={walls} dimensions={dimensionsOn} seeThrough={seeThrough} ambient={ambient} lenaOffice={lenaOffice} reset={reset} zoom={zoom} overview={overview} unavailable={t.unavailable} />
         </React.Suspense>
       </div>
 
       {/* Header, then the equipment name under it, both on the same 12px inset from the scene's left edge. */}
       <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-col items-start gap-3">
       <PageHeader
-        className="pointer-events-auto w-full"
+        className="pointer-events-auto w-full rounded-2xl bg-white dark:bg-slate-900"
         leading={e.truck ? <Truck className="h-5 w-5 text-primary" /> : <Container className="h-5 w-5 text-primary" />}
         // The plan name is edited in place, the same way Post a new load titles a load.
         title={(
@@ -423,7 +432,7 @@ export default function LoadPlanningView({ lang, userId, role, onOpenCrm }: { la
             label="3D views"
             iconOnly
             value={activeView}
-            onChange={value => { setView(value); setActiveView(value); setReset(n => n + 1); }}
+            onChange={value => { setGaragePick(null); setView(value); setActiveView(value); setReset(n => n + 1); }}
             options={SCREENS.map(({ value, icon }) => ({ value, icon, label: value === 'overview' ? 'Overview' : t[value] }))}
           />
         </>}
@@ -461,6 +470,9 @@ export default function LoadPlanningView({ lang, userId, role, onOpenCrm }: { la
         </div>
       </div>
       {/* Notices float over the scene, so they never resize it or re-frame its camera. */}
+      {view === 'garage' && !fleet.vehicles.length && (
+        <div className="flex w-full justify-center"><PlanningFleetNotice {...fleet} t={t} /></div>
+      )}
       {notice && (
           <div className="flex w-full justify-center">
             <div role="status" className="pointer-events-auto flex max-w-lg items-center gap-3 rounded-2xl border border-sky-200 bg-sky-50/95 px-4 py-2.5 text-sm text-sky-800 shadow-lg backdrop-blur dark:border-sky-900 dark:bg-sky-950/90 dark:text-sky-200">
@@ -474,14 +486,14 @@ export default function LoadPlanningView({ lang, userId, role, onOpenCrm }: { la
 
       <PinnedPanel open={panel === 'view'} className="z-[310]" icon={Eye} title={t.viewPanel} subtitle={t.viewHint} onClose={() => setPanel(null)} closeLabel={t.close} collapseLabel={t.collapse} expandLabel={t.expand}>
         {SCREENS.map(({ value, icon: Icon }, index) => (
-          <button key={value} type="button" aria-pressed={view === value} onClick={() => { setView(value); setActiveView(value); setReset(n => n + 1); }}
+          <button key={value} type="button" aria-pressed={view === value} onClick={() => { setGaragePick(null); setView(value); setActiveView(value); setReset(n => n + 1); }}
             className={cn('block w-full overflow-hidden rounded-2xl border text-left transition-colors', view === value ? 'border-primary ring-2 ring-primary/30' : 'border-slate-200 hover:border-primary/60 dark:border-slate-800')}>
             <span className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200"><Icon className="h-4 w-4 text-primary" />{value === 'overview' ? 'Overview' : t[value]}</span>
-            <span className="block h-36 bg-slate-100 dark:bg-slate-900">
+            {value !== 'garage' && <span className="block h-36 bg-slate-100 dark:bg-slate-900">
               {index < previewCount
                 ? <React.Suspense fallback={<SceneSkeleton label={t.loading3d} />}><PlanningScene mini equipment={e} cargo={cargo} view={value} warehouse={warehouse} walls={walls} unavailable={t.unavailable} /></React.Suspense>
                 : <SceneSkeleton label={t.loading3d} />}
-            </span>
+            </span>}
           </button>
         ))}
       </PinnedPanel>
@@ -530,16 +542,8 @@ export default function LoadPlanningView({ lang, userId, role, onOpenCrm }: { la
             </label>
           )}
           {equipmentTab === 'vehicle' && (
-            <>
-              <label className="block"><span className={labelClass}>{t.vehicle}</span>
-                <select className={fieldClass} value={e.truck ? String(vehicles.find(v => v.registration_number === e.registration)?.id ?? 'ltl') : ''} onChange={ev => { if (ev.target.value === 'ltl') changeEquipment({ ...EQUIPMENT.find(item => item.truck)! }); else selectVehicle(ev.target.value); }}>
-                  {!e.truck && <option value="" disabled>—</option>}
-                  <option value="ltl">{t.boxTruck}</option>
-                  {vehicles.map(v => <option key={String(v.id)} value={String(v.id)}>{String(v.registration_number)}</option>)}
-                </select>
-              </label>
-              {fleetError && <p role="alert" className="text-[11px] text-amber-600">{t.fleetFailed}</p>}
-            </>
+            <PlanningVehiclePicker {...fleet} t={t} equipment={e} onSelect={selectVehicle}
+              onDefault={() => applyVehicle({ ...EQUIPMENT.find(item => item.truck)! })} />
           )}
           {equipmentTab === 'custom' && <>
           <div className="grid grid-cols-2 gap-2">
@@ -760,9 +764,12 @@ export default function LoadPlanningView({ lang, userId, role, onOpenCrm }: { la
         })()}
       </AnimatePresence>
 
+      {pendingVehicle && <VehicleMeasurementsDialog t={t} vehicle={pendingVehicle} current={e}
+        onClose={() => setPendingVehicle(null)} onApply={applyVehicle} />}
       <AnimatePresence>
         {garagePick && (() => {
           const g = garagePick.equipment, v = garagePick.kind === 'vehicle' ? garagePick.vehicle : null;
+          const restriction = v && planningRestriction(v);
           const f = (v?.features ?? {}) as Record<string, unknown>, text = (value: unknown) => (value == null ? '' : String(value));
           const details: [string, string][] = v ? [
             [t.vehicle, text(v.registration_number)],
@@ -773,7 +780,7 @@ export default function LoadPlanningView({ lang, userId, role, onOpenCrm }: { la
             ['Body', text(f.body_type)],
             [t.payload, Number(v.capacity_kg) ? `${Number(v.capacity_kg).toLocaleString()} kg` : ''],
             [t.volume, Number(v.capacity_m3) ? `${Number(v.capacity_m3).toLocaleString()} m³` : ''],
-            [t.dimensions, `${g.length} × ${g.width} × ${g.height} m`],
+            [t.dimensions, g.length && g.width && g.height ? `${g.length} × ${g.width} × ${g.height} m` : ''],
           ] : [
             [t.containerTab, g.code],
             [t.dimensions, `${g.length} × ${g.width} × ${g.height} m`],
@@ -789,6 +796,10 @@ export default function LoadPlanningView({ lang, userId, role, onOpenCrm }: { la
                   <div key={label} className="min-w-0"><dt className={cn(labelClass, 'break-words')}>{label}</dt><dd className="truncate text-sm font-bold text-slate-800 dark:text-slate-100" title={value}>{value}</dd></div>
                 ))}
               </dl>
+              {v && (restriction ? <Notice static>{t[restriction]}</Notice> :
+                <Button className="w-full gap-2" onClick={() => selectVehicle(v)}>
+                  <Truck className="h-4 w-4" />{validEquipment(g) ? t.useVehicle : t.reviewVehicle}
+                </Button>)}
             </PinnedPanelLeft>
           );
         })()}

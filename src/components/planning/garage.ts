@@ -1,6 +1,6 @@
 import * as T from 'three';
 
-import { BUBBLE_TONE, type Footprint, type ServiceSpot } from './ambientCrew';
+import type { Footprint, ServiceSpot } from './ambientCrew';
 import { buildGarageContainers } from './garageContainers';
 import { buildGarageFleet, type FleetVehicle, type GarageItem } from './garageFleet';
 import type { Equipment } from './model';
@@ -48,13 +48,12 @@ export function createGarage(scene: T.Scene) {
       group.visible = true;
     },
 
-    /** Builds everything again, e.g. once the brand logo has loaded: the sides and trucks paint it in. */
+    /** Only containers use the asynchronously loaded warehouse logo. */
     refresh() {
       if (!containers) return;
-      for (const built of [containers, fleet]) if (built) { group.remove(built.group); disposeTree(built.group); }
+      group.remove(containers.group);
+      disposeTree(containers.group);
       containers = buildGarageContainers(); group.add(containers.group);
-      fleet = shown ? buildGarageFleet(shown, BUBBLE_TONE()) : null;
-      if (fleet) group.add(fleet.group);
       paint();
     },
 
@@ -63,7 +62,7 @@ export function createGarage(scene: T.Scene) {
       if (!containers || vehicles === shown) return;
       shown = vehicles;
       if (fleet) { group.remove(fleet.group); disposeTree(fleet.group); }
-      fleet = buildGarageFleet(vehicles, BUBBLE_TONE());
+      fleet = buildGarageFleet(vehicles);
       group.add(fleet.group);
       paint();
     },
@@ -90,6 +89,17 @@ export function createGarage(scene: T.Scene) {
     hover(key: string) {
       if (key === hovered) return;
       hovered = key; paint();
+    },
+
+    /** Frame both columns of parked vehicles. In portrait, point down the aisle. */
+    view(aspect: number, tanHalfFov: number) {
+      const target = new T.Vector3(0, 2, GARAGE_Z - 10.5);
+      const portrait = aspect < 1;
+      const reach = portrait
+        ? Math.max(48, 7.5 / (aspect * tanHalfFov) + 7)
+        : Math.max(25, 17 / (aspect * tanHalfFov) + 6);
+      const offset = portrait ? new T.Vector3(0.36, 1, 0) : new T.Vector3(-0.08, 0.94, 1);
+      return { target, position: target.clone().addScaledVector(offset.normalize(), Math.min(59, reach)) };
     },
 
     /**

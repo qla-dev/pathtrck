@@ -3,6 +3,17 @@ import { registryEn } from './vehicleRegistryCopy';
 import { handoverEn, handoverDe } from './handoverCopy';
 
 const en: Record<string,string> = {
+ 'Raspodjela tereta':'Load distribution', 'Sačuvani plan':'Saved plan', 'Prikaz po težini':'Schematic by weight',
+ 'Izvor podataka':'Data source', 'Nedostaje težina':'Missing weight', 'Prikaz tereta':'Cargo view',
+ 'Pozicije iz plana':'Planned positions', 'Shematski prikaz prema težini pošiljki. Položaji nisu evidentirani.':'Schematic based on shipment weights. Positions are unknown.',
+ 'Započni primopredaju': 'Start handover',
+ 'Detalji vozila': 'Vehicle details',
+ 'Posljednja lokacija': 'Last recorded location',
+ 'Lokacija nije evidentirana.': 'No location recorded.',
+ 'Aktivni tereti': 'Active loads',
+ 'Nema aktivnih tereta.': 'No active loads.',
+ 'Podaci o teretu nisu dostupni.': 'Load data is unavailable.',
+ 'Težina': 'Weight',
  'Gore': 'Up',
  'Dolje': 'Down',
  'Uvezi ture':'Import tours','Status tereta i dnevne ture':'Load status and daily tours',
@@ -73,6 +84,18 @@ const en: Record<string,string> = {
  'Nema pristupa floti.':'No fleet access.','Nazad na listu':'Back to list','Primopredaja ne završava turu.':'Handover does not complete the tour.',
 };
 const de: Record<string,string> = {
+ 'Raspodjela tereta':'Lastverteilung', 'Sačuvani plan':'Gespeicherter Plan', 'Prikaz po težini':'Schema nach Gewicht',
+ 'Izvor podataka':'Datenquelle', 'Nedostaje težina':'Gewicht fehlt', 'Prikaz tereta':'Laderaumansicht',
+ 'Pozicije iz plana':'Geplante Positionen', 'Shematski prikaz prema težini pošiljki. Položaji nisu evidentirani.':'Schema nach Sendungsgewicht. Positionen sind unbekannt.',
+ 'Započni primopredaju': 'Übergabe starten',
+ 'Pregled vozila': 'Übersicht',
+ 'Detalji vozila': 'Fahrzeugdetails',
+ 'Posljednja lokacija': 'Zuletzt erfasster Standort',
+ 'Lokacija nije evidentirana.': 'Kein Standort erfasst.',
+ 'Aktivni tereti': 'Aktive Ladungen',
+ 'Nema aktivnih tereta.': 'Keine aktiven Ladungen.',
+ 'Podaci o teretu nisu dostupni.': 'Ladungsdaten nicht verfügbar.',
+ 'Težina': 'Gewicht',
  'Akcije': 'Aktionen',
  'Uredi': 'Bearbeiten',
  'Pregled': 'Ansehen',
@@ -117,8 +140,8 @@ Object.assign(de, {'3D pregled vozila':'3D-Fahrzeugansicht','Povuci za rotaciju'
 Object.assign(en, {'Prikaz prema seriji':'Series styling','Pojednostavljeni prikaz':'Simplified view'}); Object.assign(de, {'Prikaz prema seriji':'Serienansicht','Pojednostavljeni prikaz':'Vereinfachte Ansicht'});
 Object.assign(de, {'Demo vozilo · demonstracijske dimenzije':'Demofahrzeug · beispielhafte Maße'});
 Object.assign(en, handoverEn); Object.assign(de, handoverDe);
-Object.assign(en, { Arhiva: 'Archive', Rokovi: 'Deadlines', Depoi: 'Depots' });
-Object.assign(de, { Arhiva: 'Archiv', Rokovi: 'Fristen', Depoi: 'Depots', Aktivno: 'Aktiv', Parkirano: 'Geparkt' });
+Object.assign(en, { Rokovi: 'Deadlines', Depoi: 'Depots' });
+Object.assign(de, { Rokovi: 'Fristen', Depoi: 'Depots', Aktivno: 'Aktiv', Parkirano: 'Geparkt' });
 export const fleetCopy = (lang:Language) => (value:string) => {const s=({fleet_manager:'Upravitelj flote',depot_manager:'Upravitelj depoa',dispatcher:'Disponent',workshop:'Radionica',driver:'Vozač'} as Record<string,string>)[value]||value;return ['bs','hr','sr'].includes(lang)?s:lang==='de'?(de[s]||registryEn[s]||en[s]||s):(registryEn[s]||en[s]||s);};
 export const fleetField='w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-white';
 export const statusKey:Record<string,string>={active:'Aktivno',available:'Raspoloživo',in_use:'U upotrebi',idle:'Parkirano',depot:'Na depou ili parkingu',maintenance:'U radionici',for_sale:'Čeka prodaju',sold:'Prodat',returned:'Vraćen najmodavcu',stolen:'Ukraden'};

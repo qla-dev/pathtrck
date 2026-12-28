@@ -13,7 +13,11 @@ type CapacityVehicle = {
   capacityKg: number;
 };
 
-export type FleetLoadTotals = Record<string, { weightKg: number; loads: number }>;
+export type FleetLoadTotals = Record<string, {
+  weightKg: number;
+  loads: number;
+  items: { id: string; name: string; weightKg: number | null }[];
+}>;
 
 export function capacityUsedPercent(weightKg: number | undefined, capacityKg: number) {
   if (weightKg === undefined || !Number.isFinite(capacityKg) || capacityKg <= 0) return null;

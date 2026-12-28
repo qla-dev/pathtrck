@@ -53,6 +53,8 @@ type PageHeaderProps = {
   filters?: PageHeaderFilter[];
   /** Additional controls rendered alongside the scope tabs. */
   filtersAside?: ReactNode;
+  /** Actions displayed at the end of the filter row. */
+  filterActions?: ReactNode;
   activeFilter?: string | number;
   onFilterChange?: (id: string | number) => void;
   stats?: PageHeaderStat[];
@@ -82,6 +84,7 @@ export const PageHeader = ({
   actions,
   filters,
   filtersAside,
+  filterActions,
   activeFilter,
   onFilterChange,
   stats,
@@ -125,13 +128,13 @@ export const PageHeader = ({
     <div data-page-header className={cn('min-w-0 space-y-3', className)}>
       {cover ? <Card className="shadow-none" contentClassName="p-0">{cover}{heading}</Card> : heading}
 
-      {((filters && filters.length > 1) || filtersAside) && (
-        <div className="flex min-w-0 items-center gap-3">
+      {((filters && filters.length > 1) || filtersAside || filterActions) && (
+        <div className={cn('flex min-w-0 items-center gap-3', filterActions && 'flex-wrap')}>
           {filters && filters.length > 1 && (
             <HorizontalScrollMenu
               ariaLabel={typeof title === 'string' ? title : 'Sections'}
               activeTab={String(activeFilter ?? '')}
-              className="flex-1"
+              className={cn('flex-1', filterActions && 'basis-36 max-sm:basis-full')}
             >
               {filters.map((filter) => (
                 <button
@@ -154,6 +157,7 @@ export const PageHeader = ({
             </HorizontalScrollMenu>
           )}
           {filtersAside && <div className="flex shrink-0 items-center">{filtersAside}</div>}
+          {filterActions && <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">{filterActions}</div>}
         </div>
       )}
 
